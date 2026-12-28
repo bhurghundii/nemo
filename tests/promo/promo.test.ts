@@ -11,6 +11,7 @@ import { getVideoDimensions, getVideoDurationMs } from '../../src/media.js';
 import { buildClaudeArgs, parseClaudeOutput, type AskOptions, type AskResult, type Brain } from '../../src/promo/brain.js';
 import { encodeStereoWav, MUSIC_SAMPLE_RATE, synthesizeBeat } from '../../src/promo/beat.js';
 import { buildTimeline, normalizeTake, resolveAsset, resolveInRepo, type PromoPlan, type PromoTake } from '../../src/promo/plan.js';
+import type { RepoContext } from '../../src/promo/context.js';
 import { applyEdits } from '../../src/promo/prompts.js';
 import { buildEncodeArgs, isAllowedRequest, writeRuntime } from '../../src/promo/render.js';
 import { pickTake, renderGallery, runPromo } from '../../src/promo/index.js';
@@ -194,9 +195,13 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('runPromo
     const repo = join(tmp, 'repo');
     mkdirSync(repo);
     writeFileSync(join(repo, 'README.md'), 'hi');
-    const plan: PromoPlan = {
-      product: 'My App', summary: 's', assets: [],
+    const context: RepoContext = {
+      product: 'My App', summary: 's', audience: 'a', assets: [], screens: [], look: { colors: [], fonts: [], notes: '' },
+      workflows: [{ name: 'w', steps: ['x'], source: 'README.md' }],
       facts: [{ claim: 'real', source: 'README.md:1' }, { claim: 'made up', source: 'nope.md' }],
+    };
+    const plan: Pick<PromoPlan, 'facts' | 'takes'> = {
+      facts: [{ claim: 'also made up', source: 'gone.ts' }],
       takes: [
         take({ title: 'good', scenes: [scene('a', { voiceover: 'hello' }), scene('b')] }),
         take({ title: 'repairable' }),
@@ -207,8 +212,10 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('runPromo
     const ask = async <T>(o: AskOptions): Promise<AskResult<T>> => {
       calls.push(o);
       const answer = (data: unknown) => ({ data: data as T, costUsd: 1 });
-      if (calls.length === 1) return answer(plan);
-      if ('html' in (o.schema as { properties: object }).properties) return answer({ html: o.prompt.includes('"title": "good"') ? GOOD : BROKEN });
+      const wants = (o.schema as { properties: object }).properties;
+      if ('workflows' in wants) return answer(context);
+      if ('takes' in wants) return answer(plan);
+      if ('html' in wants) return answer({ html: o.prompt.includes('"title": "good"') ? GOOD : BROKEN });
       if (o.prompt.includes('"title": "repairable"')) {
         return answer({ notes: 'fixed', edits: [{ find: 'BROKEN_MARKER();', replace: GOOD.split('<script>')[1].split('</script>')[0] }] });
       }
@@ -229,8 +236,9 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('runPromo
     expect(result.failures).toMatchObject([{ number: 3, title: 'hopeless' }]);
     expect(result.failures[0].error).toContain('BROKEN_MARKER');
     expect(result.usage.costUsd).toBe(calls.length);
-    expect(calls[1].prompt).toContain('real');
-    expect(calls[1].prompt).not.toContain('made up');
+    const composing = calls.find((c) => 'html' in (c.schema as { properties: object }).properties)!;
+    expect(composing.prompt).toContain('real');
+    expect(composing.prompt).not.toContain('made up');
 
     const video = result.takes[0].videoPath;
     expect(getVideoDimensions(video)).toEqual({ width: 1080, height: 1080 });

@@ -44,20 +44,17 @@ export interface PromoPlan {
   takes: PromoTake[];
 }
 
-const str = { type: 'string' } as const;
-const object = (properties: Record<string, unknown>) => ({
+export const str = { type: 'string' } as const;
+export const object = (properties: Record<string, unknown>) => ({
   type: 'object',
   properties,
   required: Object.keys(properties),
   additionalProperties: false,
 });
-const array = (items: unknown) => ({ type: 'array', items });
+export const array = (items: unknown) => ({ type: 'array', items });
 
 export const PLAN_SCHEMA = object({
-  product: str,
-  summary: str,
   facts: array(object({ claim: str, source: str })),
-  assets: array(object({ path: str, description: str })),
   takes: array(object({
     title: str,
     concept: str,

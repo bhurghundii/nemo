@@ -654,11 +654,12 @@ export function createProgram(): Command {
     .option('--llm <provider[:model]>', 'model to use: claude, ollama, lmstudio, openai, openrouter, gemini or custom (default: claude)')
     .option('--build-llm <provider[:model]>', 'different model for writing and reviewing the animation')
     .option('--llm-url <url>', 'model server URL, for custom or a remote Ollama')
+    .option('--refresh', 'study the codebase again instead of using saved notes')
     .option('--llm-context <tokens>', 'context window of the model in tokens')
     .action(async (directions: string, cmdOpts: {
       takes: string; format: 'vertical' | 'square' | 'wide'; duration: string; repo: string; url?: string[]; name?: string;
       voice?: string | boolean; music?: string | boolean; reviewRounds: string;
-      llm?: string; buildLlm?: string; llmUrl?: string; llmContext?: string;
+      llm?: string; buildLlm?: string; llmUrl?: string; llmContext?: string; refresh?: boolean;
     }) => {
       if (cmdOpts.name) validateDemoName(cmdOpts.name);
       const inRange = (flag: string, raw: string, min: number, max: number): number => {
@@ -676,6 +677,7 @@ export function createProgram(): Command {
         format: cmdOpts.format,
         repo: cmdOpts.repo,
         urls: cmdOpts.url,
+        refresh: cmdOpts.refresh,
         name: cmdOpts.name,
         voice: cmdOpts.voice ?? true,
         music: cmdOpts.music ?? true,
