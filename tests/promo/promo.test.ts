@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 import { defineConfig } from '../../src/config.js';
 import { createWavBuffer } from '../../src/tts/engine.js';
 import { getVideoDimensions, getVideoDurationMs } from '../../src/media.js';
-import { buildClaudeArgs, parseClaudeOutput, type Ask, type AskOptions } from '../../src/promo/brain.js';
+import { buildClaudeArgs, parseClaudeOutput, type AskOptions, type AskResult, type Brain } from '../../src/promo/brain.js';
 import { encodeStereoWav, MUSIC_SAMPLE_RATE, synthesizeBeat } from '../../src/promo/beat.js';
 import { buildTimeline, normalizeTake, resolveAsset, resolveInRepo, type PromoPlan, type PromoTake } from '../../src/promo/plan.js';
 import { applyEdits } from '../../src/promo/prompts.js';
@@ -204,7 +204,7 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('runPromo
       ],
     };
     const calls: AskOptions[] = [];
-    const ask: Ask = async <T>(o: AskOptions) => {
+    const ask = async <T>(o: AskOptions): Promise<AskResult<T>> => {
       calls.push(o);
       const answer = (data: unknown) => ({ data: data as T, costUsd: 1 });
       if (calls.length === 1) return answer(plan);
@@ -214,20 +214,21 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('runPromo
       }
       return answer({ notes: '', edits: [] });
     };
+    const brain: Brain = { label: 'fake', readsFiles: true, sees: true, local: false, sourceBudget: 0, ask };
     const config = defineConfig({
       outputDir: join(tmp, 'videos'), export: { preset: 'ultrafast', crf: 30 },
       tts: { engine: { generate: async () => createWavBuffer(new Float32Array(12000).fill(0.1)) } },
     });
     const result = await runPromo({
       directions: 'go big', config, repo, takes: 3, durationSec: 5, format: 'square', voice: true, music: true,
-      reviewRounds: 1, argoDir: join(tmp, '.argo'), ask,
+      reviewRounds: 1, argoDir: join(tmp, '.argo'), brains: { think: brain, build: brain },
     });
 
     expect(result.name).toBe('my-app');
     expect(result.takes.map((t) => t.title)).toEqual(['good', 'repairable']);
     expect(result.failures).toMatchObject([{ number: 3, title: 'hopeless' }]);
     expect(result.failures[0].error).toContain('BROKEN_MARKER');
-    expect(result.costUsd).toBe(calls.length);
+    expect(result.usage.costUsd).toBe(calls.length);
     expect(calls[1].prompt).toContain('real');
     expect(calls[1].prompt).not.toContain('made up');
 

@@ -2,6 +2,7 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { TTSEngine } from './tts/engine.js';
+import type { LlmConfig } from './promo/brain.js';
 import type { ShaderName } from './transitions/shaders/index.js';
 import type { CursorHighlightOptions } from './cursor.js';
 export type { TTSEngine };
@@ -242,6 +243,8 @@ export interface ArgoConfig {
   blocksDir: string;
   /** Registry override for `nemo add`. Defaults to the hyperframes GitHub registry. */
   registry?: { url?: string };
+  /** Models used by `nemo promo`. Default: Claude through the Claude Code CLI. */
+  llm?: LlmConfig;
   tts: TTSConfig;
   video: VideoConfig;
   export: ExportConfig;

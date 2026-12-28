@@ -651,10 +651,14 @@ export function createProgram(): Command {
     .option('--music <file>', 'use this track instead of the generated beat')
     .option('--no-music', 'no music')
     .option('--review-rounds <count>', 'self-review passes per take (0-5)', '2')
-    .option('--model <model>', 'Claude model to use (default: your Claude Code default)')
+    .option('--llm <provider[:model]>', 'model to use: claude, ollama, lmstudio, openai, openrouter, gemini or custom (default: claude)')
+    .option('--build-llm <provider[:model]>', 'different model for writing and reviewing the animation')
+    .option('--llm-url <url>', 'model server URL, for custom or a remote Ollama')
+    .option('--llm-context <tokens>', 'context window of the model in tokens')
     .action(async (directions: string, cmdOpts: {
       takes: string; format: 'vertical' | 'square' | 'wide'; duration: string; repo: string; url?: string[]; name?: string;
-      voice?: string | boolean; music?: string | boolean; reviewRounds: string; model?: string;
+      voice?: string | boolean; music?: string | boolean; reviewRounds: string;
+      llm?: string; buildLlm?: string; llmUrl?: string; llmContext?: string;
     }) => {
       if (cmdOpts.name) validateDemoName(cmdOpts.name);
       const inRange = (flag: string, raw: string, min: number, max: number): number => {
@@ -666,7 +670,7 @@ export function createProgram(): Command {
       const durationSec = inRange('--duration', cmdOpts.duration, 5, 90);
       const reviewRounds = inRange('--review-rounds', cmdOpts.reviewRounds, 0, 5);
       const config = await loadConfigForDemo(undefined, program.opts().config);
-      const { runPromo } = await import('./promo/index.js');
+      const { runPromo, describeUsage } = await import('./promo/index.js');
       const result = await runPromo({
         directions, config, takes, durationSec, reviewRounds,
         format: cmdOpts.format,
@@ -675,13 +679,19 @@ export function createProgram(): Command {
         name: cmdOpts.name,
         voice: cmdOpts.voice ?? true,
         music: cmdOpts.music ?? true,
-        model: cmdOpts.model,
+        llm: {
+          ...config.llm,
+          ...(cmdOpts.llm ? { use: cmdOpts.llm } : {}),
+          ...(cmdOpts.buildLlm ? { build: cmdOpts.buildLlm } : {}),
+          ...(cmdOpts.llmUrl ? { url: cmdOpts.llmUrl } : {}),
+          ...(cmdOpts.llmContext ? { contextTokens: inRange('--llm-context', cmdOpts.llmContext, 4096, 2_000_000) } : {}),
+        },
       });
       if (result.failures.length > 0) process.exitCode = 1;
       if (result.takes.length === 0) throw new Error('Every take failed.');
       console.log(`\n${result.takes.length} take(s) ready and yes, I ate ❇️  Compare them side by side:\n  ${result.galleryPath}`);
       console.log(`Pick a favourite (I won't tell the others):\n  nemo pick ${result.name} <take>`);
-      console.log(`The bill, bestie: about $${result.costUsd.toFixed(2)} of Claude usage at API list prices.`);
+      console.log(describeUsage(result.usage));
     });
 
   program

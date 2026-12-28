@@ -11,7 +11,7 @@ import type { ArgoConfig } from '../config.js';
 import { generateClips } from '../tts/generate.js';
 import { escapeHtml } from '../html-escape.js';
 import { importOptional, KOKORO_DEP } from '../optional-deps.js';
-import { askClaude, claudeAvailable, type Ask } from './brain.js';
+import { createBrains, type AskResult, type Brain, type LlmConfig } from './brain.js';
 import { encodeStereoWav, synthesizeBeat } from './beat.js';
 import {
   buildTimeline, normalizeTake, PLAN_SCHEMA, PROMO_FORMATS, resolveAsset, resolveInRepo, slugify,
@@ -21,6 +21,7 @@ import {
   applyEdits, composePrompt, COMPOSE_SCHEMA, planPrompt, reviewPrompt, REVIEW_SCHEMA,
   type ReviewResult, type TakeContext,
 } from './prompts.js';
+import { gatherSource } from './source.js';
 import { encodeTake, inspectTake, renderFrames, writeRuntime } from './render.js';
 
 export interface PromoOptions {
@@ -38,10 +39,10 @@ export interface PromoOptions {
   reviewRounds: number;
   name?: string;
   urls?: string[];
-  model?: string;
+  llm?: LlmConfig;
   argoDir?: string;
-  /** Test seam: replaces the Claude CLI. */
-  ask?: Ask;
+  /** Test seam: replaces the configured models. */
+  brains?: { think: Brain; build: Brain };
 }
 
 export interface FinishedTake {
@@ -58,7 +59,26 @@ export interface PromoResult {
   galleryPath: string;
   takes: FinishedTake[];
   failures: Array<{ number: number; title: string; error: string }>;
+  usage: Usage;
+}
+
+/** Running total across every model call. */
+export interface Usage {
   costUsd: number;
+  inputTokens: number;
+  outputTokens: number;
+  /** True when every model used runs on this machine. */
+  local: boolean;
+}
+
+export function describeUsage(u: Usage): string {
+  const tokens = u.inputTokens + u.outputTokens;
+  if (u.local) return 'The bill, bestie: nothing. That all ran on your machine.';
+  const parts = [
+    ...(u.costUsd > 0 ? [`about $${u.costUsd.toFixed(2)} of Claude usage at API list prices`] : []),
+    ...(tokens > 0 ? [`${tokens.toLocaleString('en-US')} tokens on your other model(s)`] : []),
+  ];
+  return `The bill, bestie: ${parts.join(', plus ') || 'not reported by the model'}.`;
 }
 
 interface PreparedTake {
@@ -72,9 +92,6 @@ interface PreparedTake {
 
 /** Fail on missing tools before spending any model time. */
 async function preflight(o: PromoOptions): Promise<void> {
-  if (!o.ask && !claudeAvailable()) {
-    throw new Error('nemo promo needs the Claude Code CLI to read your code. Install it from https://claude.com/claude-code and sign in by running: claude');
-  }
   if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) {
     throw new Error('ffmpeg not found. Run: nemo doctor');
   }
@@ -111,14 +128,14 @@ async function captureUrls(browser: Browser, urls: string[], dir: string): Promi
   return files;
 }
 
-async function composeTake(o: PromoOptions, ask: Ask, browser: Browser, repo: string, plan: PromoPlan, p: PreparedTake, spend: (usd: number) => void): Promise<void> {
+async function composeTake(o: PromoOptions, brain: Brain, browser: Browser, repo: string, plan: PromoPlan, p: PreparedTake, source: string | undefined, spend: (r: AskResult<unknown>) => void): Promise<void> {
   const tag = `  [take ${p.number}]`;
-  const ctx: TakeContext = { plan, take: p.take, timeline: p.timeline, format: o.format, directions: o.directions, assets: p.assets };
+  const ctx: TakeContext = { plan, take: p.take, timeline: p.timeline, format: o.format, directions: o.directions, assets: p.assets, source };
   const htmlPath = join(p.dir, 'index.html');
 
   console.log(`${tag} yep yep, generating "${p.take.title}" ❇️`);
-  const composed = await ask<{ html: string }>({ prompt: composePrompt(ctx), schema: COMPOSE_SCHEMA, cwd: repo, addDirs: [p.dir], model: o.model });
-  spend(composed.costUsd);
+  const composed = await brain.ask<{ html: string }>({ prompt: composePrompt(ctx), schema: COMPOSE_SCHEMA, cwd: repo, addDirs: [p.dir] });
+  spend(composed);
   let html = composed.data.html;
   writeFileSync(htmlPath, html);
 
@@ -127,17 +144,22 @@ async function composeTake(o: PromoOptions, ask: Ask, browser: Browser, repo: st
     try {
       return { ...(await inspectTake(browser, p.dir, p.timeline, o.format)), loads: true };
     } catch (err) {
-      return { problems: [`The composition does not run: ${(err as Error).message}`], sheetPath: '(no stills; it did not load)', loads: false };
+      return { problems: [`The composition does not run: ${(err as Error).message}`], sheetPath: undefined, loads: false };
     }
   };
 
   let current = await check();
   for (let round = 1; round <= o.reviewRounds || (!current.loads && round <= o.reviewRounds + 2); round++) {
-    const review = await ask<ReviewResult>({
-      prompt: reviewPrompt({ ...ctx, sheetPath: current.sheetPath, htmlPath, problems: current.problems }),
-      schema: REVIEW_SCHEMA, cwd: repo, addDirs: [p.dir], model: o.model,
+    const sheetPath = brain.sees ? current.sheetPath : undefined;
+    // Without stills or a reported problem there is nothing to review.
+    if (!sheetPath && current.problems.length === 0) break;
+    const review = await brain.ask<ReviewResult>({
+      // The composition is the source that matters here, so the repo is left out.
+      prompt: reviewPrompt({ ...ctx, sheetPath, htmlPath, problems: current.problems, html: brain.readsFiles ? undefined : html }),
+      schema: REVIEW_SCHEMA, cwd: repo, addDirs: [p.dir],
+      images: sheetPath && !brain.readsFiles ? [sheetPath] : undefined,
     });
-    spend(review.costUsd);
+    spend(review);
     if (review.data.edits.length === 0) {
       console.log(`${tag} review ${round}: ${current.loads ? 'approved. Gorgeous, no notes 💅' : 'still broken and I could not find a fix'}`);
       break;
@@ -159,12 +181,16 @@ async function composeTake(o: PromoOptions, ask: Ask, browser: Browser, repo: st
 
 export async function runPromo(o: PromoOptions): Promise<PromoResult> {
   await preflight(o);
-  const ask = o.ask ?? askClaude;
+  const { think, build } = o.brains ?? await createBrains(o.llm);
   const repo = realpathSync(o.repo);
   const workRoot = join(resolve(o.argoDir ?? '.argo'), 'promo');
   const outRoot = join(resolve(o.config.outputDir), 'promo');
-  let costUsd = 0;
-  const spend = (usd: number) => { costUsd += usd; };
+  const usage: Usage = { costUsd: 0, inputTokens: 0, outputTokens: 0, local: think.local && build.local };
+  const spend = (r: AskResult<unknown>) => {
+    usage.costUsd += r.costUsd ?? 0;
+    usage.inputTokens += r.inputTokens ?? 0;
+    usage.outputTokens += r.outputTokens ?? 0;
+  };
 
   const browser = await chromium.launch();
   try {
@@ -176,11 +202,13 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
     }
 
     console.log(`Yep yep, on it ❇️  Snooping through ${repo} and dreaming up ${o.takes} take(s)...`);
-    const planned = await ask<PromoPlan>({
-      prompt: planPrompt({ directions: o.directions, takes: o.takes, durationSec: o.durationSec, format: o.format, voice: Boolean(o.voice), screenshots }),
-      schema: PLAN_SCHEMA, cwd: repo, addDirs: screenshots.length ? [shotsDir] : [], model: o.model,
+    const source = think.readsFiles ? undefined : await gatherSource(think, repo, o.directions, spend);
+    const planned = await think.ask<PromoPlan>({
+      prompt: planPrompt({ directions: o.directions, takes: o.takes, durationSec: o.durationSec, format: o.format, voice: Boolean(o.voice), screenshots, source }),
+      schema: PLAN_SCHEMA, cwd: repo, addDirs: screenshots.length ? [shotsDir] : [],
+      images: think.sees && !think.readsFiles ? screenshots : undefined,
     });
-    spend(planned.costUsd);
+    spend(planned);
     const plan: PromoPlan = {
       ...planned.data,
       // A claim citing a file that does not exist is not grounded in the code.
@@ -251,8 +279,14 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       failures.push({ number: p.number, title: p.take.title, error });
       console.error(`  [take ${p.number}] failed: ${error}`);
     };
-    const composedOk = await Promise.all(prepared.map((p) =>
-      composeTake(o, ask, browser, repo, plan, p, spend).then(() => true, (err) => { fail(p, err); return false; })));
+    const buildSource = build.readsFiles ? undefined
+      : (source ?? await gatherSource(build, repo, o.directions, spend)).slice(0, build.sourceBudget);
+    const compose = (p: PreparedTake) =>
+      composeTake(o, build, browser, repo, plan, p, buildSource, spend).then(() => true, (err) => { fail(p, err); return false; });
+    // One machine cannot run several takes at once any faster than one by one.
+    const composedOk: boolean[] = [];
+    if (build.local) for (const p of prepared) composedOk.push(await compose(p));
+    else composedOk.push(...await Promise.all(prepared.map(compose)));
 
     // Rendering already uses several pages per take, so takes go one at a time.
     const finished: FinishedTake[] = [];
@@ -281,7 +315,7 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
 
     const galleryPath = join(outputDir, 'index.html');
     if (finished.length > 0) writeFileSync(galleryPath, renderGallery(name, o.directions, o.format, finished));
-    return { name, outputDir, galleryPath, takes: finished, failures, costUsd };
+    return { name, outputDir, galleryPath, takes: finished, failures, usage };
   } finally {
     await browser.close();
   }
