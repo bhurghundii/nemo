@@ -96,7 +96,7 @@ export interface TakeContext {
   assets: Array<{ path: string; description: string; clip?: boolean }>;
 }
 
-function technicalRules(c: TakeContext): string {
+function technicalRules(c: Pick<TakeContext, 'format' | 'assets'>): string {
   const { width, height } = PROMO_FORMATS[c.format];
   return `- One complete HTML document. The body is exactly ${width}x${height}px with overflow hidden. ${FORMAT_NOTES[c.format]}
 - Load, in this order: <script src="gsap.min.js"></script>, any of SplitText.min.js, CustomEase.min.js, DrawSVGPlugin.min.js, MorphSVGPlugin.min.js, MotionPathPlugin.min.js, ScrambleTextPlugin.min.js, then <script src="nemo.js"></script>. Register the plugins you use.
@@ -199,6 +199,84 @@ ${technicalRules(o)}
 
 Return edits to the source. Each find must be copied exactly from the file and occur in it once; edits are applied in order. If the video is already strong, return an empty edits list rather than churn. In notes, say in a sentence or two what you changed.`;
 }
+
+export interface RevisePromptOptions {
+  feedback: string;
+  /** Requests from earlier rounds, already in the video. */
+  earlier: string[];
+  take: PromoTake;
+  timeline: PromoTimeline;
+  format: PromoFormat;
+  purpose: Purpose;
+  facts: PromoPlan['facts'];
+  assets: TakeContext['assets'];
+  htmlPath: string;
+  html?: string;
+  sheetPath?: string;
+  /** The model can open the product's code. */
+  hasRepo: boolean;
+  /** Set on the second look: what the automated checks say about the first attempt. */
+  problems?: string[];
+}
+
+/** Change a finished take to match what the client asked for, and nothing else. */
+export function revisePrompt(o: RevisePromptOptions): string {
+  return `The client has picked this video and wants changes. ${o.problems ? 'A first attempt at them is in place. Check that it does what they asked and still looks right, and fix what does not.' : 'Make them.'}
+
+<client_feedback>
+${o.feedback}
+</client_feedback>
+${o.earlier.length ? `Asked for earlier and already done; keep it that way:\n${o.earlier.map((e) => `- ${e}`).join('\n')}\n` : ''}
+${o.sheetPath ? `Look at the ${o.html ? 'attached contact sheet' : `contact sheet at ${o.sheetPath}`} (each still is labelled with its scene and time), then read` : 'Read'} the composition ${o.html ? 'below' : `at ${o.htmlPath}`}.${o.html ? `\n\n<composition>\n${o.html}\n</composition>` : ''}
+
+<scenes>
+${JSON.stringify(o.timeline.scenes.map((s) => ({ id: s.id, start: s.startSec, end: s.endSec, beats: o.take.scenes.find((t) => t.id === s.id)?.beats, text: s.onScreenText, voiceover: s.voiceover, visual: s.visual })), null, 2)}
+</scenes>
+One beat is ${o.timeline.beatSec.toFixed(3)} seconds.
+<verified_facts>
+${o.facts.map((f) => `- ${f.claim}`).join('\n')}
+</verified_facts>
+<files>
+${o.assets.map((a) => `- ${a.path}: ${a.description}`).join('\n') || '(none)'}
+</files>
+${o.problems ? `<automated_checks>\n${o.problems.map((p) => `- ${p}`).join('\n') || 'No problems found.'}\n</automated_checks>\n` : ''}
+Change only what the feedback calls for; they liked the rest. New claims must come from the verified facts${o.hasRepo ? ' or from the product code in your working directory' : ''}.
+
+Return:
+- edits: changes to the composition. Each find must be copied exactly from the file and occur in it once; edits are applied in order.
+- scenes: only scenes whose spoken line or length changes, with the full new voiceover (empty for silence) and beats (1-32). The composition reads scene times from NEMO, so it follows automatically. Scenes cannot be added or removed; fit new content into existing ones. Speech runs at about 2.5 words per second.
+- reply: one or two plain sentences to the client on what you changed, and anything you could not do.
+
+Technical rules that still apply:
+${technicalRules(o)}`;
+}
+
+export const REVISE_SCHEMA = {
+  type: 'object',
+  properties: {
+    reply: { type: 'string' },
+    edits: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { find: { type: 'string' }, replace: { type: 'string' } },
+        required: ['find', 'replace'],
+        additionalProperties: false,
+      },
+    },
+    scenes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { id: { type: 'string' }, voiceover: { type: 'string' }, beats: { type: 'number' } },
+        required: ['id', 'voiceover', 'beats'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['reply', 'edits', 'scenes'],
+  additionalProperties: false,
+};
 
 export const REVIEW_SCHEMA = {
   type: 'object',

@@ -108,8 +108,7 @@ function addLlmOptions(command: Command): Command {
     .option('--llm <provider[:model]>', 'model to use: claude, ollama, lmstudio, openai, openrouter, gemini or custom (default: claude)')
     .option('--build-llm <provider[:model]>', 'different model for writing and reviewing the animation')
     .option('--llm-url <url>', 'model server URL, for custom or a remote Ollama')
-    .option('--llm-context <tokens>', 'context window of the model in tokens')
-    .option('--refresh', 'study the codebase again instead of using saved notes');
+    .option('--llm-context <tokens>', 'context window of the model in tokens');
 }
 
 async function runPromoAndReport(options: import('./promo/index.js').PromoOptions): Promise<void> {
@@ -691,6 +690,7 @@ export function createProgram(): Command {
     .option('--no-voice', 'music and visuals only')
     .option('--music <file>', 'use this track instead of the generated beat')
     .option('--no-music', 'no music')
+    .option('--refresh', 'study the codebase again instead of using saved notes')
     .option('--review-rounds <count>', 'self-review passes per take (0-5)', '2'))
     .action(async (directions: string | undefined, cmdOpts: {
       for: 'marketing' | 'instructional'; brief?: string;
@@ -730,17 +730,20 @@ export function createProgram(): Command {
   addLlmOptions(program
     .command('action')
     .description('Talk through a video idea: marketing or instructional, pick a concept, refine it, then build')
+    .option('--refresh', 'study the codebase again instead of using saved notes')
     .option('--repo <path>', 'codebase to read', '.'))
     .action(async (cmdOpts: { repo: string; refresh?: boolean } & LlmFlags) => {
       const config = await loadConfigForDemo(undefined, program.opts().config);
+      if (!process.stdin.isTTY) throw new Error('nemo action is a conversation, so it needs an interactive terminal. In scripts, use: nemo promo "<directions>"');
       const { runAction, terminalAsk } = await import('./promo/action.js');
+      const llm = resolveLlm(config, cmdOpts);
       const terminal = terminalAsk();
       try {
         await runAction({
-          config, repo: cmdOpts.repo, refresh: cmdOpts.refresh, llm: resolveLlm(config, cmdOpts), ask: terminal.ask,
+          config, repo: cmdOpts.repo, refresh: cmdOpts.refresh, llm, ask: terminal.ask,
           build: async ({ brief, ...session }) => {
             terminal.close();
-            await runPromoAndReport({ ...session, ...brief, config, takes: 1, music: true, reviewRounds: 2 });
+            await runPromoAndReport({ ...session, ...brief, config, llm, takes: 1, music: true, reviewRounds: 2 });
           },
         });
       } finally {
@@ -748,15 +751,26 @@ export function createProgram(): Command {
       }
     });
 
-  program
+  addLlmOptions(program
     .command('pick <name> <take>')
-    .description('Keep one take from nemo promo as <outputDir>/<name>.mp4')
-    .action(async (name: string, take: string) => {
+    .description('Keep one take from nemo promo as <outputDir>/<name>.mp4, then ask for changes')
+    .option('--mute', 'kill the audio'))
+    .action(async (name: string, take: string, cmdOpts: { mute?: boolean } & LlmFlags) => {
       validateDemoName(name);
       if (!/^[1-9]\d*$/.test(take)) throw new Error('Take must be a number, for example: nemo pick my-app 2');
       const config = await loadConfigForDemo(undefined, program.opts().config);
       const { pickTake } = await import('./promo/index.js');
-      console.log(`Great taste, obviously ❇️  Saved ${pickTake(name, Number(take), config.outputDir)}`);
+      console.log(`Great taste, obviously ❇️  Saved ${pickTake(name, Number(take), config.outputDir, cmdOpts.mute)}${cmdOpts.mute ? ', audio killed 🤫' : ''}`);
+      // Scripts just get the file; people get asked.
+      if (!process.stdin.isTTY || !process.stdout.isTTY) return;
+      const { refinePick } = await import('./promo/revise.js');
+      const { terminalAsk } = await import('./promo/action.js');
+      const terminal = terminalAsk('Stopped. Your last pick is still saved.');
+      try {
+        await refinePick({ config, name, take: Number(take), mute: cmdOpts.mute, ask: terminal.ask, llm: (saved) => resolveLlm({ ...config, llm: { ...config.llm, ...saved } }, cmdOpts) });
+      } finally {
+        terminal.close();
+      }
     });
 
   program
