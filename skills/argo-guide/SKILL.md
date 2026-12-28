@@ -327,6 +327,12 @@ Use `withOverlay(page, scene, async () => { ... })` when you need camera effects
 
 ---
 
+## Marketing Videos (`nemo promo`)
+
+For a launch video, ad or short-form clip rather than a walkthrough of the UI, use `nemo promo "<directions>"`. It reads the repo and renders several motion-graphics takes; no demo script is needed. Options: `--takes`, `--format vertical|square|wide`, `--duration`, `--repo`, `--url`, `--voice`/`--no-voice`, `--music`/`--no-music`, `--review-rounds`, `--model`, `--name`. Each take uses the user's Claude allowance, so agree on the number of takes first. Show the user `videos/promo/<name>/index.html` and let them choose, then run `nemo pick <name> <take>`.
+
+---
+
 ## Pipeline Commands
 
 ```bash
@@ -343,6 +349,8 @@ npx nemo import <video-file>                 # Import external video for post-pr
 npx nemo import <video-file> --demo <name>   # Import with custom demo name
 npx nemo add <name>                          # Install hyperframes registry item into blocksDir
 npx nemo add --list                          # Browse registry items (--json for machine-readable)
+npx nemo promo "<directions>"               # Marketing/short-form takes from the codebase, no demo script (needs claude CLI)
+npx nemo pick <name> <take>                 # Keep one promo take as videos/<name>.mp4
 npx nemo init                               # Scaffold example demo + config
 npx nemo init --from tests/spec.ts          # Convert existing Playwright test
 ```

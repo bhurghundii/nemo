@@ -153,7 +153,7 @@ export async function init(cwd: string = process.cwd()): Promise<void> {
   await writeIfMissing(join(cwd, 'argo.config.mjs'), ARGO_CONFIG);
   await writeIfMissing(join(cwd, 'playwright.config.ts'), PLAYWRIGHT_CONFIG);
 
-  console.log('\nArgo initialized! Next steps:');
+  console.log('\nYep yep, Nemo is in the building ❇️  Next steps:');
   console.log('  1. Edit demos/example.demo.ts');
   console.log('  2. Run: npx nemo record example');
   console.log('  3. Run: npx nemo pipeline example');

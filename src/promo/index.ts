@@ -1,0 +1,335 @@
+/**
+ * `nemo promo`: directions + a codebase in, several finished takes out.
+ *
+ *   read repo -> plan N takes -> voiceover -> beat grid -> compose -> review -> render
+ */
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { chromium, type Browser } from 'playwright';
+import type { ArgoConfig } from '../config.js';
+import { generateClips } from '../tts/generate.js';
+import { escapeHtml } from '../html-escape.js';
+import { importOptional, KOKORO_DEP } from '../optional-deps.js';
+import { askClaude, claudeAvailable, type Ask } from './brain.js';
+import { encodeStereoWav, synthesizeBeat } from './beat.js';
+import {
+  buildTimeline, normalizeTake, PLAN_SCHEMA, PROMO_FORMATS, resolveAsset, resolveInRepo, slugify,
+  type PromoFormat, type PromoPlan, type PromoTake, type PromoTimeline,
+} from './plan.js';
+import {
+  applyEdits, composePrompt, COMPOSE_SCHEMA, planPrompt, reviewPrompt, REVIEW_SCHEMA,
+  type ReviewResult, type TakeContext,
+} from './prompts.js';
+import { encodeTake, inspectTake, renderFrames, writeRuntime } from './render.js';
+
+export interface PromoOptions {
+  directions: string;
+  config: ArgoConfig;
+  /** Codebase to promote. */
+  repo: string;
+  takes: number;
+  durationSec: number;
+  format: PromoFormat;
+  /** false disables the voiceover; a string picks a voice. */
+  voice: boolean | string;
+  /** false disables music; a string is a track to use instead of the synthesized one. */
+  music: boolean | string;
+  reviewRounds: number;
+  name?: string;
+  urls?: string[];
+  model?: string;
+  argoDir?: string;
+  /** Test seam: replaces the Claude CLI. */
+  ask?: Ask;
+}
+
+export interface FinishedTake {
+  number: number;
+  title: string;
+  concept: string;
+  videoPath: string;
+  durationSec: number;
+}
+
+export interface PromoResult {
+  name: string;
+  outputDir: string;
+  galleryPath: string;
+  takes: FinishedTake[];
+  failures: Array<{ number: number; title: string; error: string }>;
+  costUsd: number;
+}
+
+interface PreparedTake {
+  number: number;
+  take: PromoTake;
+  timeline: PromoTimeline;
+  dir: string;
+  voice: Array<{ path: string; startSec: number }>;
+  assets: TakeContext['assets'];
+}
+
+/** Fail on missing tools before spending any model time. */
+async function preflight(o: PromoOptions): Promise<void> {
+  if (!o.ask && !claudeAvailable()) {
+    throw new Error('nemo promo needs the Claude Code CLI to read your code. Install it from https://claude.com/claude-code and sign in by running: claude');
+  }
+  if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) {
+    throw new Error('ffmpeg not found. Run: nemo doctor');
+  }
+  if (typeof o.music === 'string' && !existsSync(o.music)) throw new Error(`Music file not found: ${o.music}`);
+  if (!existsSync(o.repo) || !statSync(o.repo).isDirectory()) throw new Error(`Not a directory: ${o.repo}`);
+  if (o.voice && !o.config.tts.engine) await importOptional(() => import('kokoro-js'), KOKORO_DEP);
+}
+
+/** First unused name, so a new run never overwrites takes you have not picked from. */
+function freeName(base: string, ...parents: string[]): string {
+  for (let n = 1; ; n++) {
+    const name = n === 1 ? base : `${base}-${n}`;
+    if (parents.every((p) => !existsSync(join(p, name)))) return name;
+  }
+}
+
+async function captureUrls(browser: Browser, urls: string[], dir: string): Promise<string[]> {
+  mkdirSync(dir, { recursive: true });
+  const files: string[] = [];
+  for (const [i, url] of urls.entries()) {
+    for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 430, height: 932 }]] as const) {
+      const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+      try {
+        await page.goto(url, { waitUntil: 'load', timeout: 30_000 });
+        await page.waitForTimeout(1500);
+        const file = join(dir, `screenshot-${i + 1}-${label}.png`);
+        await page.screenshot({ path: file });
+        files.push(file);
+      } finally {
+        await page.close();
+      }
+    }
+  }
+  return files;
+}
+
+async function composeTake(o: PromoOptions, ask: Ask, browser: Browser, repo: string, plan: PromoPlan, p: PreparedTake, spend: (usd: number) => void): Promise<void> {
+  const tag = `  [take ${p.number}]`;
+  const ctx: TakeContext = { plan, take: p.take, timeline: p.timeline, format: o.format, directions: o.directions, assets: p.assets };
+  const htmlPath = join(p.dir, 'index.html');
+
+  console.log(`${tag} yep yep, generating "${p.take.title}" ❇️`);
+  const composed = await ask<{ html: string }>({ prompt: composePrompt(ctx), schema: COMPOSE_SCHEMA, cwd: repo, addDirs: [p.dir], model: o.model });
+  spend(composed.costUsd);
+  let html = composed.data.html;
+  writeFileSync(htmlPath, html);
+
+  // A composition that does not load still gets a review: the error is the brief.
+  const check = async () => {
+    try {
+      return { ...(await inspectTake(browser, p.dir, p.timeline, o.format)), loads: true };
+    } catch (err) {
+      return { problems: [`The composition does not run: ${(err as Error).message}`], sheetPath: '(no stills; it did not load)', loads: false };
+    }
+  };
+
+  let current = await check();
+  for (let round = 1; round <= o.reviewRounds || (!current.loads && round <= o.reviewRounds + 2); round++) {
+    const review = await ask<ReviewResult>({
+      prompt: reviewPrompt({ ...ctx, sheetPath: current.sheetPath, htmlPath, problems: current.problems }),
+      schema: REVIEW_SCHEMA, cwd: repo, addDirs: [p.dir], model: o.model,
+    });
+    spend(review.costUsd);
+    if (review.data.edits.length === 0) {
+      console.log(`${tag} review ${round}: ${current.loads ? 'approved. Gorgeous, no notes 💅' : 'still broken and I could not find a fix'}`);
+      break;
+    }
+    const edited = applyEdits(html, review.data.edits);
+    writeFileSync(htmlPath, edited.html);
+    const next = await check();
+    if (current.loads && !next.loads) {
+      writeFileSync(htmlPath, html);
+      console.log(`${tag} review ${round}: my edits broke it, so I kept the previous version. We move.`);
+      break;
+    }
+    html = edited.html;
+    current = next;
+    console.log(`${tag} review ${round}: ${review.data.notes}${edited.skipped ? ` (${edited.skipped} edit(s) did not apply)` : ''}`);
+  }
+  if (!current.loads) throw new Error(current.problems[0]);
+}
+
+export async function runPromo(o: PromoOptions): Promise<PromoResult> {
+  await preflight(o);
+  const ask = o.ask ?? askClaude;
+  const repo = realpathSync(o.repo);
+  const workRoot = join(resolve(o.argoDir ?? '.argo'), 'promo');
+  const outRoot = join(resolve(o.config.outputDir), 'promo');
+  let costUsd = 0;
+  const spend = (usd: number) => { costUsd += usd; };
+
+  const browser = await chromium.launch();
+  try {
+    let screenshots: string[] = [];
+    const shotsDir = join(workRoot, '.screenshots', String(Date.now()));
+    if (o.urls?.length) {
+      console.log('Ooh, show me the goods. Screenshotting your product 📸');
+      screenshots = await captureUrls(browser, o.urls, shotsDir);
+    }
+
+    console.log(`Yep yep, on it ❇️  Snooping through ${repo} and dreaming up ${o.takes} take(s)...`);
+    const planned = await ask<PromoPlan>({
+      prompt: planPrompt({ directions: o.directions, takes: o.takes, durationSec: o.durationSec, format: o.format, voice: Boolean(o.voice), screenshots }),
+      schema: PLAN_SCHEMA, cwd: repo, addDirs: screenshots.length ? [shotsDir] : [], model: o.model,
+    });
+    spend(planned.costUsd);
+    const plan: PromoPlan = {
+      ...planned.data,
+      // A claim citing a file that does not exist is not grounded in the code.
+      facts: planned.data.facts.filter((f) => {
+        const ok = resolveInRepo(repo, f.source.replace(/:\d.*$/, '')) !== undefined;
+        if (!ok) console.warn(`  Dropped a claim with no source file: "${f.claim}" (${f.source})`);
+        return ok;
+      }),
+      takes: planned.data.takes.slice(0, o.takes).map((t) => normalizeTake(t, { voice: Boolean(o.voice) })),
+    };
+    if (plan.takes.length === 0) throw new Error('The plan came back with no takes.');
+
+    const name = freeName(o.name ?? (slugify(plan.product) || 'promo'), workRoot, outRoot);
+    const workDir = join(workRoot, name);
+    const outputDir = join(outRoot, name);
+    mkdirSync(workDir, { recursive: true });
+    mkdirSync(outputDir, { recursive: true });
+    writeFileSync(join(workDir, 'plan.json'), JSON.stringify({ directions: o.directions, ...plan }, null, 2));
+    console.log(`\n${plan.product}: ${plan.summary}`);
+    plan.takes.forEach((t, i) => console.log(`  ${i + 1}. ${t.title}: ${t.concept}`));
+    console.log('\nTold you I had range. Making them now 💅\n');
+
+    // Voice first: spoken length decides scene length. Sequential, because
+    // Kokoro cannot generate concurrently.
+    const prepared: PreparedTake[] = [];
+    for (const [i, take] of plan.takes.entries()) {
+      const number = i + 1;
+      const dir = join(workDir, `take-${number}`);
+      mkdirSync(join(dir, 'assets'), { recursive: true });
+
+      const clips: Record<string, { path: string; sec: number }> = {};
+      if (take.scenes.some((s) => s.voiceover)) {
+        console.log(`  [take ${number}] warming up the vocal cords 🎙️`);
+        const manifestPath = join(dir, 'voice.scenes.json');
+        writeFileSync(manifestPath, JSON.stringify(take.scenes.map((s) => ({ scene: s.id, text: s.voiceover })), null, 2));
+        const engine = o.config.tts.engine ?? new (await import('../tts/kokoro.js')).KokoroEngine();
+        const results = await generateClips({
+          manifestPath, demoName: `take-${number}`, engine, projectRoot: workDir,
+          defaults: { voice: typeof o.voice === 'string' ? o.voice : o.config.tts.defaultVoice, speed: o.config.tts.defaultSpeed },
+        });
+        for (const c of results) clips[c.scene] = { path: c.clipPath, sec: c.durationMs / 1000 };
+      }
+      const timeline = buildTimeline(take, Object.fromEntries(Object.entries(clips).map(([id, c]) => [id, c.sec])));
+
+      const assets: TakeContext['assets'] = [];
+      const addAsset = (file: string, description: string) => {
+        const path = `assets/${assets.length + 1}-${basename(file).replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+        copyFileSync(file, join(dir, path));
+        assets.push({ path, description });
+      };
+      for (const a of plan.assets) {
+        const file = resolveAsset(repo, a.path);
+        if (file) addAsset(file, a.description);
+        else if (number === 1) console.warn(`  Skipped unusable asset: ${a.path}`);
+      }
+      for (const s of screenshots) addAsset(s, 'screenshot of the running product');
+
+      writeRuntime(dir, timeline, o.format);
+      prepared.push({
+        number, take, timeline, dir, assets,
+        voice: timeline.scenes.flatMap((s) => s.voiceStartSec === undefined ? [] : [{ path: clips[s.id].path, startSec: s.voiceStartSec }]),
+      });
+    }
+
+    const failures: PromoResult['failures'] = [];
+    const fail = (p: PreparedTake, err: unknown) => {
+      const error = err instanceof Error ? err.message : String(err);
+      failures.push({ number: p.number, title: p.take.title, error });
+      console.error(`  [take ${p.number}] failed: ${error}`);
+    };
+    const composedOk = await Promise.all(prepared.map((p) =>
+      composeTake(o, ask, browser, repo, plan, p, spend).then(() => true, (err) => { fail(p, err); return false; })));
+
+    // Rendering already uses several pages per take, so takes go one at a time.
+    const finished: FinishedTake[] = [];
+    for (const p of prepared.filter((_, i) => composedOk[i])) {
+      try {
+        console.log(`  [take ${p.number}] rendering ${p.timeline.durationSec.toFixed(1)}s of pure main character energy 🎬`);
+        let musicPath: string | undefined;
+        if (typeof o.music === 'string') musicPath = resolve(o.music);
+        else if (o.music) {
+          musicPath = join(p.dir, 'music.wav');
+          writeFileSync(musicPath, encodeStereoWav(synthesizeBeat(p.timeline, p.take.music.style, p.number)));
+        }
+        const framesDir = join(p.dir, 'frames');
+        await renderFrames(browser, p.dir, framesDir, p.timeline, o.format);
+        const videoPath = join(outputDir, `take-${p.number}.mp4`);
+        await encodeTake({
+          framesDir, outputPath: videoPath, durationSec: p.timeline.durationSec, musicPath, voice: p.voice,
+          crf: o.config.export.crf, preset: o.config.export.preset,
+        });
+        rmSync(framesDir, { recursive: true, force: true });
+        finished.push({ number: p.number, title: p.take.title, concept: p.take.concept, videoPath, durationSec: p.timeline.durationSec });
+      } catch (err) {
+        fail(p, err);
+      }
+    }
+
+    const galleryPath = join(outputDir, 'index.html');
+    if (finished.length > 0) writeFileSync(galleryPath, renderGallery(name, o.directions, o.format, finished));
+    return { name, outputDir, galleryPath, takes: finished, failures, costUsd };
+  } finally {
+    await browser.close();
+  }
+}
+
+/** Side-by-side page for choosing a take. */
+export function renderGallery(name: string, directions: string, format: PromoFormat, takes: FinishedTake[]): string {
+  const { width, height } = PROMO_FORMATS[format];
+  const cards = takes.map((t) => `
+  <article>
+    <video src="${escapeHtml(basename(t.videoPath))}" controls loop playsinline preload="auto"></video>
+    <h2>${t.number}. ${escapeHtml(t.title)}</h2>
+    <p>${escapeHtml(t.concept)}</p>
+    <code>nemo pick ${escapeHtml(name)} ${t.number}</code>
+  </article>`).join('');
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>${escapeHtml(name)} takes</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; }
+  header { max-width: 70ch; margin-bottom: 2rem; }
+  main { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, ${format === 'wide' ? 480 : 300}px), 1fr)); }
+  video { width: 100%; aspect-ratio: ${width} / ${height}; background: #000; border-radius: 8px; }
+  h1, h2 { line-height: 1.2; } h2 { font-size: 1.15rem; margin: .75rem 0 .25rem; } p { margin: 0 0 .75rem; }
+  code { user-select: all; padding: .3rem .5rem; border: 1px solid #8886; border-radius: 4px; }
+</style></head>
+<body><header><h1>${escapeHtml(name)}</h1><p>${escapeHtml(directions)}</p></header>
+<main>${cards}
+</main>
+<script>
+  const videos = [...document.querySelectorAll('video')];
+  for (const v of videos) v.addEventListener('play', () => videos.forEach((o) => o !== v && o.pause()));
+</script></body></html>
+`;
+}
+
+/** Copy the chosen take to `<outputDir>/<name>.mp4`. */
+export function pickTake(name: string, take: number, outputDir: string): string {
+  const source = join(outputDir, 'promo', name, `take-${take}.mp4`);
+  if (!existsSync(source)) throw new Error(`No take ${take} for "${name}" (looked for ${source}).`);
+  const target = join(outputDir, `${name}.mp4`);
+  // Re-picking may replace an earlier pick, but never a video this promo did not make.
+  const marker = join(outputDir, 'promo', name, 'picked.txt');
+  if (existsSync(target) && !existsSync(marker)) {
+    throw new Error(`${target} already exists and is not from this promo. Move it first.`);
+  }
+  copyFileSync(source, target);
+  writeFileSync(marker, `take-${take}\n`);
+  return target;
+}

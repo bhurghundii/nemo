@@ -21,6 +21,7 @@ assets/ref-voice.wav
 *.bak
 skills/argo-guide-workspace/
 videos/clips/
+videos/promo/
 
 # Hyperframes-installed blocks — install via `npx hyperframes add <block>` per
 # project (see demos/composition-trio.demo.ts for the install command). Blocks
