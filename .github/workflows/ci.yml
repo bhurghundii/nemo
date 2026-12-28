@@ -13,7 +13,7 @@ env:
 jobs:
   unit:
     name: Unit tests (node ${{ matrix.node }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # A stalled apt/playwright install should fail fast, not burn the full
     # 6h default job budget. The unit suite itself runs in seconds.
     timeout-minutes: 20
@@ -39,7 +39,7 @@ jobs:
   pack-smoke:
     name: Packed tarball E2E
     needs: unit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
@@ -105,7 +105,7 @@ jobs:
   cross-browser:
     name: ci-smoke (${{ matrix.browser }})
     needs: unit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
