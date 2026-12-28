@@ -244,7 +244,7 @@ Custom `test` fixture extends Playwright's `test` with a `narration` fixture tha
 
 ## Promo Videos (`src/promo/`)
 
-`nemo promo "<directions>"` is a separate path from the demo pipeline: no Playwright script, no recording. Flow: a model reads the repo and returns a `PromoPlan` -> TTS per scene -> `buildTimeline()` lays scenes on the beat grid -> one HTML/GSAP composition per take -> review rounds on a contact sheet of stills -> frame capture -> `encodeTake()`. `nemo pick` copies the chosen take to `<outputDir>/<name>.mp4`.
+`nemo promo "<directions>"` is a separate path from the demo pipeline: no Playwright script, no recording. Flow: `loadContext()` studies the repo or reuses saved notes (`RepoContext`, invalidated by hashing the files it cites) -> a planning call returns the takes -> TTS per scene -> `buildTimeline()` lays scenes on the beat grid -> one HTML/GSAP composition per take -> review rounds on a contact sheet of stills -> frame capture -> `encodeTake()`. `nemo pick` copies the chosen take to `<outputDir>/<name>.mp4`.
 
 - Scene timing has one source, `buildTimeline()`. Compositions read it from the generated `nemo.js` (`window.NEMO`), and `beat.ts` synthesizes music from the same timeline, which is what keeps cuts on the beat.
 - Frames are captured by seeking `window.__timelines` out of order across parallel pages, so compositions must be pure functions of timeline time.

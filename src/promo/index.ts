@@ -1,7 +1,7 @@
 /**
  * `nemo promo`: directions + a codebase in, several finished takes out.
  *
- *   read repo -> plan N takes -> voiceover -> beat grid -> compose -> review -> render
+ *   study repo (once) -> plan N takes -> voiceover -> beat grid -> compose -> review -> render
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -14,13 +14,14 @@ import { importOptional, KOKORO_DEP } from '../optional-deps.js';
 import { createBrains, type AskResult, type Brain, type LlmConfig } from './brain.js';
 import { encodeStereoWav, synthesizeBeat } from './beat.js';
 import {
-  buildTimeline, normalizeTake, PLAN_SCHEMA, PROMO_FORMATS, resolveAsset, resolveInRepo, slugify,
+  buildTimeline, normalizeTake, PLAN_SCHEMA, PROMO_FORMATS, resolveAsset, slugify,
   type PromoFormat, type PromoPlan, type PromoTake, type PromoTimeline,
 } from './plan.js';
 import {
   applyEdits, composePrompt, COMPOSE_SCHEMA, planPrompt, reviewPrompt, REVIEW_SCHEMA,
   type ReviewResult, type TakeContext,
 } from './prompts.js';
+import { grounded, loadContext, type RepoContext } from './context.js';
 import { gatherSource } from './source.js';
 import { encodeTake, inspectTake, renderFrames, writeRuntime } from './render.js';
 
@@ -40,6 +41,8 @@ export interface PromoOptions {
   name?: string;
   urls?: string[];
   llm?: LlmConfig;
+  /** Study the repo again even if the saved notes still hold. */
+  refresh?: boolean;
   argoDir?: string;
   /** Test seam: replaces the configured models. */
   brains?: { think: Brain; build: Brain };
@@ -128,9 +131,9 @@ async function captureUrls(browser: Browser, urls: string[], dir: string): Promi
   return files;
 }
 
-async function composeTake(o: PromoOptions, brain: Brain, browser: Browser, repo: string, plan: PromoPlan, p: PreparedTake, source: string | undefined, spend: (r: AskResult<unknown>) => void): Promise<void> {
+async function composeTake(o: PromoOptions, brain: Brain, browser: Browser, repo: string, plan: PromoPlan, p: PreparedTake, context: RepoContext, source: string | undefined, spend: (r: AskResult<unknown>) => void): Promise<void> {
   const tag = `  [take ${p.number}]`;
-  const ctx: TakeContext = { plan, take: p.take, timeline: p.timeline, format: o.format, directions: o.directions, assets: p.assets, source };
+  const ctx: TakeContext = { plan, take: p.take, timeline: p.timeline, format: o.format, directions: o.directions, assets: p.assets, context, source };
   const htmlPath = join(p.dir, 'index.html');
 
   console.log(`${tag} yep yep, generating "${p.take.title}" ❇️`);
@@ -201,22 +204,20 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       screenshots = await captureUrls(browser, o.urls, shotsDir);
     }
 
-    console.log(`Yep yep, on it ❇️  Snooping through ${repo} and dreaming up ${o.takes} take(s)...`);
+    const context = await loadContext({ brain: think, repo, workRoot, refresh: o.refresh, onUsage: spend });
+    console.log(`Dreaming up ${o.takes} take(s)...`);
     const source = think.readsFiles ? undefined : await gatherSource(think, repo, o.directions, spend);
-    const planned = await think.ask<PromoPlan>({
-      prompt: planPrompt({ directions: o.directions, takes: o.takes, durationSec: o.durationSec, format: o.format, voice: Boolean(o.voice), screenshots, source }),
+    const planned = await think.ask<Pick<PromoPlan, 'facts' | 'takes'>>({
+      prompt: planPrompt({ context, directions: o.directions, takes: o.takes, durationSec: o.durationSec, format: o.format, voice: Boolean(o.voice), screenshots, source }),
       schema: PLAN_SCHEMA, cwd: repo, addDirs: screenshots.length ? [shotsDir] : [],
       images: think.sees && !think.readsFiles ? screenshots : undefined,
     });
     spend(planned);
     const plan: PromoPlan = {
-      ...planned.data,
-      // A claim citing a file that does not exist is not grounded in the code.
-      facts: planned.data.facts.filter((f) => {
-        const ok = resolveInRepo(repo, f.source.replace(/:\d.*$/, '')) !== undefined;
-        if (!ok) console.warn(`  Dropped a claim with no source file: "${f.claim}" (${f.source})`);
-        return ok;
-      }),
+      product: context.product,
+      summary: context.summary,
+      assets: context.assets,
+      facts: [...context.facts, ...grounded(repo, planned.data.facts, (f) => f.claim)],
       takes: planned.data.takes.slice(0, o.takes).map((t) => normalizeTake(t, { voice: Boolean(o.voice) })),
     };
     if (plan.takes.length === 0) throw new Error('The plan came back with no takes.');
@@ -282,7 +283,7 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
     const buildSource = build.readsFiles ? undefined
       : (source ?? await gatherSource(build, repo, o.directions, spend)).slice(0, build.sourceBudget);
     const compose = (p: PreparedTake) =>
-      composeTake(o, build, browser, repo, plan, p, buildSource, spend).then(() => true, (err) => { fail(p, err); return false; });
+      composeTake(o, build, browser, repo, plan, p, context, buildSource, spend).then(() => true, (err) => { fail(p, err); return false; });
     // One machine cannot run several takes at once any faster than one by one.
     const composedOk: boolean[] = [];
     if (build.local) for (const p of prepared) composedOk.push(await compose(p));

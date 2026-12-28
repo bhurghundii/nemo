@@ -89,6 +89,8 @@ npx nemo pick <name> 2          # saves videos/<name>.mp4
 
 Shots of your product need no screen capture. The interface is rebuilt from your code, then filmed with a spring camera that pans between close-ups, blurs with speed and follows a cursor that glides and presses.
 
+Nemo studies your code once and saves its notes in `.argo/promo/context/`, so later videos start faster and cost less. It studies again by itself when a file those notes cite changes; use `--refresh` after adding something new, such as a feature in a new file.
+
 #### Choosing a model
 
 | `--llm` | Needs | Cost |
