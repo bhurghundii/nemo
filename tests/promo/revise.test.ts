@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +8,7 @@ import { getVideoDurationMs } from '../../src/media.js';
 import type { AskOptions, Brain } from '../../src/promo/brain.js';
 import { buildTimeline, type PromoTake } from '../../src/promo/plan.js';
 import { writeRuntime } from '../../src/promo/render.js';
-import { isHappy, loadTake, refinePick } from '../../src/promo/revise.js';
+import { audioRequest, isHappy, loadTake, refinePick } from '../../src/promo/revise.js';
 
 let tmp: string;
 let log: string[];
@@ -56,6 +57,28 @@ const none: Reply = { reply: '', edits: [], scenes: [] };
 it('knows a yes from feedback', () => {
   for (const s of ['', 'nope', "We're good!", 'perfect', 'its perfect', 'LGTM']) expect(isHappy(s), s).toBe(true);
   for (const s of ['good, but bigger text', 'no voiceover', 'less music', 'done is misspelled']) expect(isHappy(s), s).toBe(false);
+});
+
+it('spots requests to kill all sound, and nothing else', () => {
+  for (const s of ['mute', 'kill the audio', 'Can you actually kill the audio?', 'no sound please']) expect(audioRequest(s), s).toBe('mute');
+  for (const s of ['unmute', 'bring the audio back', 'turn the sound on']) expect(audioRequest(s), s).toBe('unmute');
+  for (const s of ['mute the voice', 'kill the music', 'no audio and bigger text', 'mute the colours', '']) expect(audioRequest(s), s).toBeUndefined();
+});
+
+it('mutes and unmutes the pick without a model, and leaves the take alone', async () => {
+  const { out } = oldTake();
+  const source = join(out, 'take-1.mp4');
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=64x64:d=1', '-f', 'lavfi', '-i', 'sine=d=1', '-pix_fmt', 'yuv420p', source]);
+  const original = readFileSync(source);
+  const picked = join(tmp, 'videos', 'app.mp4');
+  const streams = () => execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', picked], { encoding: 'utf8' }).trim().split('\n');
+  const { asked, done } = run(['kill the audio', 'good'], []);
+  await done;
+  expect(streams()).toEqual(['video']);
+  await run(['mute', 'unmute', 'good'], []).done;
+  expect(streams().sort()).toEqual(['audio', 'video']);
+  expect(readFileSync(source).equals(original)).toBe(true);
+  expect(asked).toHaveLength(0);
 });
 
 it('costs nothing when the user is happy', async () => {

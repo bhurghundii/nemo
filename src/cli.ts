@@ -753,20 +753,21 @@ export function createProgram(): Command {
 
   addLlmOptions(program
     .command('pick <name> <take>')
-    .description('Keep one take from nemo promo as <outputDir>/<name>.mp4, then ask for changes'))
-    .action(async (name: string, take: string, cmdOpts: LlmFlags) => {
+    .description('Keep one take from nemo promo as <outputDir>/<name>.mp4, then ask for changes')
+    .option('--mute', 'kill the audio'))
+    .action(async (name: string, take: string, cmdOpts: { mute?: boolean } & LlmFlags) => {
       validateDemoName(name);
       if (!/^[1-9]\d*$/.test(take)) throw new Error('Take must be a number, for example: nemo pick my-app 2');
       const config = await loadConfigForDemo(undefined, program.opts().config);
       const { pickTake } = await import('./promo/index.js');
-      console.log(`Great taste, obviously ❇️  Saved ${pickTake(name, Number(take), config.outputDir)}`);
+      console.log(`Great taste, obviously ❇️  Saved ${pickTake(name, Number(take), config.outputDir, cmdOpts.mute)}${cmdOpts.mute ? ', audio killed 🤫' : ''}`);
       // Scripts just get the file; people get asked.
       if (!process.stdin.isTTY || !process.stdout.isTTY) return;
       const { refinePick } = await import('./promo/revise.js');
       const { terminalAsk } = await import('./promo/action.js');
       const terminal = terminalAsk('Stopped. Your last pick is still saved.');
       try {
-        await refinePick({ config, name, take: Number(take), ask: terminal.ask, llm: (saved) => resolveLlm({ ...config, llm: { ...config.llm, ...saved } }, cmdOpts) });
+        await refinePick({ config, name, take: Number(take), mute: cmdOpts.mute, ask: terminal.ask, llm: (saved) => resolveLlm({ ...config, llm: { ...config.llm, ...saved } }, cmdOpts) });
       } finally {
         terminal.close();
       }

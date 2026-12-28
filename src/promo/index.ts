@@ -441,8 +441,8 @@ export function renderGallery(name: string, directions: string, format: PromoFor
 `;
 }
 
-/** Copy the chosen take to `<outputDir>/<name>.mp4`. */
-export function pickTake(name: string, take: number, outputDir: string): string {
+/** Copy the chosen take to `<outputDir>/<name>.mp4`, without its sound if `mute`. The take itself keeps it. */
+export function pickTake(name: string, take: number, outputDir: string, mute = false): string {
   const source = join(outputDir, 'promo', name, `take-${take}.mp4`);
   if (!existsSync(source)) throw new Error(`No take ${take} for "${name}" (looked for ${source}).`);
   const target = join(outputDir, `${name}.mp4`);
@@ -451,7 +451,10 @@ export function pickTake(name: string, take: number, outputDir: string): string 
   if (existsSync(target) && !existsSync(marker)) {
     throw new Error(`${target} already exists and is not from this promo. Move it first.`);
   }
-  copyFileSync(source, target);
+  if (mute) {
+    const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', source, '-map', '0:v', '-c', 'copy', '-an', '-movflags', '+faststart', target], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`Could not remove the audio: ${r.stderr?.trim() || r.error?.message}`);
+  } else copyFileSync(source, target);
   writeFileSync(marker, `take-${take}\n`);
   return target;
 }

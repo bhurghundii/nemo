@@ -19,6 +19,8 @@ export interface RefineOptions {
   config: ArgoConfig;
   name: string;
   take: number;
+  /** The pick was saved without sound; keep later revisions silent too. */
+  mute?: boolean;
   ask: Ask;
   /** Model settings, given the ones the take was made with. */
   llm: (saved?: LlmConfig) => LlmConfig | undefined;
@@ -31,6 +33,18 @@ export interface RefineOptions {
 export function isHappy(answer: string): boolean {
   const a = answer.toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
   return /^(|no|n|nope|nah|none|no changes|good|all good|were good|we good|we are good|looks good|its good|perfect|its perfect|love it|i love it|great|done|lgtm|ship it|thanks|no thanks)$/.test(a);
+}
+
+/**
+ * Requests to drop or restore all sound, which need no model. Anything more
+ * specific, such as "mute the voice" or "no audio and bigger text", is feedback.
+ */
+export function audioRequest(answer: string): 'mute' | 'unmute' | undefined {
+  const a = answer.toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/^(actually|ok|okay|yeah|and|can you|could you|please|just) /g, '').replace(/^(actually|please|just) /, '').replace(/ (please|pls|completely|entirely|x)$/, '');
+  if (/^(unmute|unmute it|(bring|put|turn) (back )?(the )?(audio|sound)( back)?( on)?|(audio|sound) (back )?on)$/.test(a)) return 'unmute';
+  if (/^(mute|mute it|silent|make it silent|(no|kill|mute|remove|drop|cut|lose|strip) (all )?(the )?(audio|sound)|turn off (the )?(audio|sound)|turn (the )?(audio|sound) off)$/.test(a)) return 'mute';
+  return undefined;
 }
 
 export function loadTake(workDir: string, number: number): SavedTake {
@@ -167,11 +181,19 @@ export async function refinePick(o: RefineOptions): Promise<void> {
   const workDir = join(resolve(o.argoDir ?? '.argo'), 'promo', o.name);
   const earlier: string[] = [];
   let current = o.take;
+  let mute = o.mute ?? false;
   let session: { brain: Brain; meter: Meter } | undefined;
   while (true) {
     const feedback = (await o.ask('\nAny changes, or are we good? Tell me what to fix, or press Enter if it is perfect.\n> ')).trim();
     if (isHappy(feedback)) break;
     try {
+      const audio = audioRequest(feedback);
+      if (audio) {
+        mute = audio === 'mute';
+        const saved = pickTake(o.name, current, o.config.outputDir, mute);
+        console.log(mute ? `Shhh 🤫  Audio killed: ${saved}\nSay "unmute" if you miss it.` : `And we're loud again 🔊  ${saved}`);
+        continue;
+      }
       const saved = loadTake(workDir, current);
       if (typeof saved.music === 'string' && !existsSync(saved.music)) throw new Error(`The music file has moved: ${saved.music}`);
       if (!session) {
@@ -182,7 +204,7 @@ export async function refinePick(o: RefineOptions): Promise<void> {
       console.log(`\nSay less. Reworking take ${current} with ${session.brain.label} ✂️`);
       const { number, reply } = await reviseTake(o, workDir, current, saved, feedback, earlier, session.brain, session.meter);
       earlier.push(feedback);
-      console.log(`\n${reply}\nSaved as take ${number} and picked: ${pickTake(o.name, number, o.config.outputDir)}`);
+      console.log(`\n${reply}\nSaved as take ${number} and picked: ${pickTake(o.name, number, o.config.outputDir, mute)}${mute ? ' (still muted)' : ''}`);
       console.log(`Liked it better before? nemo pick ${o.name} ${current}`);
       current = number;
     } catch (err) {
