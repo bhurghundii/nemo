@@ -21,6 +21,7 @@ import {
   applyEdits, composePrompt, COMPOSE_SCHEMA, planPrompt, reviewPrompt, REVIEW_SCHEMA,
   type ReviewResult, type TakeContext,
 } from './prompts.js';
+import type { Idea, Purpose } from './ideas.js';
 import { grounded, loadContext, type RepoContext } from './context.js';
 import { gatherSource } from './source.js';
 import { encodeTake, inspectTake, renderFrames, writeRuntime } from './render.js';
@@ -41,6 +42,12 @@ export interface PromoOptions {
   name?: string;
   urls?: string[];
   llm?: LlmConfig;
+  purpose?: Purpose;
+  /** A concept already chosen in `nemo action`; planned as a single take. */
+  idea?: Idea;
+  /** Notes and running costs carried over from `nemo action`. */
+  context?: RepoContext;
+  meter?: Meter;
   /** Study the repo again even if the saved notes still hold. */
   refresh?: boolean;
   argoDir?: string;
@@ -72,6 +79,23 @@ export interface Usage {
   outputTokens: number;
   /** True when every model used runs on this machine. */
   local: boolean;
+}
+
+export interface Meter {
+  usage: Usage;
+  spend: (r: AskResult<unknown>) => void;
+}
+
+export function createMeter({ think, build }: { think: Brain; build: Brain }): Meter {
+  const usage: Usage = { costUsd: 0, inputTokens: 0, outputTokens: 0, local: think.local && build.local };
+  return {
+    usage,
+    spend: (r) => {
+      usage.costUsd += r.costUsd ?? 0;
+      usage.inputTokens += r.inputTokens ?? 0;
+      usage.outputTokens += r.outputTokens ?? 0;
+    },
+  };
 }
 
 export function describeUsage(u: Usage): string {
@@ -133,7 +157,7 @@ async function captureUrls(browser: Browser, urls: string[], dir: string): Promi
 
 async function composeTake(o: PromoOptions, brain: Brain, browser: Browser, repo: string, plan: PromoPlan, p: PreparedTake, context: RepoContext, source: string | undefined, spend: (r: AskResult<unknown>) => void): Promise<void> {
   const tag = `  [take ${p.number}]`;
-  const ctx: TakeContext = { plan, take: p.take, timeline: p.timeline, format: o.format, directions: o.directions, assets: p.assets, context, source };
+  const ctx: TakeContext = { purpose: o.purpose ?? 'marketing', plan, take: p.take, timeline: p.timeline, format: o.format, directions: o.directions, assets: p.assets, context, source };
   const htmlPath = join(p.dir, 'index.html');
 
   console.log(`${tag} yep yep, generating "${p.take.title}" ❇️`);
@@ -188,12 +212,11 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
   const repo = realpathSync(o.repo);
   const workRoot = join(resolve(o.argoDir ?? '.argo'), 'promo');
   const outRoot = join(resolve(o.config.outputDir), 'promo');
-  const usage: Usage = { costUsd: 0, inputTokens: 0, outputTokens: 0, local: think.local && build.local };
-  const spend = (r: AskResult<unknown>) => {
-    usage.costUsd += r.costUsd ?? 0;
-    usage.inputTokens += r.inputTokens ?? 0;
-    usage.outputTokens += r.outputTokens ?? 0;
-  };
+  const { usage, spend } = o.meter ?? createMeter({ think, build });
+  const purpose = o.purpose ?? 'marketing';
+  const takeCount = o.idea ? 1 : o.takes;
+  // A chosen concept says what to look for in the code better than bare directions.
+  const goal = o.idea ? `${o.directions}\n${o.idea.title}: ${o.idea.story}` : o.directions;
 
   const browser = await chromium.launch();
   try {
@@ -204,11 +227,11 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       screenshots = await captureUrls(browser, o.urls, shotsDir);
     }
 
-    const context = await loadContext({ brain: think, repo, workRoot, refresh: o.refresh, onUsage: spend });
-    console.log(`Dreaming up ${o.takes} take(s)...`);
-    const source = think.readsFiles ? undefined : await gatherSource(think, repo, o.directions, spend);
+    const context = o.context ?? await loadContext({ brain: think, repo, workRoot, refresh: o.refresh, onUsage: spend });
+    console.log(o.idea ? `Planning "${o.idea.title}" shot by shot...` : `Dreaming up ${takeCount} take(s)...`);
+    const source = think.readsFiles ? undefined : await gatherSource(think, repo, goal, spend);
     const planned = await think.ask<Pick<PromoPlan, 'facts' | 'takes'>>({
-      prompt: planPrompt({ context, directions: o.directions, takes: o.takes, durationSec: o.durationSec, format: o.format, voice: Boolean(o.voice), screenshots, source }),
+      prompt: planPrompt({ context, purpose, idea: o.idea, directions: o.directions || '(none; use your judgement)', takes: takeCount, durationSec: o.durationSec, format: o.format, voice: Boolean(o.voice), screenshots, source }),
       schema: PLAN_SCHEMA, cwd: repo, addDirs: screenshots.length ? [shotsDir] : [],
       images: think.sees && !think.readsFiles ? screenshots : undefined,
     });
@@ -218,7 +241,7 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       summary: context.summary,
       assets: context.assets,
       facts: [...context.facts, ...grounded(repo, planned.data.facts, (f) => f.claim)],
-      takes: planned.data.takes.slice(0, o.takes).map((t) => normalizeTake(t, { voice: Boolean(o.voice) })),
+      takes: planned.data.takes.slice(0, takeCount).map((t) => normalizeTake(t, { voice: Boolean(o.voice) })),
     };
     if (plan.takes.length === 0) throw new Error('The plan came back with no takes.');
 
@@ -281,7 +304,7 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       console.error(`  [take ${p.number}] failed: ${error}`);
     };
     const buildSource = build.readsFiles ? undefined
-      : (source ?? await gatherSource(build, repo, o.directions, spend)).slice(0, build.sourceBudget);
+      : (source ?? await gatherSource(build, repo, goal, spend)).slice(0, build.sourceBudget);
     const compose = (p: PreparedTake) =>
       composeTake(o, build, browser, repo, plan, p, context, buildSource, spend).then(() => true, (err) => { fail(p, err); return false; });
     // One machine cannot run several takes at once any faster than one by one.

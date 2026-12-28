@@ -168,6 +168,9 @@ function askClaude<T>(opts: AskOptions, model?: string): Promise<AskResult<T>> {
       stdio: ['pipe', 'pipe', 'pipe'],
       timeout: opts.timeoutMs ?? 20 * 60_000,
     });
+    // Ctrl+C must not leave a paid call running in the background.
+    const stop = () => child.kill();
+    process.once('exit', stop);
     let stdout = '';
     let stderr = '';
     child.stdout.setEncoding('utf8').on('data', (d) => { stdout += d; });
@@ -176,6 +179,7 @@ function askClaude<T>(opts: AskOptions, model?: string): Promise<AskResult<T>> {
     // An early exit closes stdin mid-write; the close handler reports the cause.
     child.stdin.on('error', () => {});
     child.on('close', (code, signal) => {
+      process.off('exit', stop);
       if (signal) return reject(new Error(`claude was stopped (${signal}), probably by the time limit.`));
       try {
         resolve(parseClaudeOutput<T>(stdout));

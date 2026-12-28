@@ -1,4 +1,5 @@
 import type { RepoContext } from './context.js';
+import type { Idea, Purpose } from './ideas.js';
 import type { PromoFormat, PromoPlan, PromoTake, PromoTimeline } from './plan.js';
 import { PROMO_FORMATS } from './plan.js';
 
@@ -9,7 +10,25 @@ const FORMAT_NOTES: Record<PromoFormat, string> = {
   wide: '16:9 landing-page or launch video. Keep text at least 100px from every edge.',
 };
 
+/** What a good video does, for each kind of video. */
+const STRUCTURE: Record<Purpose, string> = {
+  marketing: `- The first scene is 1.5 seconds or less and stops the scroll: a provocation, a surprising result or a striking image. Never a logo or "Introducing".
+- One idea per scene, with a new visual event at least every 2 seconds.
+- On-screen text is short and punchy, 7 words or fewer at once.
+- Show the product doing its thing: rebuild its real UI, terminal or output as animated graphics, using true names and values from the code.
+- Escalate to a peak, then finish on the product name and a call to action that is true for this repo (install command, URL).`,
+  instructional: `- Open by saying what the viewer will be able to do, in 3 seconds or less.
+- Teach one workflow completely and in the right order. Skip no step someone would get stuck on, and use the exact button, field and command names from the code.
+- One step per scene, numbered on screen. Give each step at least 4 seconds, and longer when something is typed or read. If the length is too short for every step, choose a smaller task.
+- Rebuild the real interface and keep it recognisable and in one consistent place, so the viewer can find the same thing in the product. Show the action, then its result.
+- Keep music energy at 0-2, below the voice. Personality is welcome where it does not slow understanding.
+- Finish on what success looks like, and mention the natural next step if the code has one.`,
+};
+
 export interface PlanPromptOptions {
+  purpose: Purpose;
+  /** The concept the client already chose, if any. */
+  idea?: Idea;
   context: RepoContext;
   directions: string;
   takes: number;
@@ -26,7 +45,7 @@ const sourceBlock = (source?: string) =>
 
 
 export function planPrompt(o: PlanPromptOptions): string {
-  return `You are the creative director of a studio known for product launch videos people rewatch. The product is ${o.context.product}.
+  return `You are the creative director of a studio known for ${o.purpose === 'marketing' ? 'product launch videos people rewatch' : 'how-to videos people can follow the first time'}. The product is ${o.context.product}.
 
 <directions_from_client>
 ${o.directions}
@@ -41,14 +60,13 @@ ${o.screenshots.length ? `\nScreenshots of the running product, ${o.source ? 'wh
 Then plan ${o.takes} take${o.takes === 1 ? '' : 's'} of a ${o.durationSec}-second motion-graphics video.
 Format: ${FORMAT_NOTES[o.format]}
 
-The client will choose one take, so takes must be real alternatives. Each needs a different hook, narrative structure, visual world and music. If two takes could swap palettes and be mistaken for each other, rework one. The client's directions bind every take.
+${o.idea ? `The client has chosen this concept. Plan exactly it, keeping its title, hook, story and look:
+<concept>
+${JSON.stringify(o.idea, null, 2)}
+</concept>` : `The client will choose one take, so takes must be real alternatives. Each needs a different hook, narrative structure, visual world and music. If two takes could swap palettes and be mistaken for each other, rework one. The client's directions bind every take.`}
 
 What makes these work:
-- The first scene is 1.5 seconds or less and stops the scroll: a provocation, a surprising result or a striking image. Never a logo or "Introducing".
-- One idea per scene, with a new visual event at least every 2 seconds.
-- On-screen text is short and punchy, 7 words or fewer at once.
-- Show the product doing its thing: rebuild its real UI, terminal or output as animated graphics, using true names and values from the code.
-- Escalate to a peak, then finish on the product name and a call to action that is true for this repo (install command, URL).
+${STRUCTURE[o.purpose]}
 - The visual field describes a concrete shot: what is on screen, how it moves, and how it cuts to the next.
 
 Honesty: every claim must be supported by the code. Do not invent statistics, customers, testimonials, awards, prices or features. The notes are already verified. If you use a claim that is not in them, add it to facts with source set to the repo-relative file that supports it; otherwise leave facts empty.
@@ -70,6 +88,7 @@ export interface TakeContext {
   format: PromoFormat;
   directions: string;
   source?: string;
+  purpose: Purpose;
   context: RepoContext;
   /** Paths relative to the take directory, with descriptions. */
   assets: Array<{ path: string; description: string }>;
@@ -124,7 +143,7 @@ Technical rules:
 ${technicalRules(c)}
 
 Craft:
-- Fill the frame. Type is the hero: headline words at ${c.format === 'wide' ? '120-320' : '110-300'}px, and nothing meant to be read below ${c.format === 'wide' ? 28 : 34}px. Check that long words fit the safe width at the size you choose.
+${c.purpose === 'instructional' ? '- This is a how-to, so clarity outranks spectacle. Hold each step still enough to read, keep the current control clearly in view, and never cut away before its result has been seen.\n' : ''}- Fill the frame. Type is the hero: headline words at ${c.format === 'wide' ? '120-320' : '110-300'}px, and nothing meant to be read below ${c.format === 'wide' ? 28 : 34}px. Check that long words fit the safe width at the size you choose.
 - Something is always moving. After an entrance lands, keep slow drift, scale or parallax running until the cut. No scene sits static, and no scene opens on an empty frame: its first element is visible within 0.1 seconds.
 - Use real depth and variety: masks, clip-path reveals, 3D perspective, kinetic type split by word or character, scale smashes, whip moves, match cuts, line drawing, grain, shape systems. Choose the ones this take's look calls for and commit, instead of using a bit of each.
 - When showing the product, film it: build the interface as one large detailed stage, open wide enough to establish it, then push in close (zoom so the key element fills most of the safe width) and travel from detail to detail without returning to the wide view between them. React to every click within 0.1 seconds: a state change, new output, a panel opening.

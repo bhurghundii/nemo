@@ -63,9 +63,17 @@ npx nemo tts generate demos/example.scenes.json
 npx nemo export example
 ```
 
-## Marketing videos from your code
+## Videos from your code
 
-`nemo promo` makes motion-graphics videos without a demo script. Give it directions; it reads your codebase, plans several different takes, and renders them all so you can pick one.
+Not sure what you want yet? Start a conversation:
+
+```bash
+npx nemo action
+```
+
+Nemo asks whether the video is for marketing or for docs, studies your code, and pitches four ideas. Pick one, ask for others, or say what you want instead, then refine it until you like it. Up to here it is all text, so it is cheap. The animation is only built after you say yes; say no and the concept is saved for `nemo promo --brief <file>`.
+
+If you already know what you want, `nemo promo` skips the conversation. Give it directions; it reads your codebase, plans several different takes, and renders them all so you can pick one.
 
 ```bash
 npx nemo promo "Launch video for developers. Fast, flashy, a bit cocky."
@@ -75,9 +83,11 @@ npx nemo pick <name> 2          # saves videos/<name>.mp4
 
 | Option | Default | |
 |---|---|---|
+| `--for <purpose>` | `marketing` | `marketing`, or `instructional` for slower step-by-step how-tos |
+| `--brief <file>` | | Build a concept saved by `nemo action` |
 | `--takes <n>` | `3` | How many takes to make (1-8) |
-| `--format <shape>` | `vertical` | `vertical` (1080x1920), `square` (1080x1080) or `wide` (1920x1080) |
-| `--duration <seconds>` | `20` | Target length; voiceover can stretch it |
+| `--format <shape>` | `vertical`, or `wide` for instructional | `vertical` (1080x1920), `square` (1080x1080) or `wide` (1920x1080) |
+| `--duration <seconds>` | `20`, or `50` for instructional | Target length; voiceover can stretch it |
 | `--repo <path>` | `.` | Codebase to read |
 | `--url <urls...>` | | Also use screenshots of the running product |
 | `--voice <voice>`, `--no-voice` | `tts.defaultVoice` | Voiceover, using your configured TTS engine |
@@ -352,6 +362,7 @@ nemo clip <demo> <scene> --format gif  Extract as palette-optimized GIF
 nemo import <video-file>           Import external video for post-production
 nemo add <name>                    Install a block/component from the hyperframes registry into blocksDir
 nemo add --list                    Browse available registry items (add --json for machine-readable)
+nemo action                        Talk through a video idea, then build it
 nemo promo "<directions>"          Generate marketing video takes from your code
 nemo pick <name> <take>            Keep one promo take as videos/<name>.mp4
 nemo doctor                        Check environment (ffmpeg, Playwright, config)
