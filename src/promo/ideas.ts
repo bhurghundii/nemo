@@ -1,5 +1,7 @@
-/** Cheap, text-only creative steps: pitch concepts, then reshape one. */
+/** Cheap creative steps without any video: pitch concepts, then reshape one. */
+import { dirname } from 'node:path';
 import type { AskResult, Brain } from './brain.js';
+import { describeOwnAssets, previews, type OwnAsset } from './assets.js';
 import type { RepoContext } from './context.js';
 import { array, object, str } from './plan.js';
 
@@ -29,6 +31,8 @@ interface IdeaOptions {
   context: RepoContext;
   purpose: Purpose;
   directions: string;
+  /** The user's own files, to build ideas around. */
+  ownAssets?: OwnAsset[];
   onUsage: (r: AskResult<unknown>) => void;
 }
 
@@ -43,13 +47,21 @@ ${JSON.stringify(o.context, null, 2)}
 <client_directions>
 ${o.directions || '(none; surprise them)'}
 </client_directions>
-`;
+${describeOwnAssets(o.ownAssets ?? [], !o.brain.readsFiles)}`;
+
+/** Let the model see the user's files, by attachment or by opening them. */
+const vision = (o: IdeaOptions) => {
+  const files = previews(o.ownAssets ?? []);
+  if (files.length === 0) return {};
+  if (o.brain.readsFiles) return { addDirs: [dirname(files[0])] };
+  return o.brain.sees ? { images: files } : {};
+};
 
 export async function brainstorm(o: IdeaOptions & { count: number; seen: Idea[] }): Promise<Idea[]> {
   const answer = await o.brain.ask<{ ideas: Idea[] }>({
-    cwd: o.repo, schema: IDEAS_SCHEMA,
+    cwd: o.repo, schema: IDEAS_SCHEMA, ...vision(o),
     prompt: `${setup(o)}${o.seen.length ? `\nAlready pitched, so go somewhere new: ${o.seen.map((i) => `"${i.title}" (${i.hook})`).join('; ')}\n` : ''}
-Pitch ${o.count} ideas that differ in premise, structure and visual world, not just in style. The notes hold what you need, so answer without opening files. ${rules}`,
+Pitch ${o.count} ideas that differ in premise, structure and visual world, not just in style. The notes hold what you need, so answer without opening any code. ${rules}`,
   });
   o.onUsage(answer);
   if (answer.data.ideas.length === 0) throw new Error('The model came back with no ideas.');
@@ -58,7 +70,7 @@ Pitch ${o.count} ideas that differ in premise, structure and visual world, not j
 
 export async function refineIdea(o: IdeaOptions & { idea: Idea; feedback: string }): Promise<Idea> {
   const answer = await o.brain.ask<Idea>({
-    cwd: o.repo, schema: IDEA_SCHEMA,
+    cwd: o.repo, schema: IDEA_SCHEMA, ...vision(o),
     prompt: `${setup(o)}
 <concept>
 ${JSON.stringify(o.idea, null, 2)}
@@ -68,7 +80,7 @@ ${JSON.stringify(o.idea, null, 2)}
 ${o.feedback}
 </client_feedback>
 
-Rewrite the concept to act on the feedback, and keep whatever it does not touch. The notes hold what you need, so answer without opening files. ${rules}`,
+Rewrite the concept to act on the feedback, and keep whatever it does not touch. The notes hold what you need, so answer without opening any code. ${rules}`,
   });
   o.onUsage(answer);
   return answer.data;

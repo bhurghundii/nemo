@@ -329,7 +329,7 @@ Use `withOverlay(page, scene, async () => { ... })` when you need camera effects
 
 ## Marketing and How-to Videos (`nemo action`, `nemo promo`)
 
-`nemo action` is an interactive conversation for the user to run themselves (it needs a terminal): marketing or instructional, pick an idea, refine it, build. For how-tos without the conversation, use `nemo promo --for instructional`.
+`nemo action` is an interactive conversation for the user to run themselves (it needs a terminal): marketing or instructional, pick an idea, refine it, build. For how-tos without the conversation, use `nemo promo --for instructional`. To feature the user's own logos, screenshots, fonts, clips or music, put them in `nemo-assets/` or pass `--assets <paths...>`.
 
 For a launch video, ad or short-form clip rather than a walkthrough of the UI, use `nemo promo "<directions>"`. It reads the repo and renders several motion-graphics takes; no demo script is needed. Options: `--takes`, `--format vertical|square|wide`, `--duration`, `--repo`, `--url`, `--voice`/`--no-voice`, `--music`/`--no-music`, `--review-rounds`, `--name`, `--llm <provider[:model]>` and `--build-llm` (claude, ollama, lmstudio, openai, openrouter, gemini, custom). With Claude, each take uses the user's plan or credit, so agree on the number of takes first. Show the user `videos/promo/<name>/index.html` and let them choose, then run `nemo pick <name> <take>`.
 

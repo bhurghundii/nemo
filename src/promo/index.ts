@@ -3,8 +3,8 @@
  *
  *   study repo (once) -> plan N takes -> voiceover -> beat grid -> compose -> review -> render
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium, type Browser } from 'playwright';
 import type { ArgoConfig } from '../config.js';
@@ -21,10 +21,12 @@ import {
   applyEdits, composePrompt, COMPOSE_SCHEMA, planPrompt, reviewPrompt, REVIEW_SCHEMA,
   type ReviewResult, type TakeContext,
 } from './prompts.js';
+import { assetPaths, copyIntoTake, previews, stageAssets, type OwnAssets } from './assets.js';
 import type { Idea, Purpose } from './ideas.js';
 import { grounded, loadContext, type RepoContext } from './context.js';
 import { gatherSource } from './source.js';
-import { encodeTake, inspectTake, renderFrames, writeRuntime } from './render.js';
+import type { ClipInfo } from './motion.js';
+import { encodeTake, inspectTake, PROMO_FPS, renderFrames, writeRuntime } from './render.js';
 
 export interface PromoOptions {
   directions: string;
@@ -45,6 +47,10 @@ export interface PromoOptions {
   purpose?: Purpose;
   /** A concept already chosen in `nemo action`; planned as a single take. */
   idea?: Idea;
+  /** Files or folders of the user's own to feature. */
+  assets?: string[];
+  /** Already staged by `nemo action`. */
+  ownAssets?: OwnAssets;
   /** Notes and running costs carried over from `nemo action`. */
   context?: RepoContext;
   meter?: Meter;
@@ -169,7 +175,9 @@ async function composeTake(o: PromoOptions, brain: Brain, browser: Browser, repo
   // A composition that does not load still gets a review: the error is the brief.
   const check = async () => {
     try {
-      return { ...(await inspectTake(browser, p.dir, p.timeline, o.format)), loads: true };
+      const seen = await inspectTake(browser, p.dir, p.timeline, o.format);
+      const unused = p.assets.filter((a) => a.description.startsWith('CLIENT FILE') && !html.includes(a.path));
+      return { ...seen, problems: [...unused.map((a) => `The client's file ${a.path} is never used`), ...seen.problems], loads: true };
     } catch (err) {
       return { problems: [`The composition does not run: ${(err as Error).message}`], sheetPath: undefined, loads: false };
     }
@@ -193,13 +201,15 @@ async function composeTake(o: PromoOptions, brain: Brain, browser: Browser, repo
     }
     const edited = applyEdits(html, review.data.edits);
     writeFileSync(htmlPath, edited.html);
+    const previous = html;
+    html = edited.html;
     const next = await check();
     if (current.loads && !next.loads) {
+      html = previous;
       writeFileSync(htmlPath, html);
       console.log(`${tag} review ${round}: my edits broke it, so I kept the previous version. We move.`);
       break;
     }
-    html = edited.html;
     current = next;
     console.log(`${tag} review ${round}: ${review.data.notes}${edited.skipped ? ` (${edited.skipped} edit(s) did not apply)` : ''}`);
   }
@@ -208,6 +218,8 @@ async function composeTake(o: PromoOptions, brain: Brain, browser: Browser, repo
 
 export async function runPromo(o: PromoOptions): Promise<PromoResult> {
   await preflight(o);
+  // Checked before anything is spent.
+  const ownPaths = o.ownAssets ? [] : assetPaths(realpathSync(o.repo), o.assets);
   const { think, build } = o.brains ?? await createBrains(o.llm);
   const repo = realpathSync(o.repo);
   const workRoot = join(resolve(o.argoDir ?? '.argo'), 'promo');
@@ -220,6 +232,10 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
 
   const browser = await chromium.launch();
   try {
+    const stageDir = join(workRoot, '.assets', String(Date.now()));
+    const own = o.ownAssets ?? await stageAssets(ownPaths, stageDir);
+    const ownPreviews = previews(own.files);
+    if (own.files.length) console.log(`Putting your files in the spotlight: ${own.files.map((f) => f.name).join(', ')}`);
     let screenshots: string[] = [];
     const shotsDir = join(workRoot, '.screenshots', String(Date.now()));
     if (o.urls?.length) {
@@ -231,9 +247,9 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
     console.log(o.idea ? `Planning "${o.idea.title}" shot by shot...` : `Dreaming up ${takeCount} take(s)...`);
     const source = think.readsFiles ? undefined : await gatherSource(think, repo, goal, spend);
     const planned = await think.ask<Pick<PromoPlan, 'facts' | 'takes'>>({
-      prompt: planPrompt({ context, purpose, idea: o.idea, directions: o.directions || '(none; use your judgement)', takes: takeCount, durationSec: o.durationSec, format: o.format, voice: Boolean(o.voice), screenshots, source }),
-      schema: PLAN_SCHEMA, cwd: repo, addDirs: screenshots.length ? [shotsDir] : [],
-      images: think.sees && !think.readsFiles ? screenshots : undefined,
+      prompt: planPrompt({ context, purpose, idea: o.idea, directions: o.directions || '(none; use your judgement)', takes: takeCount, durationSec: o.durationSec, format: o.format, voice: Boolean(o.voice), screenshots, source, ownAssets: own.files }),
+      schema: PLAN_SCHEMA, cwd: repo, addDirs: [...(screenshots.length ? [shotsDir] : []), ...(own.files.length ? [dirname(own.files[0].path)] : [])],
+      images: think.sees && !think.readsFiles ? [...screenshots, ...ownPreviews] : undefined,
     });
     spend(planned);
     const plan: PromoPlan = {
@@ -290,7 +306,14 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       }
       for (const s of screenshots) addAsset(s, 'screenshot of the running product');
 
-      writeRuntime(dir, timeline, o.format);
+      const clipInfo: Record<string, ClipInfo> = {};
+      for (const a of own.files) {
+        const path = copyIntoTake(a, dir);
+        assets.push({ path, description: `CLIENT FILE "${a.name}", ${a.description}`, clip: a.kind === 'clip' });
+        if (a.kind === 'clip') clipInfo[path] = { frames: readdirSync(join(dir, path)).length, fps: PROMO_FPS };
+      }
+
+      writeRuntime(dir, timeline, o.format, clipInfo);
       prepared.push({
         number, take, timeline, dir, assets,
         voice: timeline.scenes.flatMap((s) => s.voiceStartSec === undefined ? [] : [{ path: clips[s.id].path, startSec: s.voiceStartSec }]),
@@ -319,6 +342,7 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
         console.log(`  [take ${p.number}] rendering ${p.timeline.durationSec.toFixed(1)}s of pure main character energy 🎬`);
         let musicPath: string | undefined;
         if (typeof o.music === 'string') musicPath = resolve(o.music);
+        else if (o.music && own.musicPath) musicPath = own.musicPath;
         else if (o.music) {
           musicPath = join(p.dir, 'music.wav');
           writeFileSync(musicPath, encodeStereoWav(synthesizeBeat(p.timeline, p.take.music.style, p.number)));

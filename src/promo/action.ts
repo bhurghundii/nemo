@@ -3,9 +3,10 @@
  * Everything before the final yes is cheap text; only that yes starts a build.
  */
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import type { ArgoConfig } from '../config.js';
+import { ASSETS_FOLDER, assetPaths, splitPaths, stageAssets } from './assets.js';
 import { createBrains, type Brain, type LlmConfig } from './brain.js';
 import { loadContext } from './context.js';
 import { brainstorm, PURPOSES, refineIdea, type Idea, type Purpose } from './ideas.js';
@@ -21,6 +22,8 @@ export interface Brief {
   format: PromoFormat;
   durationSec: number;
   voice: boolean;
+  /** Original paths of the user's own files. */
+  assets: string[];
 }
 
 export type Ask = (question: string) => Promise<string>;
@@ -107,11 +110,23 @@ export async function runAction(o: ActionOptions): Promise<void> {
   }
   let directions = (await o.ask('Anything specific you want? Press Enter and I will surprise you.\n> ')).trim();
 
+  let assets: string[] | undefined;
+  while (!assets) {
+    const answer = await o.ask(`\nGot files for me to use? Logos, screenshots, fonts, clips, a music track.\nDrag them in or type paths, or press Enter to skip. Anything in ${ASSETS_FOLDER}/ is included already.\n> `);
+    try {
+      assets = assetPaths(repo, splitPaths(answer));
+    } catch (err) {
+      console.log((err as Error).message);
+    }
+  }
+  const own = await stageAssets(assets, join(workRoot, '.assets', String(Date.now())));
+  if (assets.length) console.log(`Ooh, goodies: ${assets.map((f) => basename(f)).join(', ')} 😍`);
+
   const seen: Idea[] = [];
   let idea: Idea | undefined;
   while (!idea) {
     console.log('\nCooking up ideas...\n');
-    const ideas = await brainstorm({ brain: think, repo, context, purpose, directions, count: IDEA_COUNT, seen, onUsage: meter.spend });
+    const ideas = await brainstorm({ brain: think, repo, context, purpose, directions, ownAssets: own.files, count: IDEA_COUNT, seen, onUsage: meter.spend });
     seen.push(...ideas);
     ideas.forEach((i, n) => console.log(`${n + 1}. ${i.title}\n${show(i)}\n`));
     while (true) {
@@ -132,7 +147,7 @@ export async function runAction(o: ActionOptions): Promise<void> {
     const feedback = (await o.ask('What should change? Press Enter if you love it.\n> ')).trim();
     if (!feedback) break;
     console.log('\nOn it...\n');
-    idea = await refineIdea({ brain: think, repo, context, purpose, directions, idea, feedback, onUsage: meter.spend });
+    idea = await refineIdea({ brain: think, repo, context, purpose, directions, ownAssets: own.files, idea, feedback, onUsage: meter.spend });
     console.log(`${idea.title}\n${show(idea)}\n`);
   }
 
@@ -143,7 +158,7 @@ export async function runAction(o: ActionOptions): Promise<void> {
     if (!settings) console.log(`I know vertical, square, wide, 5 to 90 seconds, and "no voice".`);
   }
 
-  const brief: Brief = { repo, purpose, directions, idea, ...settings };
+  const brief: Brief = { repo, purpose, directions, idea, ...settings, assets };
   const briefPath = join(workRoot, 'briefs', `${slugify(`${context.product} ${idea.title}`) || 'brief'}.json`);
   mkdirSync(dirname(briefPath), { recursive: true });
   writeFileSync(briefPath, JSON.stringify(brief, null, 2));
@@ -157,7 +172,7 @@ export async function runAction(o: ActionOptions): Promise<void> {
     console.log(describeUsage(meter.usage));
     return;
   }
-  await o.build({ brief, brains, meter, context });
+  await o.build({ brief, brains, meter, context, ownAssets: own });
 }
 
 /** Terminal prompt. Ctrl+C or a closed input ends the conversation. */
