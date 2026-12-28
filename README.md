@@ -73,9 +73,13 @@ npx nemo action
 
 Nemo asks whether the video is for marketing or for docs, studies your code, and pitches four ideas. Pick one, ask for others, or say what you want instead, then refine it until you like it. Up to here it is all text, so it is cheap. The animation is only built after you say yes; say no and the concept is saved for `nemo promo --brief <file>`.
 
-When you pick a take, Nemo asks whether you want changes. Say what you want in plain words ("make the buttons bigger, mention the Pinterest import") and it edits that take, re-renders it and asks again until you are happy. Each revision is saved as a new take, so you can go back with `nemo pick <name> <take>`. Revisions use the model the take was made with, or the one you give with `--build-llm`.
+When the video is ready, Nemo opens it, asks which take you want if there are several, and then whether you want changes. Say what you want in plain words ("make the buttons bigger, mention the Pinterest import") and it edits that take, re-renders it and asks again until you are happy. Each revision is saved as a new take, so you can go back with `nemo pick <name> <take>`. Revisions use the model the take was made with, or the one you give with `--build-llm`.
 
 To kill the audio, answer "mute" or "kill the audio", or run `nemo pick <name> <take> --mute`. This is instant and uses no AI. The take keeps its sound, so "unmute" or picking it again brings it back.
+
+If a run fails, hits a usage limit or you stop it, continue with `nemo promo --resume <name>`. The plan, voiceover and finished animations are kept, so you do not pay for them again.
+
+Nemo shows the likely cost before it starts. Working files (`.argo/`, `videos/promo/`) hide themselves from git. Your picked video, `videos/<name>.mp4`, does not, so you can commit it if you want to.
 
 If you already know what you want, `nemo promo` skips the conversation. Give it directions; it reads your codebase, plans several different takes, and renders them all so you can pick one.
 
@@ -89,6 +93,7 @@ npx nemo pick <name> 2          # saves videos/<name>.mp4
 |---|---|---|
 | `--for <purpose>` | `marketing` | `marketing`, or `instructional` for slower step-by-step how-tos |
 | `--brief <file>` | | Build a concept saved by `nemo action` |
+| `--resume <name>` | | Continue a run that stopped or failed |
 | `--takes <n>` | `3` | How many takes to make (1-8) |
 | `--format <shape>` | `vertical`, or `wide` for instructional | `vertical` (1080x1920), `square` (1080x1080) or `wide` (1920x1080) |
 | `--duration <seconds>` | `20`, or `50` for instructional | Target length; voiceover can stretch it |

@@ -254,6 +254,7 @@ Custom `test` fixture extends Playwright's `test` with a `narration` fixture tha
 - `nemo action` (`action.ts`) is the conversational front end: purpose -> notes -> ideas -> refine -> settings -> brief. It must never call the build model before the final yes; that is the promise that makes exploring cheap. `Purpose` changes what the planning and composing prompts ask for.
 - `assets.ts` stages the user's own files (`--assets`, `nemo-assets/`) before any model sees them, so a model never gets access to the folder they came from. Video clips become numbered JPEGs played by `NEMO.clip()`, because `<video>` cannot be seeked reproducibly; `seek()` waits for the swapped image to load.
 - `nemo pick` (`revise.ts`) asks for changes after a pick, in a terminal only. A revision is a new take built from a copy of the old one, so the original is never touched. `take.json` holds what a revision needs; `loadTake()` rebuilds it from `plan.json` for takes made before that file existed.
+- `runPromo()` plans, then `produce()` does the rest. `run.json` is written between them, so `--resume` can call `produce()` again: it skips takes whose mp4 exists, only renders those marked `composed`, and reviews an `index.html` that is already there instead of paying to write it again. Videos are encoded to `.part.mp4` and renamed, so a final name always means a whole file.
 - One failed take must not lose the others. Tests inject fake `brains`; they never call a real model.
 
 ## CLI Voice

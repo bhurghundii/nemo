@@ -3,7 +3,7 @@
  *
  *   study repo (once) -> plan N takes -> voiceover -> beat grid -> compose -> review -> render
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium, type Browser } from 'playwright';
@@ -83,6 +83,8 @@ export interface Usage {
   costUsd: number;
   inputTokens: number;
   outputTokens: number;
+  /** Number of answers paid for. */
+  calls: number;
   /** True when every model used runs on this machine. */
   local: boolean;
 }
@@ -93,10 +95,11 @@ export interface Meter {
 }
 
 export function createMeter({ think, build }: { think: Brain; build: Brain }): Meter {
-  const usage: Usage = { costUsd: 0, inputTokens: 0, outputTokens: 0, local: think.local && build.local };
+  const usage: Usage = { costUsd: 0, inputTokens: 0, outputTokens: 0, calls: 0, local: think.local && build.local };
   return {
     usage,
     spend: (r) => {
+      usage.calls++;
       usage.costUsd += r.costUsd ?? 0;
       usage.inputTokens += r.inputTokens ?? 0;
       usage.outputTokens += r.outputTokens ?? 0;
@@ -104,8 +107,28 @@ export function createMeter({ think, build }: { think: Brain; build: Brain }): M
   };
 }
 
+/**
+ * What making videos will cost, said before any of it is spent. Based on real
+ * runs of about 20 to 30 seconds with Claude's default model: $3.30 and $3.49
+ * for one take, $8.06 for three.
+ */
+export function estimateCost({ think, build }: { think: Brain; build: Brain }, takes: number): string | undefined {
+  if (think.local && build.local) return 'Cost: free, it all runs on your machine. It can be slow though.';
+  if (build.local) return undefined;
+  if (!build.label.startsWith('claude')) return `Cost: ${build.label} writes and reviews ${takes} take(s), at that provider's prices.`;
+  return `Cost: usually $${Math.floor(2.7 * takes + 0.5)}-${Math.ceil(1 + 2.8 * takes)} at API list prices, more for longer videos. On a Claude plan it comes out of your usage limits instead.`;
+}
+
+/** Keep working files out of the user's commits without editing their .gitignore. */
+function hideFromGit(dir: string): void {
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, '.gitignore');
+  if (!existsSync(file)) writeFileSync(file, '# Made by Nemo: working files, safe to delete.\n*\n');
+}
+
 export function describeUsage(u: Usage): string {
   const tokens = u.inputTokens + u.outputTokens;
+  if (u.calls === 0) return 'The bill, bestie: nothing. No AI needed this time.';
   if (u.local) return 'The bill, bestie: nothing. That all ran on your machine.';
   const parts = [
     ...(u.costUsd > 0 ? [`about $${u.costUsd.toFixed(2)} of Claude usage at API list prices`] : []),
@@ -124,6 +147,20 @@ interface PreparedTake {
   music: string | boolean;
 }
 
+const RUN_VERSION = 1;
+
+/** A planned run, so it can continue after a crash, a usage limit or Ctrl+C. */
+interface SavedRun {
+  version: number;
+  repo: string;
+  goal: string;
+  context: RepoContext;
+  plan: PromoPlan;
+  screenshots: string[];
+  own: OwnAssets;
+  options: Pick<PromoOptions, 'directions' | 'purpose' | 'durationSec' | 'format' | 'voice' | 'music' | 'reviewRounds' | 'llm'>;
+}
+
 /** Everything needed to change a take later, kept beside its composition. */
 export interface SavedTake {
   take: PromoTake;
@@ -138,6 +175,8 @@ export interface SavedTake {
   repo?: string;
   facts: PromoPlan['facts'];
   directions: string;
+  /** The animation passed its checks and only needs rendering. */
+  composed?: boolean;
   /** Models it was made with, so a free take is not revised by a paid one. */
   llm?: LlmConfig;
 }
@@ -177,11 +216,14 @@ export async function renderTake(o: {
     writeFileSync(musicPath, encodeStereoWav(synthesizeBeat(o.timeline, o.take.music.style, o.seed)));
   }
   const framesDir = join(o.dir, 'frames');
+  const partial = o.videoPath.replace(/\.mp4$/, '.part.mp4');
   await renderFrames(o.browser, o.dir, framesDir, o.timeline, o.format);
   await encodeTake({
-    framesDir, outputPath: o.videoPath, durationSec: o.timeline.durationSec, musicPath, voice: o.voice,
+    framesDir, outputPath: partial, durationSec: o.timeline.durationSec, musicPath, voice: o.voice,
     crf: o.config.export.crf, preset: o.config.export.preset,
   });
+  // Renamed when complete, so a file with the final name is always a whole video.
+  renameSync(partial, o.videoPath);
   rmSync(framesDir, { recursive: true, force: true });
 }
 
@@ -228,11 +270,18 @@ async function composeTake(o: PromoOptions, brain: Brain, browser: Browser, repo
   const ctx: TakeContext = { purpose: o.purpose ?? 'marketing', plan, take: p.take, timeline: p.timeline, format: o.format, directions: o.directions, assets: p.assets, context, source };
   const htmlPath = join(p.dir, 'index.html');
 
-  console.log(`${tag} yep yep, generating "${p.take.title}" ❇️`);
-  const composed = await brain.ask<{ html: string }>({ prompt: composePrompt(ctx), schema: COMPOSE_SCHEMA, cwd: repo, addDirs: [p.dir] });
-  spend(composed);
-  let html = composed.data.html;
-  writeFileSync(htmlPath, html);
+  let html: string;
+  if (existsSync(htmlPath)) {
+    // Resumed: the expensive part was already paid for.
+    console.log(`${tag} "${p.take.title}" is already written, so back to polishing it ❇️`);
+    html = readFileSync(htmlPath, 'utf8');
+  } else {
+    console.log(`${tag} yep yep, generating "${p.take.title}" ❇️`);
+    const composed = await brain.ask<{ html: string }>({ prompt: composePrompt(ctx), schema: COMPOSE_SCHEMA, cwd: repo, addDirs: [p.dir] });
+    spend(composed);
+    html = composed.data.html;
+    writeFileSync(htmlPath, html);
+  }
 
   // A composition that does not load still gets a review: the error is the brief.
   const check = async () => {
@@ -292,6 +341,10 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
   // A chosen concept says what to look for in the code better than bare directions.
   const goal = o.idea ? `${o.directions}\n${o.idea.title}: ${o.idea.story}` : o.directions;
 
+  hideFromGit(resolve(o.argoDir ?? '.argo'));
+  const heads = estimateCost({ think, build }, takeCount);
+  if (heads && !o.meter) console.log(heads);
+
   const browser = await chromium.launch();
   try {
     const stageDir = join(workRoot, '.assets', String(Date.now()));
@@ -328,18 +381,78 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
     const outputDir = join(outRoot, name);
     mkdirSync(workDir, { recursive: true });
     mkdirSync(outputDir, { recursive: true });
+    hideFromGit(outRoot);
     writeFileSync(join(workDir, 'plan.json'), JSON.stringify({ directions: o.directions, ...plan }, null, 2));
     console.log(`\n${plan.product}: ${plan.summary}`);
     plan.takes.forEach((t, i) => console.log(`  ${i + 1}. ${t.title}: ${t.concept}`));
     console.log('\nTold you I had range. Making them now 💅\n');
 
+    const run: SavedRun = {
+      version: RUN_VERSION, repo, goal, context, plan, screenshots, own,
+      options: { directions: o.directions, purpose, durationSec: o.durationSec, format: o.format, voice: o.voice, music: o.music, reviewRounds: o.reviewRounds, llm: o.llm },
+    };
+    writeFileSync(join(workDir, 'run.json'), JSON.stringify(run, null, 2));
+    return await produce(o, { run, browser, build, name, workDir, outputDir, source, meter: { usage, spend } });
+  } finally {
+    await browser.close();
+  }
+}
+
+/** Continue a run that stopped after planning. Finished work is kept, and nothing is paid for twice. */
+export async function resumePromo(o: Pick<PromoOptions, 'config' | 'argoDir' | 'brains'> & { name: string; llm: (saved?: LlmConfig) => LlmConfig | undefined }): Promise<PromoResult> {
+  const workDir = join(resolve(o.argoDir ?? '.argo'), 'promo', o.name);
+  const file = join(workDir, 'run.json');
+  if (!existsSync(file)) throw new Error(`Nothing to resume for "${o.name}" (looked for ${file}).`);
+  const run = JSON.parse(readFileSync(file, 'utf8')) as SavedRun;
+  if (run.version !== RUN_VERSION) throw new Error(`"${o.name}" was made by a different version of Nemo and cannot be resumed.`);
+  const options: PromoOptions = { ...run.options, config: o.config, argoDir: o.argoDir, brains: o.brains, repo: run.repo, takes: run.plan.takes.length, llm: o.llm(run.options.llm) };
+  await preflight(options);
+  const brains = o.brains ?? await createBrains(options.llm);
+  const outputDir = join(resolve(o.config.outputDir), 'promo', o.name);
+  mkdirSync(outputDir, { recursive: true });
+  console.log(`Where were we... picking "${o.name}" back up ❇️`);
+  const browser = await chromium.launch();
+  try {
+    return await produce(options, { run, browser, build: brains.build, name: o.name, workDir, outputDir, meter: createMeter({ think: brains.build, build: brains.build }) });
+  } finally {
+    await browser.close();
+  }
+}
+
+interface Production {
+  run: SavedRun;
+  browser: Browser;
+  build: Brain;
+  name: string;
+  workDir: string;
+  outputDir: string;
+  source?: string;
+  meter: Meter;
+}
+
+export const resumeHint = (name: string) => `nemo promo --resume ${name}`;
+
+/** Everything after planning: voice, animation, review and render, skipping what is already done. */
+async function produce(o: PromoOptions, { run, browser, build, name, workDir, outputDir, source, meter: { usage, spend } }: Production): Promise<PromoResult> {
+  const { repo, goal, context, plan, screenshots, own } = run;
+  const purpose = o.purpose ?? 'marketing';
+  const onInterrupt = () => {
+    console.log(`\nStopped, but nothing is lost. Pick it back up with:\n  ${resumeHint(name)}`);
+    process.exit(130);
+  };
+  process.once('SIGINT', onInterrupt);
+  try {
     // Voice first: spoken length decides scene length. Sequential, because
     // Kokoro cannot generate concurrently.
     const prepared: PreparedTake[] = [];
+    const videoPathOf = (number: number) => join(outputDir, `take-${number}.mp4`);
+    const alreadyComposed = new Set<number>();
     for (const [i, take] of plan.takes.entries()) {
       const number = i + 1;
       const dir = join(workDir, `take-${number}`);
       mkdirSync(join(dir, 'assets'), { recursive: true });
+      const takeFile = join(dir, 'take.json');
+      if (existsSync(takeFile) && (JSON.parse(readFileSync(takeFile, 'utf8')) as SavedTake).composed) alreadyComposed.add(number);
 
       const { timeline, voice } = await recordVoice({ config: o.config, take, dir, workDir, number, seed: number, voice: o.voice });
 
@@ -367,9 +480,9 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       const music = typeof o.music === 'string' ? resolve(o.music) : o.music && own.musicPath ? own.musicPath : o.music;
       const saved: SavedTake = {
         take, format: o.format, purpose, voice: o.voice, music, seed: number, assets, clips: clipInfo,
-        repo, facts: plan.facts, directions: o.directions, llm: o.llm,
+        repo, facts: plan.facts, directions: o.directions, llm: o.llm, composed: alreadyComposed.has(number),
       };
-      writeFileSync(join(dir, 'take.json'), JSON.stringify(saved, null, 2));
+      writeFileSync(takeFile, JSON.stringify(saved, null, 2));
       prepared.push({ number, take, timeline, dir, assets, voice, music });
     }
 
@@ -379,10 +492,21 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       failures.push({ number: p.number, title: p.take.title, error });
       console.error(`  [take ${p.number}] failed: ${error}`);
     };
-    const buildSource = build.readsFiles ? undefined
+    const done = (p: PreparedTake) => existsSync(videoPathOf(p.number));
+    const buildSource = build.readsFiles || prepared.every((p) => alreadyComposed.has(p.number)) ? undefined
       : (source ?? await gatherSource(build, repo, goal, spend)).slice(0, build.sourceBudget);
-    const compose = (p: PreparedTake) =>
-      composeTake(o, build, browser, repo, plan, p, context, buildSource, spend).then(() => true, (err) => { fail(p, err); return false; });
+    const compose = async (p: PreparedTake) => {
+      if (alreadyComposed.has(p.number)) return true;
+      try {
+        await composeTake(o, build, browser, repo, plan, p, context, buildSource, spend);
+        const file = join(p.dir, 'take.json');
+        writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), composed: true }, null, 2));
+        return true;
+      } catch (err) {
+        fail(p, err);
+        return false;
+      }
+    };
     // One machine cannot run several takes at once any faster than one by one.
     const composedOk: boolean[] = [];
     if (build.local) for (const p of prepared) composedOk.push(await compose(p));
@@ -392,9 +516,11 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
     const finished: FinishedTake[] = [];
     for (const p of prepared.filter((_, i) => composedOk[i])) {
       try {
-        console.log(`  [take ${p.number}] rendering ${p.timeline.durationSec.toFixed(1)}s of pure main character energy 🎬`);
-        const videoPath = join(outputDir, `take-${p.number}.mp4`);
-        await renderTake({ ...p, browser, config: o.config, format: o.format, seed: p.number, videoPath });
+        const videoPath = videoPathOf(p.number);
+        if (!done(p)) {
+          console.log(`  [take ${p.number}] rendering ${p.timeline.durationSec.toFixed(1)}s of pure main character energy 🎬`);
+          await renderTake({ ...p, browser, config: o.config, format: o.format, seed: p.number, videoPath });
+        }
         finished.push({ number: p.number, title: p.take.title, concept: p.take.concept, videoPath, durationSec: p.timeline.durationSec });
       } catch (err) {
         fail(p, err);
@@ -405,7 +531,7 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
     if (finished.length > 0) writeFileSync(galleryPath, renderGallery(name, o.directions, o.format, finished));
     return { name, outputDir, galleryPath, takes: finished, failures, usage };
   } finally {
-    await browser.close();
+    process.off('SIGINT', onInterrupt);
   }
 }
 

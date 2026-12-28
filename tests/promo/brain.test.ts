@@ -119,7 +119,7 @@ describe('answers', () => {
   });
 
   it('describes the bill for each kind of model', () => {
-    const u = { costUsd: 0, inputTokens: 0, outputTokens: 0, local: false };
+    const u = { calls: 1, costUsd: 0, inputTokens: 0, outputTokens: 0, local: false };
     expect(describeUsage({ ...u, local: true, inputTokens: 9 })).toContain('nothing');
     expect(describeUsage({ ...u, costUsd: 1.234, inputTokens: 1000 })).toMatch(/\$1\.23.*1,000 tokens/);
   });

@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { Command, Option } from 'commander';
 import { basename } from 'node:path';
 import { createRequire } from 'node:module';
@@ -111,14 +112,36 @@ function addLlmOptions(command: Command): Command {
     .option('--llm-context <tokens>', 'context window of the model in tokens');
 }
 
-async function runPromoAndReport(options: import('./promo/index.js').PromoOptions): Promise<void> {
-  const { runPromo, describeUsage } = await import('./promo/index.js');
-  const result = await runPromo(options);
-  if (result.failures.length > 0) process.exitCode = 1;
+/** Show a finished file or page. Best effort: the path is always printed too. */
+function openFile(path: string): void {
+  const [command, ...args] = process.platform === 'darwin' ? ['open', path]
+    : process.platform === 'win32' ? ['explorer', path] : ['xdg-open', path];
+  spawn(command, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+
+/** Report finished takes, then in a terminal go straight on to picking and changes. */
+async function finishPromo(result: import('./promo/index.js').PromoResult, config: ArgoConfig, flags: LlmFlags): Promise<void> {
+  const { describeUsage, resumeHint } = await import('./promo/index.js');
+  if (result.failures.length > 0) {
+    process.exitCode = 1;
+    console.error(`\n${result.failures.length} take(s) did not make it. Try just those again, keeping everything that worked:\n  ${resumeHint(result.name)}`);
+  }
   if (result.takes.length === 0) throw new Error('Every take failed.');
-  console.log(`\n${result.takes.length} take(s) ready and yes, I ate ❇️  Compare them side by side:\n  ${result.galleryPath}`);
-  console.log(`Pick a favourite (I won't tell the others):\n  nemo pick ${result.name} <take>`);
+  console.log(`\n${result.takes.length} take(s) ready and yes, I ate ❇️  Watch here:\n  ${result.galleryPath}`);
   console.log(describeUsage(result.usage));
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    console.log(`Pick a favourite (I won't tell the others):\n  nemo pick ${result.name} <take>`);
+    return;
+  }
+  openFile(result.galleryPath);
+  const { chooseAndRefine } = await import('./promo/revise.js');
+  const { terminalAsk } = await import('./promo/action.js');
+  const terminal = terminalAsk(`Stopped. Your takes are safe. Pick one any time with: nemo pick ${result.name} <take>`);
+  try {
+    await chooseAndRefine({ config, result, ask: terminal.ask, llm: (saved) => resolveLlm({ ...config, llm: { ...config.llm, ...saved } }, flags) });
+  } finally {
+    terminal.close();
+  }
 }
 
 export function createProgram(): Command {
@@ -679,6 +702,7 @@ export function createProgram(): Command {
     .description('Generate several marketing video takes from a codebase and creative directions')
     .addOption(new Option('--for <purpose>', 'kind of video').choices(['marketing', 'instructional']).default('marketing'))
     .option('--brief <file>', 'build a concept saved by nemo action')
+    .option('--resume <name>', 'continue a run that stopped or failed, keeping finished work')
     .option('--takes <count>', 'number of takes to generate (1-8)', '3')
     .addOption(new Option('--format <format>', 'video shape (default: vertical, or wide for instructional)').choices(['vertical', 'square', 'wide']))
     .option('--duration <seconds>', 'target length in seconds, 5-90 (default: 20, or 50 for instructional)')
@@ -693,11 +717,19 @@ export function createProgram(): Command {
     .option('--refresh', 'study the codebase again instead of using saved notes')
     .option('--review-rounds <count>', 'self-review passes per take (0-5)', '2'))
     .action(async (directions: string | undefined, cmdOpts: {
-      for: 'marketing' | 'instructional'; brief?: string;
+      for: 'marketing' | 'instructional'; brief?: string; resume?: string;
       takes: string; format?: 'vertical' | 'square' | 'wide'; duration?: string; repo: string; assets?: string[]; url?: string[]; name?: string;
       voice?: string | boolean; music?: string | boolean; reviewRounds: string;
       refresh?: boolean;
     } & LlmFlags, command: Command) => {
+      if (cmdOpts.resume) {
+        validateDemoName(cmdOpts.resume);
+        const config = await loadConfigForDemo(undefined, program.opts().config);
+        const { resumePromo } = await import('./promo/index.js');
+        const llm = (saved?: ArgoConfig['llm']) => resolveLlm({ ...config, llm: { ...config.llm, ...saved } }, cmdOpts);
+        await finishPromo(await resumePromo({ config, name: cmdOpts.resume, llm }), config, cmdOpts);
+        return;
+      }
       if (!directions && !cmdOpts.brief) throw new Error('Tell me what you want, for example: nemo promo "Launch video, fast and flashy". Or run nemo action and we will work it out together.');
       if (cmdOpts.name) validateDemoName(cmdOpts.name);
       const takes = inRange('--takes', cmdOpts.takes, 1, 8);
@@ -709,7 +741,8 @@ export function createProgram(): Command {
       const brief = cmdOpts.brief ? readBrief(cmdOpts.brief) : undefined;
       // Flags typed now win over the brief, which wins over the purpose's defaults.
       const base = brief ?? PURPOSE_DEFAULTS[cmdOpts.for];
-      await runPromoAndReport({
+      const { runPromo } = await import('./promo/index.js');
+      const result = await runPromo({
         config, takes, reviewRounds,
         directions: [brief?.directions, directions].filter(Boolean).join('\n'),
         purpose: brief?.purpose ?? cmdOpts.for,
@@ -725,6 +758,7 @@ export function createProgram(): Command {
         name: cmdOpts.name,
         llm: resolveLlm(config, cmdOpts),
       });
+      await finishPromo(result, config, cmdOpts);
     });
 
   addLlmOptions(program
@@ -743,7 +777,8 @@ export function createProgram(): Command {
           config, repo: cmdOpts.repo, refresh: cmdOpts.refresh, llm, ask: terminal.ask,
           build: async ({ brief, ...session }) => {
             terminal.close();
-            await runPromoAndReport({ ...session, ...brief, config, llm, takes: 1, music: true, reviewRounds: 2 });
+            const { runPromo } = await import('./promo/index.js');
+            await finishPromo(await runPromo({ ...session, ...brief, config, llm, takes: 1, music: true, reviewRounds: 2 }), config, cmdOpts);
           },
         });
       } finally {
