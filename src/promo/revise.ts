@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import type { ArgoConfig } from '../config.js';
 import type { Ask } from './action.js';
 import { createBrains, type Brain, type LlmConfig } from './brain.js';
-import { createMeter, describeUsage, pickTake, recordVoice, renderGallery, renderTake, type FinishedTake, type Meter, type SavedTake } from './index.js';
+import { createMeter, describeUsage, pickTake, type PromoResult, recordVoice, renderGallery, renderTake, type FinishedTake, type Meter, type SavedTake } from './index.js';
 import { buildTimeline, normalizeTake, PROMO_FORMATS, type PromoFormat, type PromoPlan, type PromoTake } from './plan.js';
 import { applyEdits, revisePrompt, REVISE_SCHEMA, type ReviewResult } from './prompts.js';
 import { inspectTake, writeRuntime } from './render.js';
@@ -177,6 +177,22 @@ function updateGallery(o: RefineOptions, workDir: string, outputDir: string, sav
   writeFileSync(join(outputDir, 'index.html'), renderGallery(o.name, saved.directions, saved.format, takes));
 }
 
+/** Straight after a build: choose a take, then refine it. */
+export async function chooseAndRefine(o: Omit<RefineOptions, 'name' | 'take' | 'mute'> & { result: PromoResult }): Promise<void> {
+  const { name, takes } = o.result;
+  let take = takes.length === 1 ? takes[0].number : undefined;
+  while (take === undefined) {
+    const answer = (await o.ask(`\nWhich one is the one? Type ${takes.map((t) => t.number).join(', ')}, or press Enter to decide later.\n> `)).trim();
+    if (!answer) {
+      console.log(`No rush. When you know:\n  nemo pick ${name} <take>`);
+      return;
+    }
+    take = takes.find((t) => String(t.number) === answer)?.number;
+  }
+  console.log(`Great taste, obviously ❇️  Saved ${pickTake(name, take, o.config.outputDir)}`);
+  await refinePick({ ...o, name, take });
+}
+
 export async function refinePick(o: RefineOptions): Promise<void> {
   const workDir = join(resolve(o.argoDir ?? '.argo'), 'promo', o.name);
   const earlier: string[] = [];
@@ -201,7 +217,7 @@ export async function refinePick(o: RefineOptions): Promise<void> {
         // Only the build model works here, so only it decides whether this was free.
         session = { brain: brains.build, meter: createMeter({ think: brains.build, build: brains.build }) };
       }
-      console.log(`\nSay less. Reworking take ${current} with ${session.brain.label} ✂️`);
+      console.log(`\nSay less. Reworking take ${current} with ${session.brain.label} ✂️${session.brain.label.startsWith('claude') ? '  (usually about $1 at API list prices)' : ''}`);
       const { number, reply } = await reviseTake(o, workDir, current, saved, feedback, earlier, session.brain, session.meter);
       earlier.push(feedback);
       console.log(`\n${reply}\nSaved as take ${number} and picked: ${pickTake(o.name, number, o.config.outputDir, mute)}${mute ? ' (still muted)' : ''}`);

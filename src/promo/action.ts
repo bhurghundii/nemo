@@ -10,7 +10,7 @@ import { ASSETS_FOLDER, assetPaths, splitPaths, stageAssets } from './assets.js'
 import { createBrains, type Brain, type LlmConfig } from './brain.js';
 import { loadContext } from './context.js';
 import { brainstorm, PURPOSES, refineIdea, type Idea, type Purpose } from './ideas.js';
-import { createMeter, describeUsage, type PromoOptions } from './index.js';
+import { createMeter, describeUsage, estimateCost, type PromoOptions } from './index.js';
 import { PROMO_FORMATS, slugify, type PromoFormat } from './plan.js';
 
 /** A chosen concept. Saved so it can be built later with `nemo promo --brief`. */
@@ -163,15 +163,15 @@ export async function runAction(o: ActionOptions): Promise<void> {
   mkdirSync(dirname(briefPath), { recursive: true });
   writeFileSync(briefPath, JSON.stringify(brief, null, 2));
 
-  const cost = brains.build.local
-    ? 'It runs on your machine, so it is free but can be slow.'
-    : `This is the pricey part: ${brains.build.label} writes and reviews the whole animation.`;
+  // Studying and ideas are already paid for, so only the build model counts here.
+  const cost = estimateCost({ think: brains.build, build: brains.build }, 1);
   const yes = /^y/i.test((await o.ask(`\nReady to build "${idea.title}": ${describeSettings(settings)}.\n${cost}\nBuild it now? (y/N) `)).trim());
   if (!yes) {
     console.log(`\nSaved for later, no hard feelings. Build it any time with:\n  nemo promo --brief ${JSON.stringify(briefPath)}`);
     console.log(describeUsage(meter.usage));
     return;
   }
+  console.log(`\nConcept saved, in case anything goes wrong: ${briefPath}`);
   await o.build({ brief, brains, meter, context, ownAssets: own });
 }
 
