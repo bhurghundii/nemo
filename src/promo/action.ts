@@ -176,9 +176,8 @@ export async function runAction(o: ActionOptions): Promise<void> {
 }
 
 /** Terminal prompt. Ctrl+C or a closed input ends the conversation. */
-export function terminalAsk(): { ask: Ask; close: () => void } {
-  if (!process.stdin.isTTY) throw new Error('nemo action is a conversation, so it needs an interactive terminal. In scripts, use: nemo promo "<directions>"');
+export function terminalAsk(onCancel = 'Cut! Nothing was built.'): { ask: Ask; close: () => void } {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
-  rl.on('SIGINT', () => { console.log('\nCut! Nothing was built.'); process.exit(130); });
+  rl.on('SIGINT', () => { console.log(`\n${onCancel}`); process.exit(130); });
   return { ask: (q) => rl.question(q), close: () => rl.close() };
 }

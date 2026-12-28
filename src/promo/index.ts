@@ -121,6 +121,68 @@ interface PreparedTake {
   dir: string;
   voice: Array<{ path: string; startSec: number }>;
   assets: TakeContext['assets'];
+  music: string | boolean;
+}
+
+/** Everything needed to change a take later, kept beside its composition. */
+export interface SavedTake {
+  take: PromoTake;
+  format: PromoFormat;
+  purpose: Purpose;
+  voice: string | boolean;
+  music: string | boolean;
+  /** Keeps the generated beat the same across revisions. */
+  seed: number;
+  assets: TakeContext['assets'];
+  clips: Record<string, ClipInfo>;
+  repo?: string;
+  facts: PromoPlan['facts'];
+  directions: string;
+  /** Models it was made with, so a free take is not revised by a paid one. */
+  llm?: LlmConfig;
+}
+
+/** Speak a take's script, then time its scenes around the result. */
+export async function recordVoice(o: {
+  config: ArgoConfig; take: PromoTake; dir: string; workDir: string; number: number; seed: number; voice: string | boolean;
+}): Promise<{ timeline: PromoTimeline; voice: PreparedTake['voice'] }> {
+  const clips: Record<string, { path: string; sec: number }> = {};
+  if (o.take.scenes.some((s) => s.voiceover)) {
+    console.log(`  [take ${o.number}] warming up the vocal cords 🎙️`);
+    const manifestPath = join(o.dir, 'voice.scenes.json');
+    writeFileSync(manifestPath, JSON.stringify(o.take.scenes.map((s) => ({ scene: s.id, text: s.voiceover })), null, 2));
+    const engine = o.config.tts.engine ?? new (await import('../tts/kokoro.js')).KokoroEngine();
+    const results = await generateClips({
+      // Named by seed, so revisions reuse every line that did not change.
+      manifestPath, demoName: `take-${o.seed}`, engine, projectRoot: o.workDir,
+      defaults: { voice: typeof o.voice === 'string' ? o.voice : o.config.tts.defaultVoice, speed: o.config.tts.defaultSpeed },
+    });
+    for (const c of results) clips[c.scene] = { path: c.clipPath, sec: c.durationMs / 1000 };
+  }
+  const timeline = buildTimeline(o.take, Object.fromEntries(Object.entries(clips).map(([id, c]) => [id, c.sec])));
+  return {
+    timeline,
+    voice: timeline.scenes.flatMap((s) => s.voiceStartSec === undefined ? [] : [{ path: clips[s.id].path, startSec: s.voiceStartSec }]),
+  };
+}
+
+export async function renderTake(o: {
+  browser: Browser; config: ArgoConfig; dir: string; take: PromoTake; timeline: PromoTimeline; format: PromoFormat;
+  voice: PreparedTake['voice']; music: string | boolean; seed: number; videoPath: string;
+}): Promise<void> {
+  let musicPath: string | undefined;
+  if (typeof o.music === 'string') musicPath = o.music;
+  else if (o.music) {
+    musicPath = join(o.dir, 'music.wav');
+    writeFileSync(musicPath, encodeStereoWav(synthesizeBeat(o.timeline, o.take.music.style, o.seed)));
+  }
+  const framesDir = join(o.dir, 'frames');
+  await renderFrames(o.browser, o.dir, framesDir, o.timeline, o.format);
+  await encodeTake({
+    framesDir, outputPath: o.videoPath, durationSec: o.timeline.durationSec, musicPath, voice: o.voice,
+    crf: o.config.export.crf, preset: o.config.export.preset,
+  });
+  rmSync(framesDir, { recursive: true, force: true });
 }
 
 /** Fail on missing tools before spending any model time. */
@@ -279,19 +341,7 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       const dir = join(workDir, `take-${number}`);
       mkdirSync(join(dir, 'assets'), { recursive: true });
 
-      const clips: Record<string, { path: string; sec: number }> = {};
-      if (take.scenes.some((s) => s.voiceover)) {
-        console.log(`  [take ${number}] warming up the vocal cords 🎙️`);
-        const manifestPath = join(dir, 'voice.scenes.json');
-        writeFileSync(manifestPath, JSON.stringify(take.scenes.map((s) => ({ scene: s.id, text: s.voiceover })), null, 2));
-        const engine = o.config.tts.engine ?? new (await import('../tts/kokoro.js')).KokoroEngine();
-        const results = await generateClips({
-          manifestPath, demoName: `take-${number}`, engine, projectRoot: workDir,
-          defaults: { voice: typeof o.voice === 'string' ? o.voice : o.config.tts.defaultVoice, speed: o.config.tts.defaultSpeed },
-        });
-        for (const c of results) clips[c.scene] = { path: c.clipPath, sec: c.durationMs / 1000 };
-      }
-      const timeline = buildTimeline(take, Object.fromEntries(Object.entries(clips).map(([id, c]) => [id, c.sec])));
+      const { timeline, voice } = await recordVoice({ config: o.config, take, dir, workDir, number, seed: number, voice: o.voice });
 
       const assets: TakeContext['assets'] = [];
       const addAsset = (file: string, description: string) => {
@@ -314,10 +364,13 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
       }
 
       writeRuntime(dir, timeline, o.format, clipInfo);
-      prepared.push({
-        number, take, timeline, dir, assets,
-        voice: timeline.scenes.flatMap((s) => s.voiceStartSec === undefined ? [] : [{ path: clips[s.id].path, startSec: s.voiceStartSec }]),
-      });
+      const music = typeof o.music === 'string' ? resolve(o.music) : o.music && own.musicPath ? own.musicPath : o.music;
+      const saved: SavedTake = {
+        take, format: o.format, purpose, voice: o.voice, music, seed: number, assets, clips: clipInfo,
+        repo, facts: plan.facts, directions: o.directions, llm: o.llm,
+      };
+      writeFileSync(join(dir, 'take.json'), JSON.stringify(saved, null, 2));
+      prepared.push({ number, take, timeline, dir, assets, voice, music });
     }
 
     const failures: PromoResult['failures'] = [];
@@ -340,21 +393,8 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
     for (const p of prepared.filter((_, i) => composedOk[i])) {
       try {
         console.log(`  [take ${p.number}] rendering ${p.timeline.durationSec.toFixed(1)}s of pure main character energy 🎬`);
-        let musicPath: string | undefined;
-        if (typeof o.music === 'string') musicPath = resolve(o.music);
-        else if (o.music && own.musicPath) musicPath = own.musicPath;
-        else if (o.music) {
-          musicPath = join(p.dir, 'music.wav');
-          writeFileSync(musicPath, encodeStereoWav(synthesizeBeat(p.timeline, p.take.music.style, p.number)));
-        }
-        const framesDir = join(p.dir, 'frames');
-        await renderFrames(browser, p.dir, framesDir, p.timeline, o.format);
         const videoPath = join(outputDir, `take-${p.number}.mp4`);
-        await encodeTake({
-          framesDir, outputPath: videoPath, durationSec: p.timeline.durationSec, musicPath, voice: p.voice,
-          crf: o.config.export.crf, preset: o.config.export.preset,
-        });
-        rmSync(framesDir, { recursive: true, force: true });
+        await renderTake({ ...p, browser, config: o.config, format: o.format, seed: p.number, videoPath });
         finished.push({ number: p.number, title: p.take.title, concept: p.take.concept, videoPath, durationSec: p.timeline.durationSec });
       } catch (err) {
         fail(p, err);
