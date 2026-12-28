@@ -83,12 +83,37 @@ npx nemo pick <name> 2          # saves videos/<name>.mp4
 | `--voice <voice>`, `--no-voice` | `tts.defaultVoice` | Voiceover, using your configured TTS engine |
 | `--music <file>`, `--no-music` | generated | By default a beat is synthesized to match the cuts, so there is nothing to license |
 | `--review-rounds <n>` | `2` | How often Claude checks stills of each take and fixes problems |
-| `--model <model>` | | Claude model to use |
+| `--llm <provider[:model]>` | `claude` | Model to use, see below |
+| `--build-llm <provider[:model]>` | same as `--llm` | Different model for writing and reviewing the animation |
 | `--name <name>` | product name | Output name |
 
 Shots of your product need no screen capture. The interface is rebuilt from your code, then filmed with a spring camera that pans between close-ups, blurs with speed and follows a cursor that glides and presses.
 
-It needs the [Claude Code](https://claude.com/claude-code) CLI, signed in. Relevant source files and stills are sent to Claude and count towards your Claude usage; the cost is printed at the end. Claude gets read-only access to the repo, without `.env` files, and the generated pages can reach only Google Fonts while rendering.
+#### Choosing a model
+
+| `--llm` | Needs | Cost |
+|---|---|---|
+| `claude`, `claude:sonnet` | [Claude Code](https://claude.com/claude-code) CLI, signed in | Your Claude plan, or API credit if it is signed in with a key |
+| `ollama:<model>` | [Ollama](https://ollama.com) running | Free, nothing leaves your machine |
+| `lmstudio:<model>` | LM Studio server running | Free, nothing leaves your machine |
+| `openai:<model>`, `openrouter:<model>`, `gemini:<model>` | `OPENAI_API_KEY`, `OPENROUTER_API_KEY` or `GEMINI_API_KEY` | That provider's prices |
+| `custom:<model>` with `--llm-url <url>` | Any OpenAI-compatible server; `NEMO_LLM_API_KEY` if it wants a key | |
+
+Writing the animation is by far the hardest step, and small local models struggle with it. To save money without losing quality, plan with a local model and build with a stronger one:
+
+```bash
+npx nemo promo "..." --takes 1 --llm ollama:<model> --build-llm claude
+```
+
+The same settings can live in your config:
+
+```js
+llm: { use: 'ollama:<model>', build: 'claude:sonnet', contextTokens: 32768 }
+```
+
+`--llm-context` (or `contextTokens`) sets the context window: 32768 by default for local models, 128000 for the rest. More context means Nemo can show the model more of your code, at the cost of memory.
+
+Claude opens files itself, read-only and without `.env` files. For other models, Nemo sends a selection of source files, skipping anything git ignores and anything named like a secret. Generated pages can reach only Google Fonts while rendering.
 
 Claims are meant to come only from your code, and any without a real source file are dropped, but watch a take before you publish it. The sources are listed in `.argo/promo/<name>/plan.json`. Each take's composition is an ordinary HTML/GSAP file in `.argo/promo/<name>/take-<n>/`.
 
