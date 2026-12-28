@@ -84,6 +84,44 @@ async function loadConfigForDemo(demoName: string | undefined, explicitPath?: st
   return loadConfig(process.cwd(), undefined);
 }
 
+function inRange(flag: string, raw: string, min: number, max: number): number {
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${flag} must be a whole number from ${min} to ${max}.`);
+  return n;
+}
+
+interface LlmFlags { llm?: string; buildLlm?: string; llmUrl?: string; llmContext?: string }
+
+/** Command-line model choices override the config file's. */
+function resolveLlm(config: ArgoConfig, flags: LlmFlags): ArgoConfig['llm'] {
+  return {
+    ...config.llm,
+    ...(flags.llm ? { use: flags.llm } : {}),
+    ...(flags.buildLlm ? { build: flags.buildLlm } : {}),
+    ...(flags.llmUrl ? { url: flags.llmUrl } : {}),
+    ...(flags.llmContext ? { contextTokens: inRange('--llm-context', flags.llmContext, 4096, 2_000_000) } : {}),
+  };
+}
+
+function addLlmOptions(command: Command): Command {
+  return command
+    .option('--llm <provider[:model]>', 'model to use: claude, ollama, lmstudio, openai, openrouter, gemini or custom (default: claude)')
+    .option('--build-llm <provider[:model]>', 'different model for writing and reviewing the animation')
+    .option('--llm-url <url>', 'model server URL, for custom or a remote Ollama')
+    .option('--llm-context <tokens>', 'context window of the model in tokens')
+    .option('--refresh', 'study the codebase again instead of using saved notes');
+}
+
+async function runPromoAndReport(options: import('./promo/index.js').PromoOptions): Promise<void> {
+  const { runPromo, describeUsage } = await import('./promo/index.js');
+  const result = await runPromo(options);
+  if (result.failures.length > 0) process.exitCode = 1;
+  if (result.takes.length === 0) throw new Error('Every take failed.');
+  console.log(`\n${result.takes.length} take(s) ready and yes, I ate ❇️  Compare them side by side:\n  ${result.galleryPath}`);
+  console.log(`Pick a favourite (I won't tell the others):\n  nemo pick ${result.name} <take>`);
+  console.log(describeUsage(result.usage));
+}
+
 export function createProgram(): Command {
   const require = createRequire(import.meta.url);
   const { version } = require('../package.json');
@@ -637,12 +675,14 @@ export function createProgram(): Command {
       console.log(`  4. Click Export to generate the final video\n`);
     });
 
-  program
-    .command('promo <directions>')
+  addLlmOptions(program
+    .command('promo [directions]')
     .description('Generate several marketing video takes from a codebase and creative directions')
+    .addOption(new Option('--for <purpose>', 'kind of video').choices(['marketing', 'instructional']).default('marketing'))
+    .option('--brief <file>', 'build a concept saved by nemo action')
     .option('--takes <count>', 'number of takes to generate (1-8)', '3')
-    .addOption(new Option('--format <format>', 'video shape').choices(['vertical', 'square', 'wide']).default('vertical'))
-    .option('--duration <seconds>', 'target length in seconds (5-90)', '20')
+    .addOption(new Option('--format <format>', 'video shape (default: vertical, or wide for instructional)').choices(['vertical', 'square', 'wide']))
+    .option('--duration <seconds>', 'target length in seconds, 5-90 (default: 20, or 50 for instructional)')
     .option('--repo <path>', 'codebase to read', '.')
     .option('--url <urls...>', 'also screenshot these pages of the running product')
     .option('--name <name>', 'output name (default: from the product name)')
@@ -650,38 +690,60 @@ export function createProgram(): Command {
     .option('--no-voice', 'music and visuals only')
     .option('--music <file>', 'use this track instead of the generated beat')
     .option('--no-music', 'no music')
-    .option('--review-rounds <count>', 'self-review passes per take (0-5)', '2')
-    .option('--model <model>', 'Claude model to use (default: your Claude Code default)')
-    .action(async (directions: string, cmdOpts: {
-      takes: string; format: 'vertical' | 'square' | 'wide'; duration: string; repo: string; url?: string[]; name?: string;
-      voice?: string | boolean; music?: string | boolean; reviewRounds: string; model?: string;
-    }) => {
+    .option('--review-rounds <count>', 'self-review passes per take (0-5)', '2'))
+    .action(async (directions: string | undefined, cmdOpts: {
+      for: 'marketing' | 'instructional'; brief?: string;
+      takes: string; format?: 'vertical' | 'square' | 'wide'; duration?: string; repo: string; url?: string[]; name?: string;
+      voice?: string | boolean; music?: string | boolean; reviewRounds: string;
+      refresh?: boolean;
+    } & LlmFlags, command: Command) => {
+      if (!directions && !cmdOpts.brief) throw new Error('Tell me what you want, for example: nemo promo "Launch video, fast and flashy". Or run nemo action and we will work it out together.');
       if (cmdOpts.name) validateDemoName(cmdOpts.name);
-      const inRange = (flag: string, raw: string, min: number, max: number): number => {
-        const n = Number(raw);
-        if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${flag} must be a whole number from ${min} to ${max}.`);
-        return n;
-      };
       const takes = inRange('--takes', cmdOpts.takes, 1, 8);
-      const durationSec = inRange('--duration', cmdOpts.duration, 5, 90);
+      const durationSec = cmdOpts.duration ? inRange('--duration', cmdOpts.duration, 5, 90) : undefined;
       const reviewRounds = inRange('--review-rounds', cmdOpts.reviewRounds, 0, 5);
       const config = await loadConfigForDemo(undefined, program.opts().config);
-      const { runPromo } = await import('./promo/index.js');
-      const result = await runPromo({
-        directions, config, takes, durationSec, reviewRounds,
-        format: cmdOpts.format,
-        repo: cmdOpts.repo,
-        urls: cmdOpts.url,
-        name: cmdOpts.name,
-        voice: cmdOpts.voice ?? true,
+      const given = (option: string) => command.getOptionValueSource(option) === 'cli';
+      const { PURPOSE_DEFAULTS, readBrief } = await import('./promo/action.js');
+      const brief = cmdOpts.brief ? readBrief(cmdOpts.brief) : undefined;
+      // Flags typed now win over the brief, which wins over the purpose's defaults.
+      const base = brief ?? PURPOSE_DEFAULTS[cmdOpts.for];
+      await runPromoAndReport({
+        config, takes, reviewRounds,
+        directions: [brief?.directions, directions].filter(Boolean).join('\n'),
+        purpose: brief?.purpose ?? cmdOpts.for,
+        idea: brief?.idea,
+        durationSec: durationSec ?? base.durationSec,
+        format: cmdOpts.format ?? base.format,
+        repo: brief && !given('repo') ? brief.repo : cmdOpts.repo,
+        voice: given('voice') ? cmdOpts.voice ?? true : base.voice,
         music: cmdOpts.music ?? true,
-        model: cmdOpts.model,
+        urls: cmdOpts.url,
+        refresh: cmdOpts.refresh,
+        name: cmdOpts.name,
+        llm: resolveLlm(config, cmdOpts),
       });
-      if (result.failures.length > 0) process.exitCode = 1;
-      if (result.takes.length === 0) throw new Error('Every take failed.');
-      console.log(`\n${result.takes.length} take(s) ready and yes, I ate ❇️  Compare them side by side:\n  ${result.galleryPath}`);
-      console.log(`Pick a favourite (I won't tell the others):\n  nemo pick ${result.name} <take>`);
-      console.log(`The bill, bestie: about $${result.costUsd.toFixed(2)} of Claude usage at API list prices.`);
+    });
+
+  addLlmOptions(program
+    .command('action')
+    .description('Talk through a video idea: marketing or instructional, pick a concept, refine it, then build')
+    .option('--repo <path>', 'codebase to read', '.'))
+    .action(async (cmdOpts: { repo: string; refresh?: boolean } & LlmFlags) => {
+      const config = await loadConfigForDemo(undefined, program.opts().config);
+      const { runAction, terminalAsk } = await import('./promo/action.js');
+      const terminal = terminalAsk();
+      try {
+        await runAction({
+          config, repo: cmdOpts.repo, refresh: cmdOpts.refresh, llm: resolveLlm(config, cmdOpts), ask: terminal.ask,
+          build: async ({ brief, ...session }) => {
+            terminal.close();
+            await runPromoAndReport({ ...session, ...brief, config, takes: 1, music: true, reviewRounds: 2 });
+          },
+        });
+      } finally {
+        terminal.close();
+      }
     });
 
   program

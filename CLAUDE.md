@@ -244,13 +244,15 @@ Custom `test` fixture extends Playwright's `test` with a `narration` fixture tha
 
 ## Promo Videos (`src/promo/`)
 
-`nemo promo "<directions>"` is a separate path from the demo pipeline: no Playwright script, no recording. Flow: `brain.ts` (headless `claude -p`) reads the repo and returns a `PromoPlan` -> TTS per scene -> `buildTimeline()` lays scenes on the beat grid -> one HTML/GSAP composition per take -> review rounds on a contact sheet of stills -> frame capture -> `encodeTake()`. `nemo pick` copies the chosen take to `<outputDir>/<name>.mp4`.
+`nemo promo "<directions>"` is a separate path from the demo pipeline: no Playwright script, no recording. Flow: `loadContext()` studies the repo or reuses saved notes (`RepoContext`, invalidated by hashing the files it cites) -> a planning call returns the takes -> TTS per scene -> `buildTimeline()` lays scenes on the beat grid -> one HTML/GSAP composition per take -> review rounds on a contact sheet of stills -> frame capture -> `encodeTake()`. `nemo pick` copies the chosen take to `<outputDir>/<name>.mp4`.
 
 - Scene timing has one source, `buildTimeline()`. Compositions read it from the generated `nemo.js` (`window.NEMO`), and `beat.ts` synthesizes music from the same timeline, which is what keeps cuts on the beat.
 - Frames are captured by seeking `window.__timelines` out of order across parallel pages, so compositions must be pure functions of timeline time.
+- `brain.ts` hides the provider behind `Brain.ask(prompt, schema)`. `readsFiles` decides who opens files: Claude explores the repo itself, other models get text from `source.ts` (`isShareable()` keeps secrets out). `sees` decides whether stills are attached. Ollama uses its native API because the OpenAI-compatible one cannot set the context length and truncates silently.
 - The repo is untrusted model input and the generated HTML is untrusted output. Keep both limits: read-only tools with `--restricted`, and `isAllowedRequest()` (own files plus Google Fonts). Model-supplied paths go through `resolveInRepo()`/`resolveAsset()`.
 - `motion.ts` is the camera and cursor kit exposed on `window.NEMO`. It is serialized with `toString()` into `nemo.js`, so `createMotionKit` must not reference module scope. The behaviour is inspired by Recordly, which is AGPL-3.0: this is an independent implementation, and Recordly code must not be copied into this MIT repo.
-- One failed take must not lose the others. Tests inject a fake `ask`; they never call Claude.
+- `nemo action` (`action.ts`) is the conversational front end: purpose -> notes -> ideas -> refine -> settings -> brief. It must never call the build model before the final yes; that is the promise that makes exploring cheap. `Purpose` changes what the planning and composing prompts ask for.
+- One failed take must not lose the others. Tests inject fake `brains`; they never call a real model.
 
 ## CLI Voice
 
