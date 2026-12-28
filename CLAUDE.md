@@ -159,6 +159,8 @@ Four directed recording effects: `spotlight`, `focusRing`, `dimAround`, `zoomTo`
 - **Post-export (recommended)**: Pass `narration` option — records bounding box + timing as a camera move mark. During export, ffmpeg applies `zoompan` with per-frame `in_time` expressions. Frame-exact, overlay-safe, no DOM manipulation. Camera moves are written to `.timing.camera-moves.json` sidecar. CRITICAL: uses `zoompan` not `crop` — ffmpeg's `crop` filter does NOT evaluate `w`/`h` expressions per-frame, making animated crop a no-op. The `zoompan` filter supports per-frame zoom via `in_time`.
 - **Legacy browser-side**: Without `narration` option, falls back to CSS `transform-origin: 0 0` + `scale() translate()` on a wrapper div. Overlays scale with the page. Use only for VS Code preview / standalone Playwright runs.
 
+Zoom in, zoom out and connected pans all share one critically damped spring (`springExpr` in `src/camera-move.ts`), rescaled to land exactly on 1 so phases meet without a jump.
+
 Camera move pipeline flow: `zoomTo(page, target, { narration })` → `NarrationTimeline.recordCameraMove()` → `.timing.camera-moves.json` → pipeline reads + shifts (headTrim) + scales (deviceScaleFactor) → `buildCameraMoveFilter()` → ffmpeg `zoompan` in `filter_complex` (AFTER transitions — `zoompan` uses `in_time` which must be continuous across the concat output). The `zoompan` filter is driven at the source recording fps (from `getVideoFrameRate()`) to avoid duration mismatch (Playwright WebM is typically 25fps, not 30fps).
 
 Error handling follows the same pattern as `showConfetti` (filter by disposal errors, warn on others).
@@ -239,6 +241,20 @@ Custom `test` fixture extends Playwright's `test` with a `narration` fixture tha
 - Live per-scene recording progress via JSONL sidecar: `narration.mark()` appends to `ARGO_PROGRESS_PATH`, `record()` polls and prints scene names
 - `post` array in scenes manifest supports `{ type: 'freeze', atMs, durationMs }` for freeze-frame holds — resolved to absolute positions, adjusts placements/chapters/subtitles
 - All export features (freeze, camera moves, music, watermark, loudnorm, sharpen, frame, motionBlur) must be wired through ALL export paths: pipeline, CLI `nemo export`, preview Export, and viewport variants — missing any path causes silent divergence
+
+## Promo Videos (`src/promo/`)
+
+`nemo promo "<directions>"` is a separate path from the demo pipeline: no Playwright script, no recording. Flow: `brain.ts` (headless `claude -p`) reads the repo and returns a `PromoPlan` -> TTS per scene -> `buildTimeline()` lays scenes on the beat grid -> one HTML/GSAP composition per take -> review rounds on a contact sheet of stills -> frame capture -> `encodeTake()`. `nemo pick` copies the chosen take to `<outputDir>/<name>.mp4`.
+
+- Scene timing has one source, `buildTimeline()`. Compositions read it from the generated `nemo.js` (`window.NEMO`), and `beat.ts` synthesizes music from the same timeline, which is what keeps cuts on the beat.
+- Frames are captured by seeking `window.__timelines` out of order across parallel pages, so compositions must be pure functions of timeline time.
+- The repo is untrusted model input and the generated HTML is untrusted output. Keep both limits: read-only tools with `--restricted`, and `isAllowedRequest()` (own files plus Google Fonts). Model-supplied paths go through `resolveInRepo()`/`resolveAsset()`.
+- `motion.ts` is the camera and cursor kit exposed on `window.NEMO`. It is serialized with `toString()` into `nemo.js`, so `createMotionKit` must not reference module scope. The behaviour is inspired by Recordly, which is AGPL-3.0: this is an independent implementation, and Recordly code must not be copied into this MIT repo.
+- One failed take must not lose the others. Tests inject a fake `ask`; they never call Claude.
+
+## CLI Voice
+
+Nemo's progress and success messages are a little sassy ("yep yep, generating it ❇️"), emoji included. Always keep the useful part (what is happening, paths, next command) in the same message. Errors, warnings, `--json` output and anything a script parses stay plain.
 
 ## Demo Authoring
 

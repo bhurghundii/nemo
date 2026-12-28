@@ -63,6 +63,35 @@ npx nemo tts generate demos/example.scenes.json
 npx nemo export example
 ```
 
+## Marketing videos from your code
+
+`nemo promo` makes motion-graphics videos without a demo script. Give it directions; it reads your codebase, plans several different takes, and renders them all so you can pick one.
+
+```bash
+npx nemo promo "Launch video for developers. Fast, flashy, a bit cocky."
+# compare the takes side by side in videos/promo/<name>/index.html, then:
+npx nemo pick <name> 2          # saves videos/<name>.mp4
+```
+
+| Option | Default | |
+|---|---|---|
+| `--takes <n>` | `3` | How many takes to make (1-8) |
+| `--format <shape>` | `vertical` | `vertical` (1080x1920), `square` (1080x1080) or `wide` (1920x1080) |
+| `--duration <seconds>` | `20` | Target length; voiceover can stretch it |
+| `--repo <path>` | `.` | Codebase to read |
+| `--url <urls...>` | | Also use screenshots of the running product |
+| `--voice <voice>`, `--no-voice` | `tts.defaultVoice` | Voiceover, using your configured TTS engine |
+| `--music <file>`, `--no-music` | generated | By default a beat is synthesized to match the cuts, so there is nothing to license |
+| `--review-rounds <n>` | `2` | How often Claude checks stills of each take and fixes problems |
+| `--model <model>` | | Claude model to use |
+| `--name <name>` | product name | Output name |
+
+Shots of your product need no screen capture. The interface is rebuilt from your code, then filmed with a spring camera that pans between close-ups, blurs with speed and follows a cursor that glides and presses.
+
+It needs the [Claude Code](https://claude.com/claude-code) CLI, signed in. Relevant source files and stills are sent to Claude and count towards your Claude usage; the cost is printed at the end. Claude gets read-only access to the repo, without `.env` files, and the generated pages can reach only Google Fonts while rendering.
+
+Claims are meant to come only from your code, and any without a real source file are dropped, but watch a take before you publish it. The sources are listed in `.argo/promo/<name>/plan.json`. Each take's composition is an ordinary HTML/GSAP file in `.argo/promo/<name>/take-<n>/`.
+
 ## Writing a demo
 
 A demo is two files: a **script** and a **scenes manifest**.
@@ -296,6 +325,8 @@ nemo clip <demo> <scene> --format gif  Extract as palette-optimized GIF
 nemo import <video-file>           Import external video for post-production
 nemo add <name>                    Install a block/component from the hyperframes registry into blocksDir
 nemo add --list                    Browse available registry items (add --json for machine-readable)
+nemo promo "<directions>"          Generate marketing video takes from your code
+nemo pick <name> <take>            Keep one promo take as videos/<name>.mp4
 nemo doctor                        Check environment (ffmpeg, Playwright, config)
 nemo --config <path> <command>     Use a custom config file
 

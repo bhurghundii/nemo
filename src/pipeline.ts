@@ -135,7 +135,7 @@ export async function runPipeline(
   mkdirSync(argoDir, { recursive: true });
 
   // Step 1: Generate TTS clips
-  console.log('🎙️  Brewing voiceover clips...');
+  console.log('🎙️  Yep yep, brewing voiceover clips...');
   const clipResults = await generateClips({
     manifestPath: `${config.demosDir}/${demoName}.scenes.json`,
     demoName,
@@ -175,7 +175,7 @@ export async function runPipeline(
   // (narration.startRecording) spawns an ffmpeg child and streams JPEGs from the
   // CDP screencast directly into libx264 — no separate stitch step is needed; the
   // mp4 lands inline at .argo/<demo>/video.mp4. Avoids Playwright's hardcoded VP8.
-  console.log('🎬 Rolling camera...');
+  console.log('🎬 Rolling camera. Nobody touch anything...');
   const { timingPath, videoPath } = await record(demoName, {
     demosDir: config.demosDir,
     blocksDir: config.blocksDir,
@@ -238,7 +238,7 @@ export async function runPipeline(
   const headTrimMs = computeHeadTrimMs(timing);
 
   if (!isSilent) {
-    console.log('🎧 Mixing the soundtrack...');
+    console.log('🎧 Mixing the soundtrack. Trust my ears...');
 
     // Load WAV clips into memory
     const clips: ClipInfo[] = clipResults.map((cr) => {
@@ -282,7 +282,7 @@ export async function runPipeline(
     shiftedPlacements = shiftPlacements(allPlacements, headTrimMs);
     shiftedDurationMs = Math.max(totalDurationMs, aligned.requiredDurationMs) - headTrimMs;
   } else {
-    console.log('★ Silent mode — no voiceover clips');
+    console.log('★ Silent mode: no voiceover clips. Mysterious, I like it');
     shiftedDurationMs = totalDurationMs - headTrimMs;
     shiftedPlacements = shiftPlacements(
       buildPlacementsFromTimingAndDurations(timing, sceneDurations, totalDurationMs),
@@ -377,7 +377,7 @@ export async function runPipeline(
   });
 
   // Step 4: Export final video
-  console.log('🎞️  Cutting the final take...');
+  console.log('🎞️  Cutting the final take. Only the good bits...');
   const exportOptions: Parameters<typeof exportVideo>[0] = {
     demoName,
     argoDir: '.argo',
@@ -538,7 +538,7 @@ export async function runPipeline(
   };
   writeFileSync(join(config.outputDir, `${demoName}.meta.json`), JSON.stringify(pipelineMeta, null, 2) + '\n', 'utf-8');
 
-  console.log(`\n🚀 That's a wrap! Video saved to: ${outputPath}`);
+  console.log(`\n🚀 That's a wrap, and I looked amazing ❇️  Video saved to: ${outputPath}`);
 
   // Viewport-native variants — re-record at different viewports
   const variants = config.export.variants;
@@ -560,7 +560,7 @@ export async function runPipeline(
 
       // Record at variant viewport
       const variantSubdir = `${demoName}-${variant.name}`;
-      console.log('🎬 Rolling camera...');
+      console.log('🎬 Rolling camera. Nobody touch anything...');
       const variantRecord = await record(demoName, {
         demosDir: config.demosDir,
         blocksDir: config.blocksDir,
@@ -597,7 +597,7 @@ export async function runPipeline(
       let variantShiftedDurationMs = variantDurationMs;
 
       if (!isSilent) {
-        console.log('🎧 Mixing the soundtrack...');
+        console.log('🎧 Mixing the soundtrack. Trust my ears...');
         const clips: ClipInfo[] = clipResults.map((cr) => {
           const wavBuf = readFileSync(cr.clipPath);
           const header = parseWavHeader(wavBuf);
@@ -629,7 +629,7 @@ export async function runPipeline(
       }
 
       // Export variant
-      console.log('🎞️  Cutting the final take...');
+      console.log('🎞️  Cutting the final take. Only the good bits...');
       const variantChapterPath = join('.argo', variantSubdir, 'chapters.txt');
       writeFileSync(variantChapterPath, generateChapterMetadata(variantPlacements, variantShiftedDurationMs), 'utf-8');
 

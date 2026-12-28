@@ -413,7 +413,7 @@ export function createProgram(): Command {
       }
 
       if (result.errors.length === 0 && result.warnings.length === 0) {
-        console.log(`  ${demo}: all checks passed`);
+        console.log(`  ${demo}: all checks passed. Flawless, as expected 💅`);
       } else if (result.errors.length === 0) {
         console.log(`\n  ${demo}: passed with ${result.warnings.length} warning(s)`);
       } else {
@@ -635,6 +635,64 @@ export function createProgram(): Command {
       console.log(`  2. Scrub the video and add scene boundaries`);
       console.log(`  3. Write voiceover text for each scene`);
       console.log(`  4. Click Export to generate the final video\n`);
+    });
+
+  program
+    .command('promo <directions>')
+    .description('Generate several marketing video takes from a codebase and creative directions')
+    .option('--takes <count>', 'number of takes to generate (1-8)', '3')
+    .addOption(new Option('--format <format>', 'video shape').choices(['vertical', 'square', 'wide']).default('vertical'))
+    .option('--duration <seconds>', 'target length in seconds (5-90)', '20')
+    .option('--repo <path>', 'codebase to read', '.')
+    .option('--url <urls...>', 'also screenshot these pages of the running product')
+    .option('--name <name>', 'output name (default: from the product name)')
+    .option('--voice <voice>', 'voiceover voice (default: tts.defaultVoice)')
+    .option('--no-voice', 'music and visuals only')
+    .option('--music <file>', 'use this track instead of the generated beat')
+    .option('--no-music', 'no music')
+    .option('--review-rounds <count>', 'self-review passes per take (0-5)', '2')
+    .option('--model <model>', 'Claude model to use (default: your Claude Code default)')
+    .action(async (directions: string, cmdOpts: {
+      takes: string; format: 'vertical' | 'square' | 'wide'; duration: string; repo: string; url?: string[]; name?: string;
+      voice?: string | boolean; music?: string | boolean; reviewRounds: string; model?: string;
+    }) => {
+      if (cmdOpts.name) validateDemoName(cmdOpts.name);
+      const inRange = (flag: string, raw: string, min: number, max: number): number => {
+        const n = Number(raw);
+        if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${flag} must be a whole number from ${min} to ${max}.`);
+        return n;
+      };
+      const takes = inRange('--takes', cmdOpts.takes, 1, 8);
+      const durationSec = inRange('--duration', cmdOpts.duration, 5, 90);
+      const reviewRounds = inRange('--review-rounds', cmdOpts.reviewRounds, 0, 5);
+      const config = await loadConfigForDemo(undefined, program.opts().config);
+      const { runPromo } = await import('./promo/index.js');
+      const result = await runPromo({
+        directions, config, takes, durationSec, reviewRounds,
+        format: cmdOpts.format,
+        repo: cmdOpts.repo,
+        urls: cmdOpts.url,
+        name: cmdOpts.name,
+        voice: cmdOpts.voice ?? true,
+        music: cmdOpts.music ?? true,
+        model: cmdOpts.model,
+      });
+      if (result.failures.length > 0) process.exitCode = 1;
+      if (result.takes.length === 0) throw new Error('Every take failed.');
+      console.log(`\n${result.takes.length} take(s) ready and yes, I ate ❇️  Compare them side by side:\n  ${result.galleryPath}`);
+      console.log(`Pick a favourite (I won't tell the others):\n  nemo pick ${result.name} <take>`);
+      console.log(`The bill, bestie: about $${result.costUsd.toFixed(2)} of Claude usage at API list prices.`);
+    });
+
+  program
+    .command('pick <name> <take>')
+    .description('Keep one take from nemo promo as <outputDir>/<name>.mp4')
+    .action(async (name: string, take: string) => {
+      validateDemoName(name);
+      if (!/^[1-9]\d*$/.test(take)) throw new Error('Take must be a number, for example: nemo pick my-app 2');
+      const config = await loadConfigForDemo(undefined, program.opts().config);
+      const { pickTake } = await import('./promo/index.js');
+      console.log(`Great taste, obviously ❇️  Saved ${pickTake(name, Number(take), config.outputDir)}`);
     });
 
   program

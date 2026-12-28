@@ -37,14 +37,18 @@ const CHAIN_GAP_MS = 1500;
 /** Duration (ms) of the smooth pan transition between chained moves. */
 const CHAIN_PAN_MS = 1000;
 
+/** Decay rate of the camera spring over one move. Higher departs faster and lands softer. */
+const SPRING_RATE = 8;
+
 /**
- * Cubic bezier approximation for easing: cubicBezier(0.1, 0.0, 0.2, 1.0, t).
- * This is an aggressive ease-out (fast deceleration) used for connected pans.
- * Approximated as a polynomial: roughly t^0.5 with slight adjustment.
- * In ffmpeg expressions: 1-pow(1-t,3) gives a good ease-out approximation.
+ * ffmpeg expression for a critically damped spring released from rest: it
+ * gathers speed, then lands softly with no overshoot. Rescaled to reach exactly
+ * 1 at t=1 so consecutive phases of a move meet without a jump.
  */
-function easeOutExpr(tExpr: string): string {
-  return `(1-pow(1-(${tExpr})\\,3))`;
+function springExpr(tExpr: string): string {
+  const landing = 1 - (1 + SPRING_RATE) * Math.exp(-SPRING_RATE);
+  const decay = `${SPRING_RATE}*(${tExpr})`;
+  return `((1-(1+${decay})*exp(-${decay}))/${landing.toFixed(8)})`;
 }
 
 /**
@@ -78,8 +82,7 @@ export function detectChainedPairs(moves: CameraMove[]): Set<number> {
  * Build an ffmpeg filter expression for camera moves with connected handoffs.
  *
  * Adjacent moves within CHAIN_GAP_MS get smooth pans between them instead of
- * bouncing back to 1× zoom. The pan interpolates focus + scale with an ease-out
- * curve, creating cinematic connected camera motion.
+ * bouncing back to 1× zoom. Zooms and pans share one spring curve, creating cinematic connected camera motion.
  *
  * Uses ffmpeg's `if(between(t,...),expr,default)` for time-based animation.
  */
@@ -127,7 +130,7 @@ export function buildCameraMoveFilter(
 
     // --- Zoom-in phase (skip if chained-in — the pan transition handles it) ---
     if (!isChainedIn) {
-      const progress = `(in_time-${f(startSec)})/${f(fadeInSec)}`;
+      const progress = springExpr(`(in_time-${f(startSec)})/${f(fadeInSec)}`);
       zoomClauses.push(`if(between(in_time\\,${f(startSec)}\\,${f(zoomInEnd)})\\,1+${progress}*${f(scale - 1)}`);
       panXClauses.push(`if(between(in_time\\,${f(startSec)}\\,${f(zoomInEnd)})\\,${f(move.x)}`);
       panYClauses.push(`if(between(in_time\\,${f(startSec)}\\,${f(zoomInEnd)})\\,${f(move.y)}`);
@@ -152,7 +155,7 @@ export function buildCameraMoveFilter(
 
       // During pan: interpolate scale and focus between current and next
       const tExpr = `(in_time-${f(panStart)})/${f(panDur)}`;
-      const easedT = easeOutExpr(tExpr);
+      const easedT = springExpr(tExpr);
 
       // Lerp scale: current scale → next scale
       const lerpScale = `${f(scale)}+(${f(nextScale)}-${f(scale)})*${easedT}`;
@@ -180,7 +183,7 @@ export function buildCameraMoveFilter(
       // `1+${progress}*${scale-1}`, and ffmpeg's parser binds `*` tighter than `+`,
       // so without them the clause reads `1 + 1 - ((in_time-H)/D)*(scale-1)` — which
       // starts at 2.0 instead of `scale`, and ends at `2-(scale-1)` instead of 1.0.
-      const progress = `(1-(in_time-${f(holdEnd)})/${f(fadeOutSec)})`;
+      const progress = `(1-${springExpr(`(in_time-${f(holdEnd)})/${f(fadeOutSec)}`)})`;
       zoomClauses.push(`if(between(in_time\\,${f(holdEnd)}\\,${f(zoomOutEnd)})\\,1+${progress}*${f(scale - 1)}`);
       panXClauses.push(`if(between(in_time\\,${f(holdEnd)}\\,${f(zoomOutEnd)})\\,${f(move.x)}`);
       panYClauses.push(`if(between(in_time\\,${f(holdEnd)}\\,${f(zoomOutEnd)})\\,${f(move.y)}`);

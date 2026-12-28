@@ -49,6 +49,12 @@ export async function runDoctor(cwd: string = process.cwd()): Promise<CheckResul
     results.push({ name: 'ffprobe', status: 'fail', message: 'Not found (usually comes with ffmpeg)' });
   }
 
+  // Only `nemo promo` uses the Claude Code CLI, so its absence is not a failure.
+  const claudeVersion = checkCommand('claude', ['--version']);
+  results.push(claudeVersion
+    ? { name: 'claude', status: 'ok', message: claudeVersion }
+    : { name: 'claude', status: 'warn', message: 'Not found; needed only for nemo promo. Install: https://claude.com/claude-code' });
+
   // 3. Playwright browsers
   const browsers = ['chromium', 'webkit', 'firefox'];
   for (const browser of browsers) {

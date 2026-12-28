@@ -66,7 +66,10 @@ function setupFixtures() {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  rmSync('.argo', { recursive: true, force: true });
+  // Only what this suite creates: a developer's recordings and promo takes
+  // also live in .argo.
+  rmSync(ARGO_DIR, { recursive: true, force: true });
+  rmSync(join('.argo', 'test-output'), { recursive: true, force: true });
   setupFixtures();
 
   mockedExecFileSync.mockReturnValue('16.240\n');

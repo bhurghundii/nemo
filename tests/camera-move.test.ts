@@ -67,8 +67,9 @@ describe('buildCameraMoveFilter', () => {
       'in_time',
       'IF',
       'BETWEEN',
+      'exp',
       `return ${js.replace(/\bif\(/g, 'IF(').replace(/\bbetween\(/g, 'BETWEEN(')}`,
-    )(inTime, IF, BETWEEN) as number;
+    )(inTime, IF, BETWEEN, Math.exp) as number;
   }
 
   describe('the zoom curve', () => {
@@ -86,8 +87,17 @@ describe('buildCameraMoveFilter', () => {
     it('zooms in from 1.0 to the requested scale', () => {
       const z = curve();
       expect(z(2.0)).toBeCloseTo(1.0, 4);
-      expect(z(2.2)).toBeCloseTo(1.25, 4);
       expect(z(zoomInEnd)).toBeCloseTo(1.5, 4);
+    });
+
+    it('eases out of rest and lands softly instead of ramping linearly', () => {
+      const z = curve();
+      const speed = (t: number) => Math.abs(z(t + 0.005) - z(t - 0.005)) / 0.01;
+      for (const start of [2.0, holdEnd]) {
+        const peak = Math.max(...Array.from({ length: 39 }, (_, i) => speed(start + 0.01 * (i + 1))));
+        expect(speed(start + 0.006)).toBeLessThan(peak * 0.4);
+        expect(speed(start + 0.394)).toBeLessThan(peak * 0.05);
+      }
     });
 
     it('holds at the requested scale', () => {
@@ -107,7 +117,6 @@ describe('buildCameraMoveFilter', () => {
     // And this ended at 2-(scale-1) = 1.65, then snapped to 1.0 as the clause expired.
     it('zooms out all the way back to 1.0', () => {
       const z = curve();
-      expect(z(3.6)).toBeCloseTo(1.25, 4);
       expect(z(zoomOutEnd)).toBeCloseTo(1.0, 4);
     });
 
@@ -161,8 +170,6 @@ describe('buildCameraMoveFilter', () => {
     // Gap: 4000 - (2000 + 400 + 500 + 400) = 700ms < 1500ms → chained
     const result = buildCameraMoveFilter([move1, move2], 1920, 1080, '[0:v]');
     expect(result).not.toBeNull();
-    // Should contain ease-out pan expression (pow for cubic bezier approx)
-    expect(result!.filter).toContain('pow(1-');
     // Should contain lerp between scales
     expect(result!.filter).toContain('1.5000+(1.3000-1.5000)');
   });
@@ -184,7 +191,7 @@ describe('buildCameraMoveFilter', () => {
     // Should NOT contain lerp between scales (no connected pan)
     expect(result!.filter).not.toContain('1.5000+(1.3000-1.5000)');
     // Each move zooms out independently
-    expect(result!.filter).toContain('1+(1-(in_time');
+    expect(result!.filter).toContain('1+(1-((1-(1+8*((in_time');
   });
 
   it('does not chain overlapping moves (negative gap)', () => {
