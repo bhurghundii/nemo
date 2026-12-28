@@ -252,6 +252,7 @@ Custom `test` fixture extends Playwright's `test` with a `narration` fixture tha
 - The repo is untrusted model input and the generated HTML is untrusted output. Keep both limits: read-only tools with `--restricted`, and `isAllowedRequest()` (own files plus Google Fonts). Model-supplied paths go through `resolveInRepo()`/`resolveAsset()`.
 - `motion.ts` is the camera and cursor kit exposed on `window.NEMO`. It is serialized with `toString()` into `nemo.js`, so `createMotionKit` must not reference module scope. The behaviour is inspired by Recordly, which is AGPL-3.0: this is an independent implementation, and Recordly code must not be copied into this MIT repo.
 - `nemo action` (`action.ts`) is the conversational front end: purpose -> notes -> ideas -> refine -> settings -> brief. It must never call the build model before the final yes; that is the promise that makes exploring cheap. `Purpose` changes what the planning and composing prompts ask for.
+- `assets.ts` stages the user's own files (`--assets`, `nemo-assets/`) before any model sees them, so a model never gets access to the folder they came from. Video clips become numbered JPEGs played by `NEMO.clip()`, because `<video>` cannot be seeked reproducibly; `seek()` waits for the swapped image to load.
 - One failed take must not lose the others. Tests inject fake `brains`; they never call a real model.
 
 ## CLI Voice

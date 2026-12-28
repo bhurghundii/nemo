@@ -38,13 +38,17 @@ export interface MotionKit {
   follow(stops: CursorStop[], opts: { zoom: number; safe?: number; duration?: number }): Shot[];
   camera(tl: Timeline, stage: HTMLElement, shots: Shot[], opts?: { blur?: number; bounds?: boolean }): void;
   cursor(tl: Timeline, stage: HTMLElement, stops: CursorStop[], opts?: { size?: number; fill?: string; stroke?: string; ripple?: string }): HTMLElement;
+  clip(tl: Timeline, img: HTMLImageElement, name: string, opts?: { at?: number; from?: number; speed?: number }): void;
 }
+
+/** A video clip stored as numbered JPEGs: `<path>/00001.jpg` and so on. */
+export interface ClipInfo { frames: number; fps: number }
 
 /**
  * Serialized with toString() into each take's nemo.js, so it must stay
  * self-contained: no imports and no references to module scope.
  */
-export function createMotionKit(frame: { width: number; height: number; duration: number }): MotionKit {
+export function createMotionKit(frame: { width: number; height: number; duration: number; clips?: Record<string, ClipInfo> }): MotionKit {
   const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
   // Critically damped spring released from rest: quick departure, long soft
@@ -209,5 +213,20 @@ export function createMotionKit(frame: { width: number; height: number; duration
     return layer;
   };
 
-  return { spring, cameraState, cursorState, follow, camera, cursor };
+  // Holds the first frame before `at` and the last one after the clip runs out.
+  const clip: MotionKit['clip'] = (tl, img, name, opts = {}) => {
+    const info = frame.clips?.[name];
+    if (!info) throw new Error(`NEMO.clip: no clip called "${name}"`);
+    let shown = 0;
+    drive(tl, (t) => {
+      const sec = (opts.from ?? 0) + Math.max(0, t - (opts.at ?? 0)) * (opts.speed ?? 1);
+      // GSAP rounds its clock, so a frame boundary can arrive a hair early.
+      const n = clamp(Math.floor(sec * info.fps + 0.01) + 1, 1, info.frames);
+      if (n === shown) return;
+      shown = n;
+      img.src = `${name}/${String(n).padStart(5, '0')}.jpg`;
+    });
+  };
+
+  return { spring, cameraState, cursorState, follow, camera, cursor, clip };
 }

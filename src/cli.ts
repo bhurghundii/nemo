@@ -684,6 +684,7 @@ export function createProgram(): Command {
     .addOption(new Option('--format <format>', 'video shape (default: vertical, or wide for instructional)').choices(['vertical', 'square', 'wide']))
     .option('--duration <seconds>', 'target length in seconds, 5-90 (default: 20, or 50 for instructional)')
     .option('--repo <path>', 'codebase to read', '.')
+    .option('--assets <paths...>', 'your own images, fonts, video clips or music to feature (files or folders)')
     .option('--url <urls...>', 'also screenshot these pages of the running product')
     .option('--name <name>', 'output name (default: from the product name)')
     .option('--voice <voice>', 'voiceover voice (default: tts.defaultVoice)')
@@ -693,7 +694,7 @@ export function createProgram(): Command {
     .option('--review-rounds <count>', 'self-review passes per take (0-5)', '2'))
     .action(async (directions: string | undefined, cmdOpts: {
       for: 'marketing' | 'instructional'; brief?: string;
-      takes: string; format?: 'vertical' | 'square' | 'wide'; duration?: string; repo: string; url?: string[]; name?: string;
+      takes: string; format?: 'vertical' | 'square' | 'wide'; duration?: string; repo: string; assets?: string[]; url?: string[]; name?: string;
       voice?: string | boolean; music?: string | boolean; reviewRounds: string;
       refresh?: boolean;
     } & LlmFlags, command: Command) => {
@@ -718,6 +719,7 @@ export function createProgram(): Command {
         repo: brief && !given('repo') ? brief.repo : cmdOpts.repo,
         voice: given('voice') ? cmdOpts.voice ?? true : base.voice,
         music: cmdOpts.music ?? true,
+        assets: [...(brief?.assets ?? []), ...(cmdOpts.assets ?? [])],
         urls: cmdOpts.url,
         refresh: cmdOpts.refresh,
         name: cmdOpts.name,

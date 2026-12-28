@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import type { Browser, Page } from 'playwright';
 import { escapeHtml } from '../html-escape.js';
-import { createMotionKit } from './motion.js';
+import { createMotionKit, type ClipInfo } from './motion.js';
 import { PROMO_FORMATS, type PromoFormat, type PromoTimeline } from './plan.js';
 
 const run = promisify(execFile);
@@ -21,7 +21,7 @@ export const PROMO_FPS = 30;
 const GSAP_FILES = ['gsap', 'SplitText', 'CustomEase', 'DrawSVGPlugin', 'MorphSVGPlugin', 'MotionPathPlugin', 'ScrambleTextPlugin'];
 
 /** Write the runtime files every composition loads: GSAP plus its timing data. */
-export function writeRuntime(takeDir: string, timeline: PromoTimeline, format: PromoFormat): void {
+export function writeRuntime(takeDir: string, timeline: PromoTimeline, format: PromoFormat, clips: Record<string, ClipInfo> = {}): void {
   const gsapDir = dirname(require.resolve('gsap/dist/gsap.min.js'));
   for (const name of GSAP_FILES) copyFileSync(join(gsapDir, `${name}.min.js`), join(takeDir, `${name}.min.js`));
   const nemo = {
@@ -29,6 +29,7 @@ export function writeRuntime(takeDir: string, timeline: PromoTimeline, format: P
     bpm: timeline.bpm,
     beat: timeline.beatSec,
     duration: timeline.durationSec,
+    clips,
     scenes: Object.fromEntries(timeline.scenes.map((s) => [
       s.id, { start: s.startSec, end: s.endSec, voiceStart: s.voiceStartSec, voiceEnd: s.voiceEndSec },
     ])),
@@ -65,8 +66,11 @@ type TimelineWindow = {
 };
 
 async function seek(page: Page, sec: number): Promise<void> {
-  await page.evaluate((t) => {
+  await page.evaluate(async (t) => {
     Object.values((window as unknown as TimelineWindow).__timelines!)[0].seek(t, false);
+    // Clips swap image files as time moves; wait, or the previous frame is captured.
+    const loading = Array.from(document.images).filter((img) => img.src && !img.complete);
+    if (loading.length) await Promise.all(loading.map((img) => img.decode().catch(() => {})));
   }, sec);
 }
 

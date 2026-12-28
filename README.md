@@ -89,6 +89,7 @@ npx nemo pick <name> 2          # saves videos/<name>.mp4
 | `--format <shape>` | `vertical`, or `wide` for instructional | `vertical` (1080x1920), `square` (1080x1080) or `wide` (1920x1080) |
 | `--duration <seconds>` | `20`, or `50` for instructional | Target length; voiceover can stretch it |
 | `--repo <path>` | `.` | Codebase to read |
+| `--assets <paths...>` | | Your own files to feature, see below |
 | `--url <urls...>` | | Also use screenshots of the running product |
 | `--voice <voice>`, `--no-voice` | `tts.defaultVoice` | Voiceover, using your configured TTS engine |
 | `--music <file>`, `--no-music` | generated | By default a beat is synthesized to match the cuts, so there is nothing to license |
@@ -100,6 +101,16 @@ npx nemo pick <name> 2          # saves videos/<name>.mp4
 Shots of your product need no screen capture. The interface is rebuilt from your code, then filmed with a spring camera that pans between close-ups, blurs with speed and follows a cursor that glides and presses.
 
 Nemo studies your code once and saves its notes in `.argo/promo/context/`, so later videos start faster and cost less. It studies again by itself when a file those notes cite changes; use `--refresh` after adding something new, such as a feature in a new file.
+
+#### Using your own files
+
+Put logos, screenshots, fonts, video clips or a music track in a `nemo-assets/` folder in the repo and every video uses them. For a single video, drag files in when `nemo action` asks, or pass them:
+
+```bash
+npx nemo promo "Launch video around our new logo" --assets logo.svg clips/demo.mp4 theme.mp3
+```
+
+Clips play without their sound, up to 30 seconds each. A music track replaces the generated beat unless you pass `--music`. Up to 30 files, images up to 15 MB. File names help Nemo understand what each one is. Your images and a still of each clip are sent to the model you chose, so with a hosted model they leave your machine.
 
 #### Choosing a model
 

@@ -52,14 +52,19 @@ function setup(answers: string[]) {
 
 describe('the conversation', () => {
   it('goes from purpose to a refined concept, and builds only after a yes', async () => {
-    const t = setup(['docs', 'adding clients', '2', 'make it slower', '', 'square 30 no voice', 'y']);
+    writeFileSync(join(tmp, 'my logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    const t = setup(['docs', 'adding clients', `nope.png`, `'${join(tmp, 'my logo.svg')}'`, '2', 'make it slower', '', 'square 30 no voice', 'y']);
     await t.run();
     expect(t.answers).toEqual([]);
     expect(log.join('\n')).toContain('Add a client');
-    const { brief, context, meter } = t.started.mock.calls[0][0];
+    const { brief, context, meter, ownAssets } = t.started.mock.calls[0][0];
     expect(brief).toEqual({
       repo: tmp, purpose: 'instructional', directions: 'adding clients', idea: idea('Refined'), format: 'square', durationSec: 30, voice: false,
+      assets: [join(tmp, 'my logo.svg')],
     });
+    expect(log.join('\n')).toContain('Asset not found: nope.png');
+    expect(ownAssets!.files).toMatchObject([{ name: 'my logo.svg', kind: 'image' }]);
+    expect(t.thinking[1].prompt).toContain('my logo.svg');
     expect(context).toEqual(notes);
     expect(meter!.usage.costUsd).toBeCloseTo(0.03);
     expect(t.thinking[2].prompt).toContain('make it slower');
@@ -67,7 +72,7 @@ describe('the conversation', () => {
   });
 
   it('pitches again on Enter or new wishes, without repeating itself', async () => {
-    const t = setup(['what?', '1', '', '', 'more robots', '9', '1', '', 'purple', '', '']);
+    const t = setup(['what?', '1', '', '', '', 'more robots', '9', '1', '', 'purple', '', '']);
     await t.run();
     expect(t.thinking[2].prompt).toContain('Already pitched, so go somewhere new: "A1"');
     expect(t.thinking[3].prompt).toContain('more robots');
@@ -76,7 +81,7 @@ describe('the conversation', () => {
   });
 
   it('saves a declined concept as a brief that can be built later', async () => {
-    const t = setup(['1', '', '1', '', '', 'n']);
+    const t = setup(['1', '', '', '1', '', '', 'n']);
     await t.run();
     expect(t.started).not.toHaveBeenCalled();
     const dir = join(tmp, '.argo', 'promo', 'briefs');
