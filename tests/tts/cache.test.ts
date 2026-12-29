@@ -7,7 +7,7 @@ import { createWavBuffer } from '../../src/tts/engine.js';
 import { ClipCache, type ManifestEntry } from '../../src/tts/cache.js';
 
 function makeTmpDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'argo-cache-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'nemo-cache-test-'));
 }
 
 function makeHash(entry: ManifestEntry): string {
@@ -66,7 +66,7 @@ describe('ClipCache', () => {
       cache.cacheClip(demoName, entry, wav);
 
       const hash = makeHash(entry);
-      const expectedPath = path.join(tmpDir, '.argo', demoName, 'clips', `${hash}.wav`);
+      const expectedPath = path.join(tmpDir, '.nemo', demoName, 'clips', `${hash}.wav`);
       expect(fs.existsSync(expectedPath)).toBe(true);
 
       const contents = fs.readFileSync(expectedPath);
@@ -77,7 +77,7 @@ describe('ClipCache', () => {
   describe('getClipPath', () => {
     it('returns correct path', () => {
       const hash = makeHash(entry);
-      const expected = path.join(tmpDir, '.argo', demoName, 'clips', `${hash}.wav`);
+      const expected = path.join(tmpDir, '.nemo', demoName, 'clips', `${hash}.wav`);
       expect(cache.getClipPath(demoName, entry)).toBe(expected);
     });
   });

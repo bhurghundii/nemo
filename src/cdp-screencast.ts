@@ -204,7 +204,7 @@ export async function startCdpScreencast(
       if (frames.length === 0) {
         throw new Error(
           `cdp-screencast captured 0 frames at ${options.size.width}x${options.size.height}; ` +
-          `output mp4 was not created. Try re-running with ARGO_CDP_DIRECT=0 to fall back ` +
+          `output mp4 was not created. Try re-running with NEMO_CDP_DIRECT=0 to fall back ` +
           `to Playwright's onFrame recorder and compare behavior.`,
         );
       }

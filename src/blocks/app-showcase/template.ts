@@ -21,22 +21,22 @@ function render(props: AppShowcaseProps, theme: BackgroundTheme): TemplateResult
   const accent = props.accentColor ?? '#0ea5e9';
 
   const heroHtml = props.image
-    ? `<img class="argo-app-hero" src="${escapeHtml(props.image)}" alt="" style="display:block;width:96px;height:96px;border-radius:22px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(0,0,0,0.25)" />`
-    : `<div class="argo-app-hero" style="width:96px;height:96px;border-radius:22px;background:linear-gradient(135deg,${accent},#8b5cf6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:42px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(0,0,0,0.25);letter-spacing:-0.02em">${escapeHtml(props.title.charAt(0).toUpperCase())}</div>`;
+    ? `<img class="nemo-app-hero" src="${escapeHtml(props.image)}" alt="" style="display:block;width:96px;height:96px;border-radius:22px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(0,0,0,0.25)" />`
+    : `<div class="nemo-app-hero" style="width:96px;height:96px;border-radius:22px;background:linear-gradient(135deg,${accent},#8b5cf6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:42px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(0,0,0,0.25);letter-spacing:-0.02em">${escapeHtml(props.title.charAt(0).toUpperCase())}</div>`;
 
   const subtitleHtml = props.subtitle
-    ? `<div class="argo-app-subtitle" style="font-size:14px;color:${muted};margin-top:6px;line-height:1.4">${escapeHtml(props.subtitle)}</div>`
+    ? `<div class="nemo-app-subtitle" style="font-size:14px;color:${muted};margin-top:6px;line-height:1.4">${escapeHtml(props.subtitle)}</div>`
     : '';
 
   const ctaHtml = props.cta
-    ? `<div class="argo-app-cta" style="display:inline-block;padding:8px 18px;border-radius:999px;background:${accent};color:#fff;font-size:13px;font-weight:700;margin-top:14px;letter-spacing:0.01em">${escapeHtml(props.cta)}</div>`
+    ? `<div class="nemo-app-cta" style="display:inline-block;padding:8px 18px;border-radius:999px;background:${accent};color:#fff;font-size:13px;font-weight:700;margin-top:14px;letter-spacing:0.01em">${escapeHtml(props.cta)}</div>`
     : '';
 
   return {
     contentHtml: `
       <div style="text-align:center">
         ${heroHtml}
-        <div class="argo-app-title" style="font-size:22px;font-weight:800;color:${fg};letter-spacing:-0.02em;line-height:1.2">${escapeHtml(props.title)}</div>
+        <div class="nemo-app-title" style="font-size:22px;font-weight:800;color:${fg};letter-spacing:-0.02em;line-height:1.2">${escapeHtml(props.title)}</div>
         ${subtitleHtml}
         ${ctaHtml}
       </div>
@@ -68,7 +68,7 @@ const defaultMotion: GsapMotion = {
     repeat: -1,
     yoyo: true,
     ease: 'sine.inOut',
-    target: '.argo-app-hero',
+    target: '.nemo-app-hero',
   },
   out: {
     to: { opacity: 0, scale: 0.96 },

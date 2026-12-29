@@ -2,7 +2,7 @@
 
 ## Engine Selection
 
-Argo supports 7 TTS engines via typed factory functions in config:
+Nemo supports 7 TTS engines via typed factory functions in config:
 
 ```javascript
 import { defineConfig, engines } from '@bhurghundii/nemo';
@@ -29,7 +29,7 @@ is added. `npx nemo doctor` lists which are present.
 | `engines.mlxAudio()` | local | `pip install mlx-audio` | model-dependent (Apple Silicon only) |
 | `engines.transformers()` | local | `npm i @huggingface/transformers@3` | any HuggingFace `text-to-speech` model |
 
-Those commands assume a project-local Argo. For a global install add `-g`,
+Those commands assume a project-local Nemo. For a global install add `-g`,
 and install Kokoro's two packages in one command so npm deduplicates the
 ONNX runtime: `npm i -g kokoro-js@1 @huggingface/transformers@3`. For npx,
 compose them: `npx -p @bhurghundii/nemo -p openai -- nemo pipeline <demo>`.
@@ -87,7 +87,7 @@ engines.openai({
 
 - With `baseUrl` set, `OPENAI_API_KEY` is never read — an OpenAI key is not leaked to another server. Pass `apiKey` if the server needs one.
 - With `openai` >= 5, requests still fail after ~300 s without response headers (Node `fetch`'s `headersTimeout`), regardless of `timeoutMs`. `openai` 4 honours longer timeouts. On 5+, lift the limit with `fetchOptions: { dispatcher: new Agent({ headersTimeout: 0, bodyTimeout: 0 }) }` (`import { Agent } from 'undici'`).
-- `baseUrl` is recorded in `<demo>.meta.json` but is not part of the clip cache key — clear `.argo/<demo>/clips` after switching servers.
+- `baseUrl` is recorded in `<demo>.meta.json` but is not part of the clip cache key — clear `.nemo/<demo>/clips` after switching servers.
 
 ---
 
@@ -107,7 +107,7 @@ Qwen3-TTS produces the best clone quality. CSM is supported but lower quality.
 
 ### Helper Scripts
 
-Use `$(npm root)/@bhurghundii/nemo/scripts/` for npm installs, or `./scripts/` if working in the Argo repo:
+Use `$(npm root)/@bhurghundii/nemo/scripts/` for npm installs, or `./scripts/` if working in the Nemo repo:
 
 - `record-voice-ref.sh assets/ref-voice.wav` — record reference clip via macOS microphone
 - `voice-clone-preview.sh --ref-audio ... --voiceover demos/<name>.scenes.json --play` — batch preview cloned voice
@@ -147,7 +147,7 @@ Voiceover `text` is spoken only, never displayed — overlay text is what viewer
 
 ### Kokoro Pronunciation
 
-Argo's Kokoro engine uses `kokoro-js` with `phonemizer.js` (eSpeak NG) for G2P — **not** the Python `misaki` library. The `[word](/IPA/)` phoneme override syntax from the upstream Kokoro model does not work through this path. Use phonetic spelling patterns instead.
+Nemo's Kokoro engine uses `kokoro-js` with `phonemizer.js` (eSpeak NG) for G2P — **not** the Python `misaki` library. The `[word](/IPA/)` phoneme override syntax from the upstream Kokoro model does not work through this path. Use phonetic spelling patterns instead.
 
 ### Patterns
 

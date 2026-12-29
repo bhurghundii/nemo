@@ -1,5 +1,5 @@
 /**
- * TTS Engine interface and WAV utilities for Argo.
+ * TTS Engine interface and WAV utilities for Nemo.
  */
 
 import * as childProcess from 'node:child_process';
@@ -310,7 +310,7 @@ export function parseRawAudioMime(mimeType: string | undefined): RawAudioFormat 
   if (!Number.isFinite(rate) || rate <= 0) {
     // Refusing beats guessing. Declaring 24000 for a stream that is really
     // 16000 does not fail: it returns a clip a third shorter at 1.5x pitch,
-    // exit code 0, and argo derives scene durations from clip length, so every
+    // exit code 0, and nemo derives scene durations from clip length, so every
     // wait in the recording shortens and nothing reports a problem. RFC 2586
     // lists `rate` as required, so a missing one is malformed input.
     throw new Error(
@@ -329,7 +329,7 @@ export function parseRawAudioMime(mimeType: string | undefined): RawAudioFormat 
 }
 
 /**
- * Convert arbitrary audio (MP3, OGG, PCM, etc.) to Argo's WAV format
+ * Convert arbitrary audio (MP3, OGG, PCM, etc.) to Nemo's WAV format
  * (mono, Float32, 24kHz) using ffmpeg.
  *
  * `speed` is applied here because engines that render server-side (ElevenLabs,

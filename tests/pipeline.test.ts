@@ -27,7 +27,7 @@ import { record } from '../src/record.js';
 import { checkFfmpeg, exportVideo } from '../src/export.js';
 import { runPipeline } from '../src/pipeline.js';
 import { createWavBuffer } from '../src/tts/engine.js';
-import type { ArgoConfig } from '../src/config.js';
+import type { NemoConfig } from '../src/config.js';
 
 const mockedExecFileSync = vi.mocked(execFileSync);
 const mockedGenerateClips = vi.mocked(generateClips);
@@ -36,16 +36,16 @@ const mockedCheckFfmpeg = vi.mocked(checkFfmpeg);
 const mockedExportVideo = vi.mocked(exportVideo);
 
 const DEMO_NAME = 'test-demo';
-const ARGO_DIR = join('.argo', DEMO_NAME);
-const TIMING_PATH = join(ARGO_DIR, '.timing.json');
-const VIDEO_PATH = join(ARGO_DIR, 'video.webm');
+const NEMO_DIR = join('.nemo', DEMO_NAME);
+const TIMING_PATH = join(NEMO_DIR, '.timing.json');
+const VIDEO_PATH = join(NEMO_DIR, 'video.webm');
 
 const mockEngine = { generate: vi.fn().mockResolvedValue(Buffer.from('fake')) };
 
-const defaultConfig: Pick<ArgoConfig, 'baseURL' | 'demosDir' | 'outputDir' | 'tts' | 'video' | 'export' | 'overlays'> = {
+const defaultConfig: Pick<NemoConfig, 'baseURL' | 'demosDir' | 'outputDir' | 'tts' | 'video' | 'export' | 'overlays'> = {
   baseURL: 'http://localhost:3000',
   demosDir: 'demos',
-  outputDir: join('.argo', 'test-output'),
+  outputDir: join('.nemo', 'test-output'),
   tts: { defaultVoice: 'af_heart', defaultSpeed: 1.0, engine: mockEngine },
   video: { width: 1920, height: 1080, fps: 30, browser: 'chromium' as const, deviceScaleFactor: 1 },
   export: { preset: 'slow', crf: 16, thumbnailPath: 'assets/thumb.png' },
@@ -53,33 +53,33 @@ const defaultConfig: Pick<ArgoConfig, 'baseURL' | 'demosDir' | 'outputDir' | 'tt
 };
 
 function setupFixtures() {
-  mkdirSync(join(ARGO_DIR, 'clips'), { recursive: true });
+  mkdirSync(join(NEMO_DIR, 'clips'), { recursive: true });
   // Write a minimal timing file
   writeFileSync(TIMING_PATH, JSON.stringify({ intro: 1000, done: 5000 }));
   // Write a minimal video placeholder (ffprobe is mocked)
   writeFileSync(VIDEO_PATH, Buffer.from('fake-video'));
   // Write clip WAV files
   const silence = createWavBuffer(new Float32Array(24000), 24000); // 1s silence
-  writeFileSync(join(ARGO_DIR, 'clips', 'intro.wav'), silence);
-  writeFileSync(join(ARGO_DIR, 'clips', 'done.wav'), silence);
+  writeFileSync(join(NEMO_DIR, 'clips', 'intro.wav'), silence);
+  writeFileSync(join(NEMO_DIR, 'clips', 'done.wav'), silence);
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
   // Only what this suite creates: a developer's recordings and promo takes
-  // also live in .argo.
-  rmSync(ARGO_DIR, { recursive: true, force: true });
-  rmSync(join('.argo', 'test-output'), { recursive: true, force: true });
+  // also live in .nemo.
+  rmSync(NEMO_DIR, { recursive: true, force: true });
+  rmSync(join('.nemo', 'test-output'), { recursive: true, force: true });
   setupFixtures();
 
   mockedExecFileSync.mockReturnValue('16.240\n');
   mockedCheckFfmpeg.mockReturnValue(true);
   mockedGenerateClips.mockResolvedValue([
-    { scene: 'intro', clipPath: join(ARGO_DIR, 'clips', 'intro.wav'), durationMs: 1000 },
-    { scene: 'done', clipPath: join(ARGO_DIR, 'clips', 'done.wav'), durationMs: 1000 },
+    { scene: 'intro', clipPath: join(NEMO_DIR, 'clips', 'intro.wav'), durationMs: 1000 },
+    { scene: 'done', clipPath: join(NEMO_DIR, 'clips', 'done.wav'), durationMs: 1000 },
   ]);
   mockedRecord.mockResolvedValue({ videoPath: VIDEO_PATH, timingPath: TIMING_PATH });
-  mockedExportVideo.mockResolvedValue(join('.argo', 'test-output', `${DEMO_NAME}.mp4`));
+  mockedExportVideo.mockResolvedValue(join('.nemo', 'test-output', `${DEMO_NAME}.mp4`));
 });
 
 describe('runPipeline', () => {
@@ -89,8 +89,8 @@ describe('runPipeline', () => {
     mockedGenerateClips.mockImplementation(async () => {
       callOrder.push('generateClips');
       return [
-        { scene: 'intro', clipPath: join(ARGO_DIR, 'clips', 'intro.wav'), durationMs: 1000 },
-        { scene: 'done', clipPath: join(ARGO_DIR, 'clips', 'done.wav'), durationMs: 1000 },
+        { scene: 'intro', clipPath: join(NEMO_DIR, 'clips', 'intro.wav'), durationMs: 1000 },
+        { scene: 'done', clipPath: join(NEMO_DIR, 'clips', 'done.wav'), durationMs: 1000 },
       ];
     });
     mockedRecord.mockImplementation(async () => { callOrder.push('record'); return { videoPath: VIDEO_PATH, timingPath: TIMING_PATH }; });
@@ -106,8 +106,8 @@ describe('runPipeline', () => {
     mockedGenerateClips.mockImplementation(async () => {
       callOrder.push('generateClips');
       return [
-        { scene: 'intro', clipPath: join(ARGO_DIR, 'clips', 'intro.wav'), durationMs: 1000 },
-        { scene: 'done', clipPath: join(ARGO_DIR, 'clips', 'done.wav'), durationMs: 1000 },
+        { scene: 'intro', clipPath: join(NEMO_DIR, 'clips', 'intro.wav'), durationMs: 1000 },
+        { scene: 'done', clipPath: join(NEMO_DIR, 'clips', 'done.wav'), durationMs: 1000 },
       ];
     });
     mockedRecord.mockImplementation(async () => { callOrder.push('record'); return { videoPath: VIDEO_PATH, timingPath: TIMING_PATH }; });
@@ -119,7 +119,7 @@ describe('runPipeline', () => {
 
   it('returns the output path from exportVideo', async () => {
     const result = await runPipeline(DEMO_NAME, defaultConfig);
-    expect(result).toBe(join('.argo', 'test-output', `${DEMO_NAME}.mp4`));
+    expect(result).toBe(join('.nemo', 'test-output', `${DEMO_NAME}.mp4`));
   });
 
   it('passes correct options to generateClips', async () => {
@@ -164,8 +164,8 @@ describe('runPipeline', () => {
     await runPipeline(DEMO_NAME, defaultConfig);
     expect(mockedExportVideo).toHaveBeenCalledWith(expect.objectContaining({
       demoName: DEMO_NAME,
-      argoDir: '.argo',
-      outputDir: join('.argo', 'test-output'),
+      nemoDir: '.nemo',
+      outputDir: join('.nemo', 'test-output'),
       preset: 'slow',
       crf: 16,
       fps: 30,
@@ -173,14 +173,14 @@ describe('runPipeline', () => {
       outputHeight: 1080,
       deviceScaleFactor: 1,
       thumbnailPath: 'assets/thumb.png',
-      chapterMetadataPath: '.argo/test-demo/chapters.txt',
+      chapterMetadataPath: '.nemo/test-demo/chapters.txt',
       formats: undefined,
       headTrimMs: 800,
     }));
   });
 
   it('uses export output size overrides and scales camera moves to match', async () => {
-    writeFileSync(join(ARGO_DIR, '.timing.camera-moves.json'), JSON.stringify([
+    writeFileSync(join(NEMO_DIR, '.timing.camera-moves.json'), JSON.stringify([
       { startMs: 1200, durationMs: 400, x: 100, y: 120, w: 300, h: 240, scale: 1.4 },
     ]));
 
@@ -203,7 +203,7 @@ describe('runPipeline', () => {
   });
 
   it('hands exportVideo camera moves on the ramped timeline, not the recorded one', async () => {
-    writeFileSync(join(ARGO_DIR, '.timing.camera-moves.json'), JSON.stringify([
+    writeFileSync(join(NEMO_DIR, '.timing.camera-moves.json'), JSON.stringify([
       { startMs: 5000, durationMs: 400, holdMs: 600, x: 100, y: 120, w: 300, h: 240, scale: 1.4 },
     ]));
 
@@ -222,13 +222,13 @@ describe('runPipeline', () => {
 
   it('writes scene durations metadata for recording-time pacing', async () => {
     mockedGenerateClips.mockResolvedValue([
-      { scene: 'intro', clipPath: join(ARGO_DIR, 'clips', 'intro.wav'), durationMs: 1200 },
-      { scene: 'done', clipPath: join(ARGO_DIR, 'clips', 'done.wav'), durationMs: 900 },
+      { scene: 'intro', clipPath: join(NEMO_DIR, 'clips', 'intro.wav'), durationMs: 1200 },
+      { scene: 'done', clipPath: join(NEMO_DIR, 'clips', 'done.wav'), durationMs: 900 },
     ]);
 
     await runPipeline(DEMO_NAME, defaultConfig);
 
-    const metadata = JSON.parse(readFileSync(join(ARGO_DIR, '.scene-durations.json'), 'utf-8'));
+    const metadata = JSON.parse(readFileSync(join(NEMO_DIR, '.scene-durations.json'), 'utf-8'));
     expect(metadata).toEqual({ intro: 1200, done: 900 });
   });
 
@@ -242,10 +242,10 @@ describe('runPipeline', () => {
     }));
   });
 
-  it('writes narration-aligned.wav to .argo/<demo>/', async () => {
+  it('writes narration-aligned.wav to .nemo/<demo>/', async () => {
     const { existsSync } = await import('node:fs');
     await runPipeline(DEMO_NAME, defaultConfig);
-    expect(existsSync(join(ARGO_DIR, 'narration-aligned.wav'))).toBe(true);
+    expect(existsSync(join(NEMO_DIR, 'narration-aligned.wav'))).toBe(true);
   });
 
   it('propagates error from checkFfmpeg', async () => {

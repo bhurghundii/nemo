@@ -2,7 +2,7 @@
 
 Use this reference when a demo needs a visible mouse pointer, click-location
 feedback, or pointer interaction alongside multiple overlays. Verify that the
-Argo build exports `createHumanCursor`; older releases only have the ring API.
+Nemo build exports `createHumanCursor`; older releases only have the ring API.
 
 ## Choose the intended behavior
 
@@ -30,7 +30,7 @@ The native cursor is hidden while the SVG helper is installed.
 ## Configure and use the pointer
 
 For automatic feedback during pipeline recording, put this under `video` in
-`argo.config.mjs` or `demos/<name>.config.mjs`:
+`nemo.config.mjs` or `demos/<name>.config.mjs`:
 
 ```javascript
 video: {
@@ -39,7 +39,7 @@ video: {
 ```
 
 The configuration enables circle feedback; the script still creates the SVG.
-After navigating to the application, use the Argo fixture as follows:
+After navigating to the application, use the Nemo fixture as follows:
 
 ```typescript
 import { test, createHumanCursor, cursorHighlight, resetCursor, demoType } from '@bhurghundii/nemo';
@@ -49,8 +49,8 @@ test('my-demo', async ({ page, narration }) => {
   await page.goto('/');
   await narration.startRecording(page);
 
-  // Direct Playwright runs do not load the Argo recording configuration.
-  if (!process.env.ARGO_CURSOR_HIGHLIGHT) {
+  // Direct Playwright runs do not load the Nemo recording configuration.
+  if (!process.env.NEMO_CURSOR_HIGHLIGHT) {
     await cursorHighlight(page, { mode: 'click', radius: 24, opacity: 0.9 });
   }
   const cursor = await createHumanCursor(page, { seed: 'my-demo', size: 30 });

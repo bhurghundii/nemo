@@ -49,7 +49,7 @@ describe('showConfetti', () => {
       emojis: null,
       duration: 2000,
       fadeOut: 500,
-      id: 'argo-confetti',
+      id: 'nemo-confetti',
     });
   });
 

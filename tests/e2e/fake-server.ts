@@ -3,9 +3,9 @@ import type { AddressInfo } from 'node:net';
 
 const HTML = `<!DOCTYPE html>
 <html>
-<head><title>Argo E2E Test</title></head>
+<head><title>Nemo E2E Test</title></head>
 <body>
-  <h1>Welcome to Argo Demo</h1>
+  <h1>Welcome to Nemo Demo</h1>
   <p>This is a fake app for E2E testing.</p>
   <button id="action" onclick="document.getElementById('result').textContent='Done!'">
     Get Started

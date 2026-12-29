@@ -18,11 +18,11 @@ export type { BackgroundTheme } from './zones.js';
 export { resetManifestCache } from './manifest-loader.js';
 
 function getConfigAutoBackground(): boolean {
-  return process.env.ARGO_AUTO_BACKGROUND === '1';
+  return process.env.NEMO_AUTO_BACKGROUND === '1';
 }
 
 function getConfigDefaultPlacement(): Zone | undefined {
-  const val = process.env.ARGO_DEFAULT_PLACEMENT;
+  const val = process.env.NEMO_DEFAULT_PLACEMENT;
   if (val && ['bottom-center', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'center'].includes(val)) {
     return val as Zone;
   }
@@ -30,7 +30,7 @@ function getConfigDefaultPlacement(): Zone | undefined {
 }
 
 export function isRawGsapAllowed(): boolean {
-  return process.env.ARGO_ALLOW_RAW_GSAP === '1';
+  return process.env.NEMO_ALLOW_RAW_GSAP === '1';
 }
 
 async function resolveTheme(

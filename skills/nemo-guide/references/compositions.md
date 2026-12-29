@@ -1,6 +1,6 @@
 # Compositions — when to mix authored motion into a demo
 
-Argo records the real running app. That's its superpower. But some moments in a demo communicate better as **authored motion graphics** — visualizations the product can't physically show on its own. `renderComposition` brings those into Argo's pipeline as scenes, alongside the recorded ones.
+Nemo records the real running app. That's its superpower. But some moments in a demo communicate better as **authored motion graphics** — visualizations the product can't physically show on its own. `renderComposition` brings those into Nemo's pipeline as scenes, alongside the recorded ones.
 
 This reference goes deeper than the SKILL.md summary. Read it when you're authoring a demo that needs more than a recording can give.
 
@@ -13,7 +13,7 @@ Default to recording. Only swap to a composition when you have a clear answer to
 | Use a composition for | Why a recording fails |
 | --- | --- |
 | **Abstract/conceptual framing** (wedge thesis, "old way vs new way", workflow diagrams) | The product UI doesn't visualize the *idea*. A recording would be forced metaphor. |
-| **Title cards / brand intros / kinetic outros** | Argo's overlays handle simple text cards. Compositions handle the polished marketing-grade ones with typography, easing, layered motion. |
+| **Title cards / brand intros / kinetic outros** | Nemo's overlays handle simple text cards. Compositions handle the polished marketing-grade ones with typography, easing, layered motion. |
 | **Side-by-side comparisons** ("code editor vs screen recorder", before/after, A/B) | A real recording can only show one thing at a time. |
 | **Animated stats and data viz** ($0→$10K counters, charts that ramp, before/after metrics) | Hard to capture from the live app and re-time correctly. |
 | **Hypothetical or future-state UI** (roadmap features, "what if", concept demos) | The product can't show what it doesn't yet do. |
@@ -51,7 +51,7 @@ A composition is a self-contained HTML file under `compositions/` that follows a
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
   <script>
-    // PAUSED master timeline — Argo plays it after the readiness gate
+    // PAUSED master timeline — Nemo plays it after the readiness gate
     const tl = gsap.timeline({ paused: true });
     tl.from('.title', { y: 80, opacity: 0, duration: 0.8, ease: 'power3.out' }, 0.3);
     tl.to('.title', { opacity: 0, duration: 0.4, ease: 'power2.in' }, 4.4);
@@ -72,9 +72,9 @@ A composition is a self-contained HTML file under `compositions/` that follows a
 | --- | --- | --- |
 | `data-composition-id="<name>"` | Identifies the composition root | `renderComposition` looks up the timeline by this id |
 | `data-duration="<seconds>"` | Declared duration | Used as the scene hold time when `opts.durationMs` is omitted |
-| `data-width` / `data-height` | Frame size | Documentation; Argo records at the project's `video.width`/`height` |
+| `data-width` / `data-height` | Frame size | Documentation; Nemo records at the project's `video.width`/`height` |
 | **Paused** GSAP master timeline | `gsap.timeline({ paused: true })` | If unpaused, the timeline plays before recording starts and you miss the opening |
-| Timeline registered at `window.__timelines["<name>"]` | After timeline construction | Argo's polling looks here to play it after the readiness gate |
+| Timeline registered at `window.__timelines["<name>"]` | After timeline construction | Nemo's polling looks here to play it after the readiness gate |
 | Optional: `window.__compositionReady` | Promise that resolves when fonts/GLTF/textures finish loading | `renderComposition` awaits this before marking the scene |
 
 ### Determinism
@@ -82,11 +82,11 @@ A composition is a self-contained HTML file under `compositions/` that follows a
 Compositions are rendered every time the demo runs. They must produce the same output every time:
 
 - **No `Math.random()`** — use a seeded PRNG if you need pseudo-random values
-- **No `Date.now()` / `performance.now()` for content** — only for the GSAP timeline driver, which Argo plays deterministically
+- **No `Date.now()` / `performance.now()` for content** — only for the GSAP timeline driver, which Nemo plays deterministically
 - **No `setTimeout` / `requestAnimationFrame` for content state** — let GSAP drive the timeline and the frame timing follows
 - **No infinite repeats (`repeat: -1`)** — calculate the exact repeat count from `data-duration`
 
-If a composition produces different output between runs, Argo's deterministic export breaks down.
+If a composition produces different output between runs, Nemo's deterministic export breaks down.
 
 ---
 
@@ -139,7 +139,7 @@ This drops the composition + assets into `compositions/` and `assets/` (or `mode
 For the **3D / WebGL / html-in-canvas** subset:
 
 ```js
-// argo.config.mjs
+// nemo.config.mjs
 video: {
   browser: 'chromium',
   experimentalCanvasDrawElement: true,   // --enable-features=CanvasDrawElement
@@ -153,7 +153,7 @@ The full catalog is at <https://hyperframes.heygen.com/catalog/>.
 
 ## Mixed demos — composition + recording in one timeline
 
-The flagship pattern: hyperframes-grade compositions bookend (or interleave with) Argo recordings of the real app. Each scene is one or the other.
+The flagship pattern: hyperframes-grade compositions bookend (or interleave with) Nemo recordings of the real app. Each scene is one or the other.
 
 ```typescript
 import { test } from '@bhurghundii/nemo';
@@ -192,13 +192,13 @@ test('product-launch', async ({ page, narration }) => {
 
 ## Audio in compositions
 
-Compositions can embed `<audio>` elements (sound effects, intro stings, background music). Argo auto-detects them, writes a sidecar manifest at `.argo/<demo>/.composition-audio.jsonl`, and ffmpeg mixes each track into the final mp4 at its scene-relative start time alongside Argo's TTS narration.
+Compositions can embed `<audio>` elements (sound effects, intro stings, background music). Nemo auto-detects them, writes a sidecar manifest at `.nemo/<demo>/.composition-audio.jsonl`, and ffmpeg mixes each track into the final mp4 at its scene-relative start time alongside Nemo's TTS narration.
 
 ```html
 <audio src="assets/intro-sting.wav" preload="auto"></audio>
 ```
 
-The audio plays automatically when GSAP starts the timeline (compositions usually have an `audio.play()` call in their script). You don't need to register the audio with Argo — the sidecar happens automatically inside `renderComposition`.
+The audio plays automatically when GSAP starts the timeline (compositions usually have an `audio.play()` call in their script). You don't need to register the audio with Nemo — the sidecar happens automatically inside `renderComposition`.
 
 For dedicated background music across an entire demo (independent of any composition), use `export.audio.music` in the config — both mechanisms can coexist.
 
@@ -206,21 +206,21 @@ For dedicated background music across an entire demo (independent of any composi
 
 ## Common pitfalls
 
-- **Forgetting `paused: true`** — the timeline plays at page load before Argo can record it. Always pause.
+- **Forgetting `paused: true`** — the timeline plays at page load before Nemo can record it. Always pause.
 - **Animating from the wrong reference state** — if your CSS positions the element offscreen and your tween animates onscreen, you're guessing the layout. CSS positions the END state; tweens describe the journey.
 - **`Math.random()` in the composition** — non-deterministic. Use a seeded PRNG or remove the randomness.
-- **Async timeline construction** — building tweens inside `await` or `setTimeout` means the timeline isn't registered when Argo polls. Keep timeline construction synchronous.
-- **Composition duration drift** — if `data-duration` says 4 but the GSAP timeline runs 5.5 seconds, Argo cuts at 4 and you lose the tail. Match them.
-- **Asset paths broken** — compositions are served via Argo's composition HTTP server with `<base href="/">` injected, so use project-relative paths (`models/iphone.glb`, not `../models/iphone.glb`).
+- **Async timeline construction** — building tweens inside `await` or `setTimeout` means the timeline isn't registered when Nemo polls. Keep timeline construction synchronous.
+- **Composition duration drift** — if `data-duration` says 4 but the GSAP timeline runs 5.5 seconds, Nemo cuts at 4 and you lose the tail. Match them.
+- **Asset paths broken** — compositions are served via Nemo's composition HTTP server with `<base href="/">` injected, so use project-relative paths (`models/iphone.glb`, not `../models/iphone.glb`).
 
 ---
 
 ## Reference: when this pays off
 
-Three real patterns from existing Argo work:
+Three real patterns from existing Nemo work:
 
-- **Brand intros and outros via the catalog**: instead of writing your own animated Argo logo, `npx hyperframes add logo-outro` gets you a polished animated logo reveal in 5 seconds. The block is generic enough to brand-tune, polished enough to put at the start of a launch video. This is the most leveraged use of the catalog — every demo benefits from a stronger first/last impression, and hand-rolling that level of polish is rarely worth it.
-- **Argo's existing showcase** records the real product across 11 capability clusters (~3 min). The hand-rolled `#hero` HTML and `#cta` HTML *visualize* the brand framing. Replacing those two scenes with imported catalog blocks (or composition scenes following the same contract) while keeping the recorded middle is the canonical "Plan B" demo — the recorded app dressed up for launch.
-- **The wedge thesis** ("your demo is a Playwright script, your launch video shouldn't be a screen recording") is fundamentally a *concept* specific to Argo's positioning. The catalog can't have this; you hand-roll a small composition with side-by-side mockups. 4 seconds of authored motion conveys the idea more cleanly than any recording could.
+- **Brand intros and outros via the catalog**: instead of writing your own animated Nemo logo, `npx hyperframes add logo-outro` gets you a polished animated logo reveal in 5 seconds. The block is generic enough to brand-tune, polished enough to put at the start of a launch video. This is the most leveraged use of the catalog — every demo benefits from a stronger first/last impression, and hand-rolling that level of polish is rarely worth it.
+- **Nemo's existing showcase** records the real product across 11 capability clusters (~3 min). The hand-rolled `#hero` HTML and `#cta` HTML *visualize* the brand framing. Replacing those two scenes with imported catalog blocks (or composition scenes following the same contract) while keeping the recorded middle is the canonical "Plan B" demo — the recorded app dressed up for launch.
+- **The wedge thesis** ("your demo is a Playwright script, your launch video shouldn't be a screen recording") is fundamentally a *concept* specific to Nemo's positioning. The catalog can't have this; you hand-roll a small composition with side-by-side mockups. 4 seconds of authored motion conveys the idea more cleanly than any recording could.
 
 Don't over-rotate. The recording IS the demo. Compositions just frame it. The catalog is your shortcut to brand-grade frames.

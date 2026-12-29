@@ -7,21 +7,21 @@ import type { SceneEntry } from '../../src/overlays/types.js';
 
 describe('loadOverlayFromManifest', () => {
   let tmpDir: string;
-  const originalEnv = process.env.ARGO_OVERLAYS_PATH;
+  const originalEnv = process.env.NEMO_OVERLAYS_PATH;
 
   beforeEach(() => {
-    tmpDir = mkdtempSync(join(tmpdir(), 'argo-manifest-loader-'));
+    tmpDir = mkdtempSync(join(tmpdir(), 'nemo-manifest-loader-'));
     resetManifestCache();
-    delete process.env.ARGO_OVERLAYS_PATH;
+    delete process.env.NEMO_OVERLAYS_PATH;
   });
 
   afterEach(() => {
     if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
     resetManifestCache();
     if (originalEnv !== undefined) {
-      process.env.ARGO_OVERLAYS_PATH = originalEnv;
+      process.env.NEMO_OVERLAYS_PATH = originalEnv;
     } else {
-      delete process.env.ARGO_OVERLAYS_PATH;
+      delete process.env.NEMO_OVERLAYS_PATH;
     }
   });
 
@@ -40,7 +40,7 @@ describe('loadOverlayFromManifest', () => {
       },
     ];
     writeFileSync(manifestPath, JSON.stringify(entries));
-    process.env.ARGO_OVERLAYS_PATH = manifestPath;
+    process.env.NEMO_OVERLAYS_PATH = manifestPath;
 
     const result = loadOverlayFromManifest('intro');
     expect(result).toEqual({ type: 'lower-third', text: 'Introduction' });
@@ -53,14 +53,14 @@ describe('loadOverlayFromManifest', () => {
       { scene: 'features', text: 'Features here.', overlay: { type: 'callout', text: 'New!' } },
     ];
     writeFileSync(manifestPath, JSON.stringify(entries));
-    process.env.ARGO_OVERLAYS_PATH = manifestPath;
+    process.env.NEMO_OVERLAYS_PATH = manifestPath;
 
     const result = loadOverlayFromManifest('intro');
     expect(result).toBeUndefined();
   });
 
   it('returns undefined when env var is not set', () => {
-    // ARGO_OVERLAYS_PATH is not set (deleted in beforeEach)
+    // NEMO_OVERLAYS_PATH is not set (deleted in beforeEach)
     const result = loadOverlayFromManifest('intro');
     expect(result).toBeUndefined();
   });
@@ -71,7 +71,7 @@ describe('loadOverlayFromManifest', () => {
       { scene: 'intro', text: 'Welcome.', overlay: { type: 'lower-third', text: 'Intro' } },
     ];
     writeFileSync(manifestPath, JSON.stringify(entries));
-    process.env.ARGO_OVERLAYS_PATH = manifestPath;
+    process.env.NEMO_OVERLAYS_PATH = manifestPath;
 
     const result = loadOverlayFromManifest('nonexistent');
     expect(result).toBeUndefined();
@@ -83,7 +83,7 @@ describe('loadOverlayFromManifest', () => {
       { scene: 'intro', text: 'Welcome.', overlay: { type: 'lower-third', text: 'Intro' } },
     ];
     writeFileSync(manifestPath, JSON.stringify(entries));
-    process.env.ARGO_OVERLAYS_PATH = manifestPath;
+    process.env.NEMO_OVERLAYS_PATH = manifestPath;
 
     // First load
     const result1 = loadOverlayFromManifest('intro');

@@ -7,7 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpat
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium, type Browser } from 'playwright';
-import type { ArgoConfig } from '../config.js';
+import type { NemoConfig } from '../config.js';
 import { generateClips } from '../tts/generate.js';
 import { escapeHtml } from '../html-escape.js';
 import { importOptional, KOKORO_DEP } from '../optional-deps.js';
@@ -30,7 +30,7 @@ import { encodeTake, inspectTake, PROMO_FPS, renderFrames, writeRuntime } from '
 
 export interface PromoOptions {
   directions: string;
-  config: ArgoConfig;
+  config: NemoConfig;
   /** Codebase to promote. */
   repo: string;
   takes: number;
@@ -56,7 +56,7 @@ export interface PromoOptions {
   meter?: Meter;
   /** Study the repo again even if the saved notes still hold. */
   refresh?: boolean;
-  argoDir?: string;
+  nemoDir?: string;
   /** Test seam: replaces the configured models. */
   brains?: { think: Brain; build: Brain };
 }
@@ -183,7 +183,7 @@ export interface SavedTake {
 
 /** Speak a take's script, then time its scenes around the result. */
 export async function recordVoice(o: {
-  config: ArgoConfig; take: PromoTake; dir: string; workDir: string; number: number; seed: number; voice: string | boolean;
+  config: NemoConfig; take: PromoTake; dir: string; workDir: string; number: number; seed: number; voice: string | boolean;
 }): Promise<{ timeline: PromoTimeline; voice: PreparedTake['voice'] }> {
   const clips: Record<string, { path: string; sec: number }> = {};
   if (o.take.scenes.some((s) => s.voiceover)) {
@@ -206,7 +206,7 @@ export async function recordVoice(o: {
 }
 
 export async function renderTake(o: {
-  browser: Browser; config: ArgoConfig; dir: string; take: PromoTake; timeline: PromoTimeline; format: PromoFormat;
+  browser: Browser; config: NemoConfig; dir: string; take: PromoTake; timeline: PromoTimeline; format: PromoFormat;
   voice: PreparedTake['voice']; music: string | boolean; seed: number; videoPath: string;
 }): Promise<void> {
   let musicPath: string | undefined;
@@ -333,7 +333,7 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
   const ownPaths = o.ownAssets ? [] : assetPaths(realpathSync(o.repo), o.assets);
   const { think, build } = o.brains ?? await createBrains(o.llm);
   const repo = realpathSync(o.repo);
-  const workRoot = join(resolve(o.argoDir ?? '.argo'), 'promo');
+  const workRoot = join(resolve(o.nemoDir ?? '.nemo'), 'promo');
   const outRoot = join(resolve(o.config.outputDir), 'promo');
   const { usage, spend } = o.meter ?? createMeter({ think, build });
   const purpose = o.purpose ?? 'marketing';
@@ -341,7 +341,7 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
   // A chosen concept says what to look for in the code better than bare directions.
   const goal = o.idea ? `${o.directions}\n${o.idea.title}: ${o.idea.story}` : o.directions;
 
-  hideFromGit(resolve(o.argoDir ?? '.argo'));
+  hideFromGit(resolve(o.nemoDir ?? '.nemo'));
   const heads = estimateCost({ think, build }, takeCount);
   if (heads && !o.meter) console.log(heads);
 
@@ -399,13 +399,13 @@ export async function runPromo(o: PromoOptions): Promise<PromoResult> {
 }
 
 /** Continue a run that stopped after planning. Finished work is kept, and nothing is paid for twice. */
-export async function resumePromo(o: Pick<PromoOptions, 'config' | 'argoDir' | 'brains'> & { name: string; llm: (saved?: LlmConfig) => LlmConfig | undefined }): Promise<PromoResult> {
-  const workDir = join(resolve(o.argoDir ?? '.argo'), 'promo', o.name);
+export async function resumePromo(o: Pick<PromoOptions, 'config' | 'nemoDir' | 'brains'> & { name: string; llm: (saved?: LlmConfig) => LlmConfig | undefined }): Promise<PromoResult> {
+  const workDir = join(resolve(o.nemoDir ?? '.nemo'), 'promo', o.name);
   const file = join(workDir, 'run.json');
   if (!existsSync(file)) throw new Error(`Nothing to resume for "${o.name}" (looked for ${file}).`);
   const run = JSON.parse(readFileSync(file, 'utf8')) as SavedRun;
   if (run.version !== RUN_VERSION) throw new Error(`"${o.name}" was made by a different version of Nemo and cannot be resumed.`);
-  const options: PromoOptions = { ...run.options, config: o.config, argoDir: o.argoDir, brains: o.brains, repo: run.repo, takes: run.plan.takes.length, llm: o.llm(run.options.llm) };
+  const options: PromoOptions = { ...run.options, config: o.config, nemoDir: o.nemoDir, brains: o.brains, repo: run.repo, takes: run.plan.takes.length, llm: o.llm(run.options.llm) };
   await preflight(options);
   const brains = o.brains ?? await createBrains(options.llm);
   const outputDir = join(resolve(o.config.outputDir), 'promo', o.name);

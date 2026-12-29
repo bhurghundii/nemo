@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Argo launch outro</title>
+<title>Nemo launch outro</title>
 <style>
   html, body { margin: 0; padding: 0; height: 100%; background: #0f172a; overflow: hidden; }
   body { display: grid; place-items: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #fff; }
@@ -14,12 +14,12 @@
 </style>
 </head>
 <body>
-  <div data-composition-id="argo-launch-outro" data-width="1920" data-height="1080" data-duration="3">
+  <div data-composition-id="nemo-launch-outro" data-width="1920" data-height="1080" data-duration="3">
     <div class="stage">
       <div class="ring"></div>
-      <div class="logo">Argo</div>
+      <div class="logo">Nemo</div>
       <div class="tagline">Demos as code.</div>
-      <div class="url-pill">npx argo init</div>
+      <div class="url-pill">npx nemo init</div>
     </div>
   </div>
 
@@ -34,7 +34,7 @@
     tl.to(['.ring', '.logo', '.tagline', '.url-pill'], { opacity: 0, duration: 0.4, ease: 'power2.in' }, 2.6);
 
     window.__timelines = window.__timelines || {};
-    window.__timelines['argo-launch-outro'] = tl;
+    window.__timelines['nemo-launch-outro'] = tl;
     window.__compositionReady = Promise.resolve();
   </script>
 </body>

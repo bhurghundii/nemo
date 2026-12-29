@@ -66,14 +66,14 @@ export function getGpuEncoderName(encoder: GpuEncoder, codec: 'h264'): string {
 export type EncoderPreference = 'cpu' | 'gpu';
 
 /**
- * Read `ARGO_USE_GPU` as a forced preference. Returns `undefined` when the
+ * Read `NEMO_USE_GPU` as a forced preference. Returns `undefined` when the
  * var is unset (caller-supplied preference applies). Recognized values:
  *   - `'0'` / `'false'` → forced CPU
  *   - `'1'` / `'true'`  → forced GPU
  *   - anything else (incl. unset) → undefined (no override)
  */
 function envEncoderOverride(): EncoderPreference | undefined {
-  const v = process.env.ARGO_USE_GPU;
+  const v = process.env.NEMO_USE_GPU;
   if (v === '0' || v === 'false') return 'cpu';
   if (v === '1' || v === 'true') return 'gpu';
   return undefined;
@@ -81,7 +81,7 @@ function envEncoderOverride(): EncoderPreference | undefined {
 
 /**
  * Whether GPU encoding is enabled for this process.
- * Controlled by `ARGO_USE_GPU` env var: unset/`'1'`/`'true'` → enabled,
+ * Controlled by `NEMO_USE_GPU` env var: unset/`'1'`/`'true'` → enabled,
  * any other value → disabled.
  *
  * Prefer `resolveEncoder()` for new code — it accepts an explicit caller
@@ -89,7 +89,7 @@ function envEncoderOverride(): EncoderPreference | undefined {
  * (speed-first) can pick different defaults.
  */
 export function isGpuEncodingEnabled(): boolean {
-  const v = process.env.ARGO_USE_GPU;
+  const v = process.env.NEMO_USE_GPU;
   return v === undefined || v === '1' || v === 'true';
 }
 
@@ -97,7 +97,7 @@ export function isGpuEncodingEnabled(): boolean {
  * Resolve the encoder to use for a given export call.
  *
  * Precedence (highest → lowest):
- *   1. `ARGO_USE_GPU` env var ('0'/'false' → cpu, '1'/'true' → gpu) — explicit user override
+ *   1. `NEMO_USE_GPU` env var ('0'/'false' → cpu, '1'/'true' → gpu) — explicit user override
  *   2. `preference` arg (from `export.encoder` config or call site)
  *   3. `defaultPreference` arg (caller default: pipeline/cli pass 'cpu' for quality,
  *      preview passes 'gpu' for fast iteration)

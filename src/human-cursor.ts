@@ -1,11 +1,11 @@
-// Adapted from OleksandrKucherenko's prototype in Argo issue #37:
+// Adapted from OleksandrKucherenko's prototype in Nemo issue #37:
 // https://github.com/shreyaskarnik/argo/issues/37#issuecomment-5330757879
 // Seeded Bezier movement inspired by CloverLabsAI/human-cursor (MIT), with
 // real mouse events as in feder-cr/invisible_playwright (MIT).
 import type { Locator, Page } from '@playwright/test';
 
-const CURSOR_ID = 'argo-human-cursor';
-const STYLE_ID = 'argo-human-cursor-style';
+const CURSOR_ID = 'nemo-human-cursor';
+const STYLE_ID = 'nemo-human-cursor-style';
 
 export interface CursorPoint { x: number; y: number }
 
@@ -209,7 +209,7 @@ export async function createHumanCursor(page: Page, options: HumanCursorOptions 
     const distance = Math.hypot(destination.x - position.x, destination.y - position.y);
     const duration = opts.durationMs ?? Math.min(1100, Math.max(300, 300 + 700 * distance / Math.hypot(viewport.width, viewport.height)));
     const steps = Math.min(64, Math.max(18, Math.round(duration / 16)));
-    const path = buildHumanCursorPath(position, destination, `${options.seed ?? 'argo'}:${movement++}:${destination.x}:${destination.y}`, steps);
+    const path = buildHumanCursorPath(position, destination, `${options.seed ?? 'nemo'}:${movement++}:${destination.x}:${destination.y}`, steps);
     for (const point of path.slice(1)) {
       await page.mouse.move(point.x, point.y);
       await page.waitForTimeout(duration / (path.length - 1));

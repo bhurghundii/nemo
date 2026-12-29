@@ -12,7 +12,7 @@ The original five shaders are adapted from [gl-transitions.com](https://gl-trans
 | swirl               | Sergey Kosarevsky         | MIT        |
 | ripple              | gre                       | MIT        |
 | luma-mask           | adapted from gre          | MIT        |
-| light-leak          | Argo original             | MIT        |
+| light-leak          | Nemo original             | MIT        |
 | domain-warp         | adapted from hyperframes  | Apache-2.0 |
 | ridged-burn         | adapted from hyperframes  | Apache-2.0 |
 | thermal-distortion  | adapted from hyperframes  | Apache-2.0 |

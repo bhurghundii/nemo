@@ -7,7 +7,7 @@ Separate `.voiceover.json` and `.overlays.json` files are replaced by a single *
 ```json
 {
   "scene": "hero",
-  "text": "Meet Argo.",
+  "text": "Meet Nemo.",
   "voice": "nova",
   "overlay": {
     "type": "headline-card",
@@ -32,7 +32,7 @@ Full inline cues are still supported for backward compatibility.
 
 ## Preview UI Redesign
 
-The `argo preview` browser-based editor has been rebuilt with a clean instrument panel aesthetic:
+The `nemo preview` browser-based editor has been rebuilt with a clean instrument panel aesthetic:
 
 - **Collapsible scene cards** — scenes start collapsed, expand on click, auto-expand during playback
 - **Conditional overlay fields** — only shows fields relevant to the current overlay type
@@ -81,9 +81,9 @@ engines.openai({
 
 ## Other Changes
 
-- `argo init` scaffolds `.scenes.json` instead of separate manifests
-- `argo validate` checks the unified manifest
-- `argo tts generate` accepts `.scenes.json` paths
+- `nemo init` scaffolds `.scenes.json` instead of separate manifests
+- `nemo validate` checks the unified manifest
+- `nemo tts generate` accepts `.scenes.json` paths
 - All demo scripts (showcase, preview-demo, voice-clone) migrated to manifest-based overlays
 - Overlay visibility scoped to scene bounds (no bleeding into next scene)
 - Historical design docs cleaned up
@@ -95,4 +95,4 @@ engines.openai({
 ## Breaking Changes
 
 - `.voiceover.json` and `.overlays.json` files are no longer supported — migrate to `.scenes.json`
-- `argo tts generate` expects `.scenes.json` format
+- `nemo tts generate` expects `.scenes.json` format

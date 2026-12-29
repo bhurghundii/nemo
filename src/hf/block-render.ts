@@ -84,7 +84,7 @@ export async function renderBlockFrames(opts: RenderBlockFramesOptions): Promise
         new Promise<boolean>((r) => setTimeout(() => r(false), 10_000)),
       ]);
       if (!fontsReady) {
-        console.warn(`[argo] fonts still loading after 10s for ${opts.blockHtmlPath} — rendering with fallback fonts`);
+        console.warn(`[nemo] fonts still loading after 10s for ${opts.blockHtmlPath} — rendering with fallback fonts`);
       }
 
       // Wait for the hyperframes timeline registration convention.

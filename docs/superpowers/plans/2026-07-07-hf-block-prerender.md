@@ -93,7 +93,7 @@ describe('renderBlockFrames', () => {
 
   beforeAll(async () => { browser = await chromium.launch(); }, 60_000);
   afterAll(async () => { await browser.close(); });
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-blockrender-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-blockrender-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it('renders N frames by seeking the registered timeline', async () => {
@@ -619,7 +619,7 @@ Add to `tests/hf/validate-hf.test.ts` (mirror its existing fixture helpers):
     expect(ok.errors.filter((e) => e.includes('hf-block'))).toEqual([]);
     writeManifest({ type: 'hf-block', name: 'logo-outro' });
     const missing = await validateDemo({ demoName: 'd', demosDir: join(tmp, 'demos'), blocksDir: join(tmp, 'blocks') });
-    expect(missing.errors.some((e) => /logo-outro.*argo add/.test(e))).toBe(true);
+    expect(missing.errors.some((e) => /logo-outro.*nemo add/.test(e))).toBe(true);
   });
 
   it('errors on a malformed hf-block fit', async () => {
@@ -659,7 +659,7 @@ git -c commit.gpgsign=false commit -m "feat(overlays): hf-block cue (export-time
 - Produces:
   - `interface HfBlockCueResolved { name: string; params?: Record<string, string>; fit: 'cover' | { x: number; y: number; scale: number }; holdLastFrame: boolean; startMs: number; endMs: number }`
   - `resolveHfBlockCues(rawManifest: unknown[], placements: Placement[]): HfBlockCueResolved[]` — for each manifest entry whose `overlay?.type === 'hf-block'` and whose `scene` has a placement: `startMs = placement.startMs`, `endMs = min(placement.startMs + (cue.durationMs ?? (placement.endMs - placement.startMs)), placement.endMs)` … except when `cue.durationMs` exceeds the placement window, allow it to extend to the next placement's startMs (or Infinity for the last scene — the enable window is naturally clipped by video length). Defaults: `fit: 'cover'`, `holdLastFrame: false`. Scenes without placements are skipped with a `console.warn`.
-  - `renderHfBlocks(opts: { cues: HfBlockCueResolved[]; blocksDir: string; cacheDir: string; fps: number }): Promise<RenderedHfBlock[]>` — per cue: read `blocksDir/<name>/<name>.html` (throw with `argo add <name>` hint if missing); read native dimensions from `blocksDir/<name>/registry-item.json` (`dimensions.width/height`, fallback 1920×1080); `computeBlockHash` → if `<cacheDir>/<hash>/` already contains the expected `frame_{N-1}.png`, skip rendering (cache hit); else `renderBlockFrames` into it. One shared `chromium.launch(...)` across all cues (launched lazily on first cache miss, closed in `finally`). Returns `RenderedHfBlock[]`.
+  - `renderHfBlocks(opts: { cues: HfBlockCueResolved[]; blocksDir: string; cacheDir: string; fps: number }): Promise<RenderedHfBlock[]>` — per cue: read `blocksDir/<name>/<name>.html` (throw with `nemo add <name>` hint if missing); read native dimensions from `blocksDir/<name>/registry-item.json` (`dimensions.width/height`, fallback 1920×1080); `computeBlockHash` → if `<cacheDir>/<hash>/` already contains the expected `frame_{N-1}.png`, skip rendering (cache hit); else `renderBlockFrames` into it. One shared `chromium.launch(...)` across all cues (launched lazily on first cache miss, closed in `finally`). Returns `RenderedHfBlock[]`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -717,7 +717,7 @@ describe('resolveHfBlockCues', () => {
 describe('renderHfBlocks', () => {
   let tmp: string;
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-renderhf-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-renderhf-'));
     mkdirSync(join(tmp, 'blocks', 'fx'), { recursive: true });
     writeFileSync(join(tmp, 'blocks', 'fx', 'fx.html'), FIXTURE_BLOCK);
     writeFileSync(join(tmp, 'blocks', 'fx', 'registry-item.json'), JSON.stringify({
@@ -745,7 +745,7 @@ describe('renderHfBlocks', () => {
     await expect(renderHfBlocks({
       cues: [{ name: 'nope', params: undefined, fit: 'cover', holdLastFrame: false, startMs: 0, endMs: 1000 }],
       blocksDir: join(tmp, 'blocks'), cacheDir: join(tmp, 'cache'), fps: 10,
-    })).rejects.toThrow(/argo add nope/);
+    })).rejects.toThrow(/nemo add nope/);
   });
 });
 ```
@@ -758,7 +758,7 @@ describe('renderHfBlocks', () => {
 
 - [ ] **Step 5: Wire the four export paths**
 
-At each site, the pattern is: (a) resolve cues from the manifest + the placements array that site passes to `exportVideo`, (b) if non-empty, run `renderHfBlocks` (cacheDir = sibling of the shader cache: pipeline primary `join(argoDir, 'hf-blocks')`, variants `join('.argo', variantSubdir, 'hf-blocks')`, cli `` `.argo/${demo}/hf-blocks` ``, preview `join(demoDir, 'hf-blocks')`), (c) pass the result as `hfBlocks` in the exportVideo options.
+At each site, the pattern is: (a) resolve cues from the manifest + the placements array that site passes to `exportVideo`, (b) if non-empty, run `renderHfBlocks` (cacheDir = sibling of the shader cache: pipeline primary `join(nemoDir, 'hf-blocks')`, variants `join('.nemo', variantSubdir, 'hf-blocks')`, cli `` `.nemo/${demo}/hf-blocks` ``, preview `join(demoDir, 'hf-blocks')`), (c) pass the result as `hfBlocks` in the exportVideo options.
 
 - `src/pipeline.ts` primary: the manifest is already parsed as `rawManifest` (~:290). After `finalPlacements` exists and near the shader pre-pass (~:430), add:
 
@@ -769,7 +769,7 @@ At each site, the pattern is: (a) resolve cues from the manifest + the placement
     exportOptions.hfBlocks = await renderHfBlocks({
       cues: hfBlockCues,
       blocksDir: config.blocksDir,
-      cacheDir: join(argoDir, 'hf-blocks'),
+      cacheDir: join(nemoDir, 'hf-blocks'),
       fps: config.video?.fps ?? 30,
     });
   }
@@ -798,16 +798,16 @@ git -c commit.gpgsign=false commit -m "feat(pipeline): resolve + pre-render hf-b
 **Files:**
 - Modify: `README.md` (hf-block cue docs in the catalog section Task 8 of Track 2 created; cue example with `durationMs`/`fit`/`holdLastFrame`; note the cutaway semantics + network caveat)
 - Modify: `CLAUDE.md` (HyperFrames Catalog section gains the block pre-render paragraph: cache location, `window.__timelines` convention, cutaway semantics, speedRamp limitation; Known Issues gains the speedRamp+hf-block limitation)
-- Modify: `skills/argo-guide/` (overlay-type enumerations gain `hf-block`; grep as in prior doc tasks)
+- Modify: `skills/nemo-guide/` (overlay-type enumerations gain `hf-block`; grep as in prior doc tasks)
 
-- [ ] **Step 1: Update the three surfaces.** Facts to document (verify each against code): cue shape `{ type: 'hf-block', name, params?, durationMs?, fit?: 'cover' | {x,y,scale}, holdLastFrame? }`; recording-time no-op (pacing wait only); export-time pre-render with cache at `.argo/<demo>/hf-blocks/<hash>/`; compositing after camera moves, before frame/watermark; window = scene placement (durationMs caps/extends per resolver rules); blocks need network at export time (GSAP + fonts CDNs); speedRamp incompatibility.
+- [ ] **Step 1: Update the three surfaces.** Facts to document (verify each against code): cue shape `{ type: 'hf-block', name, params?, durationMs?, fit?: 'cover' | {x,y,scale}, holdLastFrame? }`; recording-time no-op (pacing wait only); export-time pre-render with cache at `.nemo/<demo>/hf-blocks/<hash>/`; compositing after camera moves, before frame/watermark; window = scene placement (durationMs caps/extends per resolver rules); blocks need network at export time (GSAP + fonts CDNs); speedRamp incompatibility.
 
 - [ ] **Step 2: Full verification.** Run: `npm run build && npm test` — green. Then the real-block smoke (network + ~60s; report DONE_WITH_CONCERNS naming this step if offline):
 
 ```bash
-cd "$(mktemp -d)" && node /Users/shreyas/work/rnd/argo/bin/argo.js add logo-outro && node -e "
-const { renderHfBlocks } = require('/Users/shreyas/work/rnd/argo/dist/hf/block-render.js');
-renderHfBlocks({ cues: [{ name: 'logo-outro', fit: 'cover', holdLastFrame: false, startMs: 0, endMs: 2000 }], blocksDir: 'blocks', cacheDir: '.argo/smoke/hf-blocks', fps: 30 })
+cd "$(mktemp -d)" && node /Users/shreyas/work/rnd/nemo/bin/nemo.js add logo-outro && node -e "
+const { renderHfBlocks } = require('/Users/shreyas/work/rnd/nemo/dist/hf/block-render.js');
+renderHfBlocks({ cues: [{ name: 'logo-outro', fit: 'cover', holdLastFrame: false, startMs: 0, endMs: 2000 }], blocksDir: 'blocks', cacheDir: '.nemo/smoke/hf-blocks', fps: 30 })
   .then(r => console.log('SMOKE-OK', r[0].frameCount, 'frames'));
 "
 ```

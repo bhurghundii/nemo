@@ -3,19 +3,19 @@ import { getMotionCSS, getMotionStyles } from '../../src/overlays/motion.js';
 
 describe('getMotionCSS', () => {
   it('returns empty string for none', () => {
-    expect(getMotionCSS('none', 'argo-overlay-top-left')).toBe('');
+    expect(getMotionCSS('none', 'nemo-overlay-top-left')).toBe('');
   });
   it('returns fade-in keyframes', () => {
-    const css = getMotionCSS('fade-in', 'argo-overlay-top-left');
+    const css = getMotionCSS('fade-in', 'nemo-overlay-top-left');
     expect(css).toContain('@keyframes');
     expect(css).toContain('opacity');
-    expect(css).toContain('argo-overlay-top-left');
+    expect(css).toContain('nemo-overlay-top-left');
   });
   it('returns slide-in keyframes', () => {
-    const css = getMotionCSS('slide-in', 'argo-overlay-top-left');
+    const css = getMotionCSS('slide-in', 'nemo-overlay-top-left');
     expect(css).toContain('@keyframes');
     expect(css).toContain('translateX');
-    expect(css).toContain('argo-overlay-top-left');
+    expect(css).toContain('nemo-overlay-top-left');
   });
 });
 

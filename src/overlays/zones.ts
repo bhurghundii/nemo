@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Zone } from './types.js';
 
-export const ZONE_ID_PREFIX = 'argo-overlay-';
+export const ZONE_ID_PREFIX = 'nemo-overlay-';
 
 const ZONE_POSITIONS: Record<Zone, Record<string, string>> = {
   'bottom-center': {
@@ -75,7 +75,7 @@ export async function injectIntoZone(
 
     const container = document.createElement('div');
     container.id = id;
-    if (instId) container.dataset.argoInstance = instId;
+    if (instId) container.dataset.nemoInstance = instId;
     container.innerHTML = html; // safe — escaped by template renderers
     Object.assign(container.style, styles);
     document.documentElement.appendChild(container);
@@ -221,7 +221,7 @@ export async function removeZone(page: Page, zone: Zone, instanceId?: string): P
   await page.evaluate(([id, instId]) => {
     const el = document.getElementById(id);
     // Only remove if this is still the same overlay instance (not replaced by a newer one).
-    if (el && (!instId || el.dataset.argoInstance === instId)) {
+    if (el && (!instId || el.dataset.nemoInstance === instId)) {
       el.remove();
     }
     document.getElementById(id + '-style')?.remove();

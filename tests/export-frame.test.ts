@@ -54,7 +54,7 @@ describe('exportVideo with frame', () => {
     setupHappy();
     await exportVideo({
       demoName: 'demo',
-      argoDir: '.argo',
+      nemoDir: '.nemo',
       outputDir: 'out',
       outputWidth: 1920,
       outputHeight: 1080,
@@ -77,7 +77,7 @@ describe('exportVideo with frame', () => {
     setupHappy();
     await exportVideo({
       demoName: 'demo',
-      argoDir: '.argo',
+      nemoDir: '.nemo',
       outputDir: 'out',
       outputWidth: 1920,
       outputHeight: 1080,
@@ -98,7 +98,7 @@ describe('exportVideo with motionBlur', () => {
     setupHappy();
     await exportVideo({
       demoName: 'demo',
-      argoDir: '.argo',
+      nemoDir: '.nemo',
       outputDir: 'out',
       motionBlur: true,
     });
@@ -114,7 +114,7 @@ describe('exportVideo with motionBlur', () => {
     setupHappy();
     await exportVideo({
       demoName: 'demo',
-      argoDir: '.argo',
+      nemoDir: '.nemo',
       outputDir: 'out',
       motionBlur: { intensity: 0.4 },
       cameraMoves: [

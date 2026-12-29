@@ -51,7 +51,7 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('renderBl
 
   beforeAll(async () => { browser = await chromium.launch(); }, 60_000);
   afterAll(async () => { await browser?.close(); });
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-blockrender-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-blockrender-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it('renders N frames by seeking the registered timeline', async () => {

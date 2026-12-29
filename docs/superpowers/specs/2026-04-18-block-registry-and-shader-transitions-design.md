@@ -7,21 +7,21 @@
 
 Two complementary gaps became clear after studying [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes):
 
-1. **Overlay catalog is thin.** Argo ships five overlay templates (`lower-third`, `headline-card`, `callout`, `image-card`, `arrow`). HyperFrames ships 50+. Product demos benefit from *narrative inserts* — a fake tweet, a macOS notification, an animated metric — that punctuate live app footage.
-2. **Transitions are basic.** Argo currently offers fade-through-black, dissolve (dip), wipe-left, wipe-right. None look modern. HyperFrames unlocks gl-transitions' ~100 GLSL shaders with cinematic effects (ripple, swirl, light-leak, domain-warp, gravitational-lens).
+1. **Overlay catalog is thin.** Nemo ships five overlay templates (`lower-third`, `headline-card`, `callout`, `image-card`, `arrow`). HyperFrames ships 50+. Product demos benefit from *narrative inserts* — a fake tweet, a macOS notification, an animated metric — that punctuate live app footage.
+2. **Transitions are basic.** Nemo currently offers fade-through-black, dissolve (dip), wipe-left, wipe-right. None look modern. HyperFrames unlocks gl-transitions' ~100 GLSL shaders with cinematic effects (ripple, swirl, light-leak, domain-warp, gravitational-lens).
 
-The overarching goal: raise the ceiling of what Argo demos can look like without compromising Argo's core differentiator (live-app Playwright capture).
+The overarching goal: raise the ceiling of what Nemo demos can look like without compromising Nemo's core differentiator (live-app Playwright capture).
 
 ## Goals
 
 - Ship **5 bundled overlay blocks** targeted at product-demo narratives: `macos-notification`, `x-post`, `yt-lower-third`, `data-chart`, `spotify-card`.
 - Ship **5 WebGL shader transitions** ported from gl-transitions.com: `crosswarp`, `swirl`, `ripple`, `luma-mask`, `light-leak`.
-- Design block format to be **extraction-ready** for a future `argo add <block>` command (out of scope for v1).
+- Design block format to be **extraction-ready** for a future `nemo add <block>` command (out of scope for v1).
 - Keep the pipeline deterministic and cache-friendly (content-addressed PNG cache for shader output).
 
 ## Non-Goals
 
-- `argo add <block>` install mechanism (designed for, not built).
+- `nemo add <block>` install mechanism (designed for, not built).
 - Runtime prop schema validation beyond TypeScript types (no Zod dependency).
 - Shaders with live video textures (frozen-frame blend matches gl-transitions convention and HyperFrames; simpler, deterministic).
 - Porting the entire HyperFrames catalog. Five blocks + five shaders is the prototype scope.
@@ -171,7 +171,7 @@ Per-boundary cache key:
 sha256(shader_name, duration_ms, fps, width, height, sha256(a.png), sha256(b.png))
 ```
 
-Cached at `.argo/<demo>/shaders/<hash>/frame_*.png`. Re-renders only when boundary content actually changes. Matches Argo's existing cache convention (`src/tts/` clips, `render-to-png.ts` overlays).
+Cached at `.nemo/<demo>/shaders/<hash>/frame_*.png`. Re-renders only when boundary content actually changes. Matches Nemo's existing cache convention (`src/tts/` clips, `render-to-png.ts` overlays).
 
 #### Stage 4 — ffmpeg splicing
 
@@ -184,7 +184,7 @@ Extends `buildFadeFilterComplex` in `src/transitions.ts`. Instead of `trim + fad
 [scene_a][transition][scene_b]concat=n=3:v=1:a=0[outv]
 ```
 
-PNG sequence added as extra ffmpeg input: `-framerate {fps} -i .argo/<demo>/shaders/<hash>/frame_%04d.png`.
+PNG sequence added as extra ffmpeg input: `-framerate {fps} -i .nemo/<demo>/shaders/<hash>/frame_%04d.png`.
 
 Audio passes through at boundaries as today (no change to `atrim + asetpts + concat`).
 
@@ -218,7 +218,7 @@ Discriminated union keeps shader config distinct from filter-based transitions. 
 All export paths must flow block + shader config through (per CLAUDE.md "wire through ALL export paths" rule):
 
 - [ ] `src/pipeline.ts` — main pipeline
-- [ ] `src/cli.ts` — `argo export` standalone command
+- [ ] `src/cli.ts` — `nemo export` standalone command
 - [ ] `src/preview.ts` — preview Export button
 - [ ] `src/export.ts` — viewport variants path
 
@@ -263,7 +263,7 @@ Missing any of these causes silent divergence.
 2. Remaining 4 blocks (`macos-notification`, `yt-lower-third`, `spotify-card`, `data-chart`).
 3. Shader render pipeline + `crosswarp` end-to-end.
 4. Remaining 4 shaders.
-5. `argo validate` coverage + docs + skill update + two showcase demos.
+5. `nemo validate` coverage + docs + skill update + two showcase demos.
 
 Each step is independently mergeable; step 1 + 2 could ship before 3 + 4.
 
@@ -271,7 +271,7 @@ Each step is independently mergeable; step 1 + 2 could ship before 3 + 4.
 
 - Block `props` are author-controlled (from `.scenes.json`), same trust model as existing overlays. Block templates MUST use the existing `escapeHtml()` helper for any text going into `innerHTML`. New lint rule could enforce this (out of scope for v1).
 - Shader PNG cache path uses `demoName` validated at CLI entry (`[a-zA-Z0-9][a-zA-Z0-9_-]*`) — no new path traversal surface.
-- GLSL shaders are compile-time constants shipped with Argo — no user-provided shader source executed in v1.
+- GLSL shaders are compile-time constants shipped with Nemo — no user-provided shader source executed in v1.
 
 ## Open Questions (none blocking)
 
@@ -282,6 +282,6 @@ Each step is independently mergeable; step 1 + 2 could ship before 3 + 4.
 
 - Demo author can pick a block via `overlay: { type: 'block', block: '...', props: {...} }` with no code changes.
 - Demo author can pick a shader via `transition: { type: 'shader', shader: '...' }` with no code changes.
-- Second run of `argo pipeline` with unchanged scenes uses the shader cache (zero browser launches).
+- Second run of `nemo pipeline` with unchanged scenes uses the shader cache (zero browser launches).
 - All existing demos still work unchanged.
-- `argo validate <demo>` catches unknown block names and malformed shader configs.
+- `nemo validate <demo>` catches unknown block names and malformed shader configs.

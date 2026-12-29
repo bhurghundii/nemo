@@ -1,8 +1,8 @@
 /**
- * Argo × HyperFrames — comprehensive "full tour" showcase.
+ * Nemo × HyperFrames — comprehensive "full tour" showcase.
  *
  * Covers every major feature of both systems in one take:
- *   argo: multi-voice TTS, all overlay templates + blocks, GSAP motion,
+ *   nemo: multi-voice TTS, all overlay templates + blocks, GSAP motion,
  *         spotlight/focusRing/dimAround, post-export zoomTo, cursorHighlight,
  *         confetti (burst + emoji), freeze-frame hold, 16 shader transitions,
  *         chapters/subtitles/meta (narrated).
@@ -85,12 +85,12 @@ test('hyperframes-showcase', async ({ page, narration }) => {
   await page.waitForTimeout(narration.durationFor('catalog'));
   resetCursor(page);
 
-  // ── 3. argo ───────────────────────────────────────────────────────────────
-  await page.goto('/hyperframes-showcase.html#argo', { waitUntil: 'domcontentloaded' });
-  await page.locator('#argo').scrollIntoViewIfNeeded();
+  // ── 3. nemo ───────────────────────────────────────────────────────────────
+  await page.goto('/hyperframes-showcase.html#nemo', { waitUntil: 'domcontentloaded' });
+  await page.locator('#nemo').scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
-  narration.mark('argo');
-  await page.waitForTimeout(narration.durationFor('argo'));
+  narration.mark('nemo');
+  await page.waitForTimeout(narration.durationFor('nemo'));
 
   // ── 4. voices (narrator swap — keep the frame calm) ─────────────────────
   narration.mark('voices');
@@ -113,9 +113,9 @@ test('hyperframes-showcase', async ({ page, narration }) => {
       type: 'block',
       block: 'x-post',
       props: {
-        handle: '@argo_video',
-        name: 'Argo',
-        body: 'Blocks are overlays too — this post is the x-post block from argo’s catalog.',
+        handle: '@nemo_video',
+        name: 'Nemo',
+        body: 'Blocks are overlays too — this post is the x-post block from nemo’s catalog.',
         verified: true,
       },
       placement: 'bottom-right',

@@ -1,7 +1,7 @@
 [
   {
     "scene": "intro",
-    "text": "Argo now ships five WebGL shader transitions.",
+    "text": "Nemo now ships five WebGL shader transitions.",
     "overlay": {
       "type": "headline-card",
       "kicker": "SHADERS",

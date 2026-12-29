@@ -92,7 +92,7 @@ export class NarrationTimeline {
    * "real" demo is about to begin. Re-anchors the timeline clock so the
    * next `mark()` lands at ~0ms — no head-trim heuristic needed downstream.
    *
-   * No-op when ARGO_SCREENCAST_PATH is unset (e.g., running standalone in
+   * No-op when NEMO_SCREENCAST_PATH is unset (e.g., running standalone in
    * VS Code without the nemo pipeline). The fixture wires the env var.
    */
   /** True once `startRecording()` has been called and the screencast is
@@ -104,7 +104,7 @@ export class NarrationTimeline {
   }
 
   async startRecording(page: ScreencastPage, options: StartRecordingOptions = {}): Promise<void> {
-    const screencastPath = process.env.ARGO_SCREENCAST_PATH;
+    const screencastPath = process.env.NEMO_SCREENCAST_PATH;
     if (!screencastPath) {
       // Standalone Playwright run — no recording. Demos still work.
       return;
@@ -118,33 +118,33 @@ export class NarrationTimeline {
     // the configured viewport (webkit picks 800x450). Caller-passed size wins.
     let size = options.size;
     if (!size) {
-      const w = Number(process.env.ARGO_SCREENCAST_WIDTH);
-      const h = Number(process.env.ARGO_SCREENCAST_HEIGHT);
+      const w = Number(process.env.NEMO_SCREENCAST_WIDTH);
+      const h = Number(process.env.NEMO_SCREENCAST_HEIGHT);
       if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
         size = { width: w, height: h };
       }
     }
 
     // Wire the JPEG frame stream when any feature is requested:
-    //  - ARGO_LIVE_FRAME_PATH: dashboard / preview live thumbnail
-    //  - ARGO_SCENE_THUMBS=1 + ARGO_THUMBS_DIR: per-scene scrubber JPEGs
-    //  - ARGO_STREAM_OUT: stream-encode mode — pipe JPEGs directly to ffmpeg
+    //  - NEMO_LIVE_FRAME_PATH: dashboard / preview live thumbnail
+    //  - NEMO_SCENE_THUMBS=1 + NEMO_THUMBS_DIR: per-scene scrubber JPEGs
+    //  - NEMO_STREAM_OUT: stream-encode mode — pipe JPEGs directly to ffmpeg
     //    instead of letting Playwright's hardcoded VP8 encoder touch them.
     //    Output is libx264 ultrafast near-lossless mp4; the export pipeline's
     //    second-pass encode handles final quality. This bypasses VP8's tight
     //    bitrate cap (microsoft/playwright#8683 etc.) which causes watercolor
     //    quantization on dark backgrounds at 4K source.
-    const liveFramePath = process.env.ARGO_LIVE_FRAME_PATH || '';
-    const thumbsDir = process.env.ARGO_SCENE_THUMBS === '0' ? '' : (process.env.ARGO_THUMBS_DIR || '');
-    const streamOut = process.env.ARGO_STREAM_OUT || '';
-    const streamFps = Number(process.env.ARGO_FPS) || 30;
+    const liveFramePath = process.env.NEMO_LIVE_FRAME_PATH || '';
+    const thumbsDir = process.env.NEMO_SCENE_THUMBS === '0' ? '' : (process.env.NEMO_THUMBS_DIR || '');
+    const streamOut = process.env.NEMO_STREAM_OUT || '';
+    const streamFps = Number(process.env.NEMO_FPS) || 30;
     // CDP-direct screencast: bypass Playwright's onFrame wrapper to access
     // metadata.timestamp (paint time). Only meaningful with stream-encode
     // (record.ts only sets the env var for chromium + captureMode: jpeg-stitch).
-    const useCdpDirect = process.env.ARGO_USE_CDP_DIRECT === '1';
+    const useCdpDirect = process.env.NEMO_USE_CDP_DIRECT === '1';
 
     let automaticCursor: CursorHighlightOptions | null = null;
-    const cursorHighlightEnv = process.env.ARGO_CURSOR_HIGHLIGHT;
+    const cursorHighlightEnv = process.env.NEMO_CURSOR_HIGHLIGHT;
     if (cursorHighlightEnv) {
       try {
         const parsed = JSON.parse(cursorHighlightEnv) as unknown;
@@ -154,12 +154,12 @@ export class NarrationTimeline {
           throw new Error('expected a JSON object');
         }
       } catch (err) {
-        console.warn(`Warning: invalid ARGO_CURSOR_HIGHLIGHT: ${(err as Error).message}`);
+        console.warn(`Warning: invalid NEMO_CURSOR_HIGHLIGHT: ${(err as Error).message}`);
       }
     }
 
-    // Honor ARGO_JPEG_QUALITY for stream-encode mode; caller `options.quality` wins.
-    const envQuality = Number(process.env.ARGO_JPEG_QUALITY);
+    // Honor NEMO_JPEG_QUALITY for stream-encode mode; caller `options.quality` wins.
+    const envQuality = Number(process.env.NEMO_JPEG_QUALITY);
     const quality = options.quality
       ?? (Number.isFinite(envQuality) && envQuality > 0 ? envQuality : undefined);
 
@@ -361,7 +361,7 @@ export class NarrationTimeline {
     }
 
     // Optional auto-annotation of every Playwright interaction.
-    const showActionsEnv = process.env.ARGO_SHOW_ACTIONS;
+    const showActionsEnv = process.env.NEMO_SHOW_ACTIONS;
     if (showActionsEnv) {
       try {
         const opts = JSON.parse(showActionsEnv) as Parameters<typeof page.screencast.showActions>[0];
@@ -426,7 +426,7 @@ export class NarrationTimeline {
   }
 
   /**
-   * Mutate a no-op `data-argo-paint` attribute on the documentElement to
+   * Mutate a no-op `data-nemo-paint` attribute on the documentElement to
    * force Chrome's compositor to schedule a paint. CDP screencast then emits
    * a fresh frame containing the current visual state. Fire-and-forget — the
    * eval can race page disposal during teardown; we silently ignore those.
@@ -438,7 +438,7 @@ export class NarrationTimeline {
       // performance.now() is monotonic and unique enough to guarantee the
       // attribute value actually changes (Chrome optimizes out same-value sets).
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (document.documentElement as any).dataset.argoPaint = String(performance.now());
+      (document.documentElement as any).dataset.nemoPaint = String(performance.now());
     }).catch(() => { /* page disposed during teardown — best-effort */ });
   }
 
@@ -454,7 +454,7 @@ export class NarrationTimeline {
     this.cachedPlacements = null;
 
     // Tell the next onFrame callback to also persist this scene's JPEG —
-    // best-effort, gated on ARGO_THUMBS_DIR being set + screencast being live.
+    // best-effort, gated on NEMO_THUMBS_DIR being set + screencast being live.
     this._pendingThumbScene = scene;
     if (this._cdpHandle) this._cdpHandle.setPendingThumb(scene);
 
@@ -466,7 +466,7 @@ export class NarrationTimeline {
     this._triggerPaint();
 
     // Append to JSONL progress file for live scene status in the parent process
-    const progressPath = process.env.ARGO_PROGRESS_PATH;
+    const progressPath = process.env.NEMO_PROGRESS_PATH;
     if (progressPath) {
       try {
         appendFileSync(progressPath, JSON.stringify({ scene, ms }) + '\n');
@@ -610,7 +610,7 @@ export class NarrationTimeline {
   /**
    * Return scene-relative per-word timestamps for `scene` (first word
    * starts near 0). Loaded from the transcript sidecar pointed to by
-   * `ARGO_TRANSCRIPT_PATH` (the pipeline sets this to the scene-keyed
+   * `NEMO_TRANSCRIPT_PATH` (the pipeline sets this to the scene-keyed
    * file after TTS+transcription). Empty array if transcription is
    * disabled or the file is missing — treat word timing as an
    * enhancement, not a precondition.
@@ -622,7 +622,7 @@ export class NarrationTimeline {
    *   }
    *
    * For absolute (recording-aligned) timestamps over the whole video,
-   * post-pipeline consumers should read `.argo/&lt;demo&gt;/narration.transcript.json`
+   * post-pipeline consumers should read `.nemo/&lt;demo&gt;/narration.transcript.json`
    * directly — that file is written after alignment with placement
    * offsets folded in.
    */
@@ -685,12 +685,12 @@ interface AggregateTranscript {
 let cachedTranscript: AggregateTranscript | null | undefined = undefined;
 
 /** Lazily load + cache the aggregate transcript file referenced by
- *  `ARGO_TRANSCRIPT_PATH`. Cached per process so repeated lookups across
+ *  `NEMO_TRANSCRIPT_PATH`. Cached per process so repeated lookups across
  *  scenes pay one filesystem read. Returns null if the env var is unset
  *  or the file is missing/malformed (transcription is opt-in). */
 function loadTranscript(): AggregateTranscript | null {
   if (cachedTranscript !== undefined) return cachedTranscript;
-  const path = process.env.ARGO_TRANSCRIPT_PATH;
+  const path = process.env.NEMO_TRANSCRIPT_PATH;
   if (!path) {
     cachedTranscript = null;
     return null;

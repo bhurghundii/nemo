@@ -41,23 +41,23 @@ const describePreviewE2E = describeWithCapability(
 );
 
 async function scaffoldPreviewDemo(dir: string, demoName: string) {
-  const argoDir = join(dir, '.argo', demoName);
+  const nemoDir = join(dir, '.nemo', demoName);
   const demosDir = join(dir, 'demos');
-  await mkdir(argoDir, { recursive: true });
-  await mkdir(join(argoDir, 'clips'), { recursive: true });
+  await mkdir(nemoDir, { recursive: true });
+  await mkdir(join(nemoDir, 'clips'), { recursive: true });
   await mkdir(demosDir, { recursive: true });
 
-  writeFileSync(join(argoDir, 'video.webm'), Buffer.from('fake-webm'));
-  writeFileSync(join(argoDir, '.timing.json'), JSON.stringify({
+  writeFileSync(join(nemoDir, 'video.webm'), Buffer.from('fake-webm'));
+  writeFileSync(join(nemoDir, '.timing.json'), JSON.stringify({
     intro: 0,
     'scene-2': 2500,
   }));
-  writeFileSync(join(argoDir, '.scene-durations.json'), JSON.stringify({
+  writeFileSync(join(nemoDir, '.scene-durations.json'), JSON.stringify({
     intro: 1800,
     'scene-2': 2200,
   }));
-  writeFileSync(join(argoDir, 'narration-aligned.wav'), Buffer.from('fake-wav'));
-  writeFileSync(join(argoDir, 'scene-report.json'), JSON.stringify({
+  writeFileSync(join(nemoDir, 'narration-aligned.wav'), Buffer.from('fake-wav'));
+  writeFileSync(join(nemoDir, 'scene-report.json'), JSON.stringify({
     demo: demoName,
     totalDurationMs: 9000,
     overflowMs: 0,
@@ -72,7 +72,7 @@ async function scaffoldPreviewDemo(dir: string, demoName: string) {
     { scene: 'scene-2', text: 'Second scene.' },
   ], null, 2));
 
-  return { argoDir: join(dir, '.argo'), demosDir };
+  return { nemoDir: join(dir, '.nemo'), demosDir };
 }
 
 async function stubPreviewMedia(page: Page, durationSec = 9): Promise<void> {
@@ -156,7 +156,7 @@ describePreviewE2E('E2E: nemo preview', () => {
   let closeServer: (() => void) | undefined;
 
   beforeEach(async () => {
-    workDir = await mkdtemp(join(tmpdir(), 'argo-preview-e2e-'));
+    workDir = await mkdtemp(join(tmpdir(), 'nemo-preview-e2e-'));
     browser = await chromium.launch({ headless: true });
   });
 
@@ -168,10 +168,10 @@ describePreviewE2E('E2E: nemo preview', () => {
   });
 
   it('seeks scenes and saves timeline edits from the browser UI', async () => {
-    const { argoDir, demosDir } = await scaffoldPreviewDemo(workDir, 'preview-demo');
+    const { nemoDir, demosDir } = await scaffoldPreviewDemo(workDir, 'preview-demo');
     const server = await startPreviewServer({
       demoName: 'preview-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     closeServer = server.close;
@@ -197,7 +197,7 @@ describePreviewE2E('E2E: nemo preview', () => {
     await page.locator('#btn-save').click();
     await pwExpect(page.locator('#status')).toHaveText('All changes saved');
 
-    const timing = JSON.parse(await readFile(join(argoDir, 'preview-demo', '.timing.json'), 'utf-8'));
+    const timing = JSON.parse(await readFile(join(nemoDir, 'preview-demo', '.timing.json'), 'utf-8'));
     expect(timing['scene-3']).toBe(3700);
   });
 });

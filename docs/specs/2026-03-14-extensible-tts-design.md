@@ -5,12 +5,12 @@
 
 ## Summary
 
-Make Argo's TTS system pluggable with built-in support for 6 engines (Kokoro, OpenAI, ElevenLabs, Gemini, Sarvam, mlx-audio) and a documented interface for community engines. Engines are selected via typed factory functions and their SDK dependencies are lazy-loaded.
+Make Nemo's TTS system pluggable with built-in support for 6 engines (Kokoro, OpenAI, ElevenLabs, Gemini, Sarvam, mlx-audio) and a documented interface for community engines. Engines are selected via typed factory functions and their SDK dependencies are lazy-loaded.
 
 ## Engine Selection
 
 ```javascript
-import { defineConfig, engines } from '@argo-video/cli';
+import { defineConfig, engines } from '@bhurghundii/nemo';
 
 export default defineConfig({
   tts: {
@@ -171,7 +171,7 @@ Install it with: npm i openai
 
 Users implement `TTSEngine` directly:
 ```typescript
-import { defineConfig, type TTSEngine } from '@argo-video/cli';
+import { defineConfig, type TTSEngine } from '@bhurghundii/nemo';
 
 class MyCustomEngine implements TTSEngine {
   async generate(text, options) {

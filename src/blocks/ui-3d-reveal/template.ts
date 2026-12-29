@@ -19,13 +19,13 @@ function render(props: Ui3dRevealProps, theme: BackgroundTheme): TemplateResult 
   const perspective = typeof props.perspective === 'number' && props.perspective > 0 ? props.perspective : 1200;
 
   const captionHtml = props.caption
-    ? `<div class="argo-3d-caption" style="font-size:13px;color:${muted};margin-top:14px;text-align:center;letter-spacing:0.01em">${escapeHtml(props.caption)}</div>`
+    ? `<div class="nemo-3d-caption" style="font-size:13px;color:${muted};margin-top:14px;text-align:center;letter-spacing:0.01em">${escapeHtml(props.caption)}</div>`
     : '';
 
   return {
     contentHtml: `
       <div style="perspective:${perspective}px;perspective-origin:50% 30%">
-        <img class="argo-3d-image" src="${escapeHtml(props.image)}" alt="" style="display:block;max-width:100%;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,0.45);transform-origin:50% 50%;transform-style:preserve-3d" />
+        <img class="nemo-3d-image" src="${escapeHtml(props.image)}" alt="" style="display:block;max-width:100%;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,0.45);transform-origin:50% 50%;transform-style:preserve-3d" />
         ${captionHtml}
       </div>
     `.trim(),
@@ -50,7 +50,7 @@ function buildMotion(tiltDeg: number): GsapMotion {
       } as never,
       duration: 0.7,
       ease: 'power3.out',
-      target: '.argo-3d-image',
+      target: '.nemo-3d-image',
     },
     loop: {
       to: { rotationX: 4 } as never,
@@ -58,13 +58,13 @@ function buildMotion(tiltDeg: number): GsapMotion {
       repeat: -1,
       yoyo: true,
       ease: 'sine.inOut',
-      target: '.argo-3d-image',
+      target: '.nemo-3d-image',
     },
     out: {
       to: { opacity: 0, scale: 0.96 },
       duration: 0.3,
       ease: 'power2.in',
-      target: '.argo-3d-image',
+      target: '.nemo-3d-image',
     },
   };
 }

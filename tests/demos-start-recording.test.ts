@@ -17,7 +17,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
  *
  * `renderComposition` is the one legitimate alternative — it calls
  * startRecording itself when the host is not already recording
- * (src/composition.ts), which is how demos/argo-launch.demo.ts is covered.
+ * (src/composition.ts), which is how demos/nemo-launch.demo.ts is covered.
  */
 function demoDirs(): string[] {
   return [join(ROOT, 'demos'), join(ROOT, 'example', 'demos')].filter(existsSync);

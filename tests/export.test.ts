@@ -82,14 +82,14 @@ describe('exportVideo', () => {
 
   it('builds correct default ffmpeg args', async () => {
     setupHappy();
-    const result = await exportVideo({ demoName: 'my-demo', argoDir: '.argo', outputDir: 'videos' });
+    const result = await exportVideo({ demoName: 'my-demo', nemoDir: '.nemo', outputDir: 'videos' });
 
     expect(mockedSpawnSync).toHaveBeenCalledTimes(1);
     const [cmd, args] = mockedSpawnSync.mock.calls[0];
     expect(cmd).toBe('ffmpeg');
     expect(args).toEqual([
-      '-i', '.argo/my-demo/video.mp4',
-      '-i', '.argo/my-demo/narration-aligned.wav',
+      '-i', '.nemo/my-demo/video.mp4',
+      '-i', '.nemo/my-demo/narration-aligned.wav',
       '-vf', 'scale=in_range=pc:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv',
       '-c:v', 'libx264',
       '-pix_fmt', 'yuv420p',
@@ -112,7 +112,7 @@ describe('exportVideo', () => {
 
   it('applies custom preset and crf', async () => {
     setupHappy();
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', preset: 'fast', crf: 23 });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', preset: 'fast', crf: 23 });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     expect(args).toContain('fast');
@@ -121,7 +121,7 @@ describe('exportVideo', () => {
 
   it('adds -r flag when fps is specified', async () => {
     setupHappy();
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', fps: 30 });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', fps: 30 });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const rIdx = (args as string[]).indexOf('-r');
@@ -131,7 +131,7 @@ describe('exportVideo', () => {
 
   it('pads the final video frame when tailPadMs is specified', async () => {
     setupHappy();
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', tailPadMs: 1250 });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', tailPadMs: 1250 });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const vfIdx = (args as string[]).indexOf('-vf');
@@ -144,7 +144,7 @@ describe('exportVideo', () => {
   it('adds lanczos downscale filter when deviceScaleFactor > 1', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       outputWidth: 1920, outputHeight: 1080, deviceScaleFactor: 2,
     });
 
@@ -159,7 +159,7 @@ describe('exportVideo', () => {
   it('combines tpad and downscale filters in one -vf chain', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       tailPadMs: 500, outputWidth: 1920, outputHeight: 1080, deviceScaleFactor: 2,
     });
 
@@ -180,7 +180,7 @@ describe('exportVideo', () => {
       return true;
     });
 
-    await expect(exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' }))
+    await expect(exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' }))
       .rejects.toThrow(/No video found/);
   });
 
@@ -192,7 +192,7 @@ describe('exportVideo', () => {
     });
     mockedSpawnSync.mockReturnValue({ status: 0, stdout: '', stderr: '', output: [], pid: 0, signal: null });
 
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' });
     // Should not include audio input or -c:a args
     const args = mockedSpawnSync.mock.calls[0][1] as string[];
     expect(args).not.toContain('narration-aligned.wav');
@@ -207,7 +207,7 @@ describe('exportVideo', () => {
     });
     mockedSpawnSync.mockReturnValue({ status: 0 } as any);
 
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' });
 
     expect(mockedMkdirSync).toHaveBeenCalledWith('out', { recursive: true });
   });
@@ -217,7 +217,7 @@ describe('exportVideo', () => {
     mockedExistsSync.mockReturnValue(true);
     mockedSpawnSync.mockReturnValue({ status: 1 } as any);
 
-    await expect(exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' }))
+    await expect(exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' }))
       .rejects.toThrow(/ffmpeg.*failed|exit code/i);
   });
 
@@ -226,7 +226,7 @@ describe('exportVideo', () => {
     mockedExistsSync.mockReturnValue(true);
     mockedSpawnSync.mockReturnValue({ status: null, signal: 'SIGKILL' } as any);
 
-    await expect(exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' }))
+    await expect(exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' }))
       .rejects.toThrow(/killed by signal SIGKILL/);
   });
 
@@ -235,14 +235,14 @@ describe('exportVideo', () => {
     mockedExistsSync.mockReturnValue(true);
     mockedSpawnSync.mockReturnValue({ status: null, error: new Error('ENOENT') } as any);
 
-    await expect(exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' }))
+    await expect(exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' }))
       .rejects.toThrow(/Failed to launch ffmpeg/);
   });
 
   it('embeds thumbnail as attached picture when thumbnailPath exists', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       thumbnailPath: 'assets/logo-thumb.png',
     });
 
@@ -275,7 +275,7 @@ describe('exportVideo', () => {
     mockedSpawnSync.mockReturnValue({ status: 0 } as any);
 
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       thumbnailPath: 'assets/missing.png',
     });
 
@@ -289,9 +289,9 @@ describe('exportVideo', () => {
     setupHappy();
     await exportVideo({
       demoName: 'demo',
-      argoDir: '.argo',
+      nemoDir: '.nemo',
       outputDir: 'out',
-      chapterMetadataPath: '.argo/demo/chapters.txt',
+      chapterMetadataPath: '.nemo/demo/chapters.txt',
       thumbnailPath: 'assets/logo-thumb.png',
       speedRampSegments: [
         { startMs: 0, endMs: 1000, speed: 2.0 },
@@ -319,7 +319,7 @@ describe('exportVideo', () => {
   it('adds music input with loop and volume filter when musicPath is set', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       musicPath: 'assets/bg-music.mp3',
       totalDurationMs: 10000,
     });
@@ -344,7 +344,7 @@ describe('exportVideo', () => {
   it('uses custom musicVolume when specified', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       musicPath: 'assets/bg-music.mp3',
       musicVolume: 0.3,
       totalDurationMs: 10000,
@@ -359,7 +359,7 @@ describe('exportVideo', () => {
   it('adds fade-out on music in last 2 seconds', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       musicPath: 'assets/bg-music.mp3',
       totalDurationMs: 10000,
     });
@@ -379,7 +379,7 @@ describe('exportVideo', () => {
     mockedSpawnSync.mockReturnValue({ status: 0 } as any);
 
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       musicPath: 'assets/bg-music.mp3',
       totalDurationMs: 5000,
     });
@@ -406,7 +406,7 @@ describe('exportVideo', () => {
     mockedSpawnSync.mockReturnValue({ status: 0 } as any);
 
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       musicPath: 'assets/missing-music.mp3',
     });
 
@@ -419,7 +419,7 @@ describe('exportVideo', () => {
   it('applies loudnorm after music mixing', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       musicPath: 'assets/bg-music.mp3',
       loudnorm: true,
       totalDurationMs: 10000,
@@ -440,7 +440,7 @@ describe('exportVideo', () => {
   it('adds watermark overlay with default position (bottom-right) and opacity', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       watermark: { src: 'assets/logo.png' },
     });
 
@@ -461,7 +461,7 @@ describe('exportVideo', () => {
   it('places watermark at top-left with custom margin', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       watermark: { src: 'assets/logo.png', position: 'top-left', margin: 10 },
     });
 
@@ -475,7 +475,7 @@ describe('exportVideo', () => {
   it('places watermark at top-right', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       watermark: { src: 'assets/logo.png', position: 'top-right', margin: 30 },
     });
 
@@ -489,7 +489,7 @@ describe('exportVideo', () => {
   it('places watermark at bottom-left', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       watermark: { src: 'assets/logo.png', position: 'bottom-left' },
     });
 
@@ -503,7 +503,7 @@ describe('exportVideo', () => {
   it('skips colorchannelmixer when opacity is 1.0', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       watermark: { src: 'assets/logo.png', opacity: 1.0 },
     });
 
@@ -524,7 +524,7 @@ describe('exportVideo', () => {
     mockedSpawnSync.mockReturnValue({ status: 0 } as any);
 
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       watermark: { src: 'assets/missing-logo.png' },
     });
 
@@ -540,7 +540,7 @@ describe('exportVideo', () => {
   it('adds overlay PNG inputs with correct filter_complex for imported videos', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       overlayPngs: [
         { scene: 'intro', pngPath: '/tmp/intro-overlay.png', zone: 'bottom-center', startMs: 0, endMs: 5000 },
         { scene: 'features', pngPath: '/tmp/features-overlay.png', zone: 'top-left', startMs: 5000, endMs: 10000 },
@@ -568,13 +568,13 @@ describe('exportVideo', () => {
     setupHappy();
     mockedExistsSync.mockImplementation((p) => {
       const path = String(p);
-      if (path.endsWith('.argo/demo/.imported')) return true;
+      if (path.endsWith('.nemo/demo/.imported')) return true;
       return true;
     });
 
     await exportVideo({
       demoName: 'demo',
-      argoDir: '.argo',
+      nemoDir: '.nemo',
       outputDir: 'out',
     });
 
@@ -585,8 +585,8 @@ describe('exportVideo', () => {
   it('overlay PNG input indices account for other inputs', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
-      chapterMetadataPath: '.argo/demo/chapters.txt',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
+      chapterMetadataPath: '.nemo/demo/chapters.txt',
       overlayPngs: [
         { scene: 'intro', pngPath: '/tmp/intro-overlay.png', zone: 'center', startMs: 0, endMs: 3000 },
       ],
@@ -604,7 +604,7 @@ describe('exportVideo', () => {
   it('empty overlayPngs array does not affect output', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       overlayPngs: [],
     });
 
@@ -618,8 +618,8 @@ describe('exportVideo', () => {
   it('watermark input index accounts for other inputs (audio, chapters, thumbnail)', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
-      chapterMetadataPath: '.argo/demo/chapters.txt',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
+      chapterMetadataPath: '.nemo/demo/chapters.txt',
       thumbnailPath: 'assets/thumb.png',
       watermark: { src: 'assets/logo.png', opacity: 1.0 },
     });
@@ -643,7 +643,7 @@ describe('exportVideo', () => {
 
   it('embeds BT.709 color metadata in the output args', async () => {
     setupHappy();
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const a = args as string[];
@@ -684,7 +684,7 @@ describe('exportVideo', () => {
 
   it('includes scale=in_range=pc:out_range=tv in video filter args', async () => {
     setupHappy();
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const a = args as string[];
@@ -698,7 +698,7 @@ describe('exportVideo', () => {
 
   it('embeds BT.709 color metadata in blur-fill format variant args', async () => {
     setupHappy();
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', formats: ['1:1'] });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', formats: ['1:1'] });
 
     // The second spawnSync call is the blur-fill variant export
     expect(mockedSpawnSync.mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -738,7 +738,7 @@ describe('exportVideo', () => {
 
   it('includes scale=in_range=pc:out_range=tv in blur-fill format variant filter_complex', async () => {
     setupHappy();
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', formats: ['1:1'] });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', formats: ['1:1'] });
 
     // The second spawnSync call is the blur-fill variant export
     expect(mockedSpawnSync.mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -758,7 +758,7 @@ describe('exportVideo', () => {
     mockedDetectGpuEncoder.mockResolvedValue('videotoolbox');
     mockedGetGpuEncoderName.mockImplementation((enc, _codec) => enc === 'videotoolbox' ? 'h264_videotoolbox' : 'libx264');
 
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const a = args as string[];
@@ -771,13 +771,13 @@ describe('exportVideo', () => {
     expect(a).toContain('-video_track_timescale');
   });
 
-  it('falls back to libx264 when ARGO_USE_GPU=0', async () => {
+  it('falls back to libx264 when NEMO_USE_GPU=0', async () => {
     setupHappy();
     mockedIsGpuEncodingEnabled.mockReturnValue(false);
     // Even if detectGpuEncoder would return something, isGpuEncodingEnabled=false prevents it
     mockedDetectGpuEncoder.mockResolvedValue('nvenc');
 
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out' });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out' });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const a = args as string[];
@@ -792,7 +792,7 @@ describe('exportVideo', () => {
     mockedDetectGpuEncoder.mockResolvedValue('nvenc');
     mockedGetGpuEncoderName.mockImplementation((enc, _codec) => enc === 'nvenc' ? 'h264_nvenc' : 'libx264');
 
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', crf: 18 });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', crf: 18 });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const a = args as string[];
@@ -806,7 +806,7 @@ describe('exportVideo', () => {
     mockedDetectGpuEncoder.mockResolvedValue('videotoolbox');
     mockedGetGpuEncoderName.mockImplementation((enc, _codec) => enc === 'videotoolbox' ? 'h264_videotoolbox' : 'libx264');
 
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', crf: 16 });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', crf: 16 });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const a = args as string[];
@@ -823,7 +823,7 @@ describe('exportVideo', () => {
     mockedDetectGpuEncoder.mockResolvedValue('vaapi');
     mockedGetGpuEncoderName.mockImplementation((enc, _codec) => enc === 'vaapi' ? 'h264_vaapi' : 'libx264');
 
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', crf: 20 });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', crf: 20 });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const a = args as string[];
@@ -855,7 +855,7 @@ describe('exportVideo', () => {
 
     // Transitions force a filter_complex graph (split+trim+fade+concat)
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       placements: [
         { scene: 'a', startMs: 0, durationMs: 3000, text: 'A' },
         { scene: 'b', startMs: 3000, durationMs: 3000, text: 'B' },
@@ -889,7 +889,7 @@ describe('exportVideo', () => {
     mockedDetectGpuEncoder.mockResolvedValue('qsv');
     mockedGetGpuEncoderName.mockImplementation((enc, _codec) => enc === 'qsv' ? 'h264_qsv' : 'libx264');
 
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', crf: 22 });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', crf: 22 });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
     const a = args as string[];
@@ -903,7 +903,7 @@ describe('exportVideo', () => {
     mockedDetectGpuEncoder.mockResolvedValue('videotoolbox');
     mockedGetGpuEncoderName.mockImplementation((enc, _codec) => enc === 'videotoolbox' ? 'h264_videotoolbox' : 'libx264');
 
-    await exportVideo({ demoName: 'demo', argoDir: '.argo', outputDir: 'out', formats: ['1:1'] });
+    await exportVideo({ demoName: 'demo', nemoDir: '.nemo', outputDir: 'out', formats: ['1:1'] });
 
     // The second spawnSync call is the blur-fill variant export
     expect(mockedSpawnSync.mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -922,14 +922,14 @@ describe('exportVideo', () => {
     // and ffmpeg rejected with "Option vf cannot be applied to input url".
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       frame: {
         padding: 48,
         borderRadius: 16,
         shadow: 0.3,
         background: { type: 'gradient', value: 'linear-gradient(135deg, #1a1a2e, #16213e)' },
       },
-      framePngPath: '.argo/demo/frame.png',
+      framePngPath: '.nemo/demo/frame.png',
     });
 
     const [, args] = mockedSpawnSync.mock.calls[0];
@@ -948,14 +948,14 @@ describe('exportVideo', () => {
   it('threads shader PNG sequences through ffmpeg with splice filter_complex', async () => {
     setupHappy();
     await exportVideo({
-      demoName: 'demo', argoDir: '.argo', outputDir: 'out',
+      demoName: 'demo', nemoDir: '.nemo', outputDir: 'out',
       placements: [
         { scene: 'a', startMs: 0, endMs: 3000 },
         { scene: 'b', startMs: 3000, endMs: 6000 },
       ],
       transition: { type: 'shader', shader: 'crosswarp', durationMs: 800 },
       shaderTransitions: [
-        { boundarySec: 3.0, durationMs: 800, pngDir: '.argo/demo/shaders/abc123', frameCount: 24 },
+        { boundarySec: 3.0, durationMs: 800, pngDir: '.nemo/demo/shaders/abc123', frameCount: 24 },
       ],
       totalDurationMs: 6000,
     });

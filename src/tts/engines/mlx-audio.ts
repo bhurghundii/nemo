@@ -115,7 +115,7 @@ export class MlxAudioEngine implements TTSEngine {
 
     const audioBuffer = Buffer.from(await response.arrayBuffer());
 
-    // Convert to Argo WAV format (mono Float32 24kHz)
+    // Convert to Nemo WAV format (mono Float32 24kHz)
     const { convertToWav } = await import('../engine.js');
     return convertToWav(audioBuffer);
   }

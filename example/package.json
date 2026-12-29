@@ -1,14 +1,14 @@
 {
-  "name": "argo-example",
+  "name": "nemo-example",
   "private": true,
   "type": "module",
   "scripts": {
     "serve": "python3 -m http.server 8080",
-    "demo": "npx argo pipeline hello-world",
-    "demo:validate": "npx argo validate hello-world"
+    "demo": "npx nemo pipeline hello-world",
+    "demo:validate": "npx nemo validate hello-world"
   },
   "devDependencies": {
-    "@argo-video/cli": "latest",
+    "@bhurghundii/nemo": "github:bhurghundii/nemo",
     "@playwright/test": "^1.59.1",
     "playwright": "^1.59.1"
   }

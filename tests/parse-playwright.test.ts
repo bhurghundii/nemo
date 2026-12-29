@@ -63,7 +63,7 @@ import { test, expect } from '@playwright/test';
 
 test('search', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('textbox', { name: 'Search' }).fill('argo');
+  await page.getByRole('textbox', { name: 'Search' }).fill('nemo');
   await page.getByText('Search').click();
   await expect(page.getByRole('heading', { name: 'Results' })).toBeVisible();
 });
@@ -136,7 +136,7 @@ test('dup', async ({ page }) => {
 });
 
 describe('generateDemoScript', () => {
-  it('produces valid Argo demo script', () => {
+  it('produces valid Nemo demo script', () => {
     const parsed = parsePlaywrightTest(SIMPLE_TEST);
     const script = generateDemoScript(parsed);
 

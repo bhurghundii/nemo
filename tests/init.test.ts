@@ -8,7 +8,7 @@ describe('init', () => {
   let dir: string;
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'argo-init-'));
+    dir = await mkdtemp(join(tmpdir(), 'nemo-init-'));
   });
 
   afterEach(async () => {
@@ -48,9 +48,9 @@ describe('init', () => {
     expect(parsed[1].overlay.placement).toBe('top-left');
   });
 
-  it('creates argo.config.mjs with defineConfig and comments', async () => {
+  it('creates nemo.config.mjs with defineConfig and comments', async () => {
     await init(dir);
-    const content = await readFile(join(dir, 'argo.config.mjs'), 'utf-8');
+    const content = await readFile(join(dir, 'nemo.config.mjs'), 'utf-8');
     expect(content).toContain("import { defineConfig } from '@bhurghundii/nemo'");
     expect(content).toContain('export default defineConfig(');
     expect(content).toContain('baseURL');
@@ -58,11 +58,11 @@ describe('init', () => {
     expect(content).toContain('autoBackground: true');
   });
 
-  it('creates playwright.config.ts wired to argo.config.mjs', async () => {
+  it('creates playwright.config.ts wired to nemo.config.mjs', async () => {
     await init(dir);
     const content = await readFile(join(dir, 'playwright.config.ts'), 'utf-8');
 
-    expect(content).toContain("import config from './argo.config.mjs'");
+    expect(content).toContain("import config from './nemo.config.mjs'");
     expect(content).toContain('Math.max(1, Math.round(config.video?.deviceScaleFactor ?? 1))');
     expect(content).toContain("browserName: config.video?.browser ?? 'chromium'");
     expect(content).toContain('deviceScaleFactor: scale');
@@ -75,14 +75,14 @@ describe('init', () => {
   it('does NOT overwrite existing files', async () => {
     await mkdir(join(dir, 'demos'), { recursive: true });
     await writeFile(join(dir, 'demos', 'example.demo.ts'), 'existing content');
-    await writeFile(join(dir, 'argo.config.mjs'), 'existing config');
+    await writeFile(join(dir, 'nemo.config.mjs'), 'existing config');
 
     await init(dir);
 
     const demo = await readFile(join(dir, 'demos', 'example.demo.ts'), 'utf-8');
     expect(demo).toBe('existing content');
 
-    const config = await readFile(join(dir, 'argo.config.mjs'), 'utf-8');
+    const config = await readFile(join(dir, 'nemo.config.mjs'), 'utf-8');
     expect(config).toBe('existing config');
   });
 });

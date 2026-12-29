@@ -11,7 +11,7 @@ import {
 } from '../../src/music/musicgen.js';
 
 function makeTmpDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'argo-musicgen-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'nemo-musicgen-test-'));
 }
 
 describe('MusicGen', () => {
@@ -74,7 +74,7 @@ describe('MusicGen', () => {
   });
 
   describe('getCachePath', () => {
-    it('returns a path under argoDir/music/', () => {
+    it('returns a path under nemoDir/music/', () => {
       const p = getCachePath(tmpDir, { prompt: 'test' });
       expect(p).toContain(path.join(tmpDir, 'music'));
       expect(p).toMatch(/\.wav$/);

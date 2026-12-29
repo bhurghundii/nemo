@@ -40,7 +40,7 @@ function setup(answers: string[]) {
   const started = vi.fn<ActionOptions['build']>(async () => {});
   const questions: string[] = [];
   const run = () => runAction({
-    config: defineConfig({}), repo: tmp, argoDir: join(tmp, '.argo'), brains: { think, build }, build: started,
+    config: defineConfig({}), repo: tmp, nemoDir: join(tmp, '.nemo'), brains: { think, build }, build: started,
     ask: async (q) => {
       questions.push(q);
       if (answers.length === 0) throw new Error(`unexpected question: ${q}`);
@@ -84,7 +84,7 @@ describe('the conversation', () => {
     const t = setup(['1', '', '', '1', '', '', 'n']);
     await t.run();
     expect(t.started).not.toHaveBeenCalled();
-    const dir = join(tmp, '.argo', 'promo', 'briefs');
+    const dir = join(tmp, '.nemo', 'promo', 'briefs');
     const file = join(dir, readdirSync(dir)[0]);
     expect(log.join('\n')).toContain(file);
     expect(readBrief(file)).toMatchObject({ purpose: 'marketing', idea: { title: 'A1' }, ...PURPOSE_DEFAULTS.marketing });

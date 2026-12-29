@@ -17,7 +17,7 @@ describe('importVideo', () => {
   let dir: string;
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'argo-import-'));
+    dir = await mkdtemp(join(tmpdir(), 'nemo-import-'));
   });
 
   afterEach(async () => {
@@ -38,7 +38,7 @@ describe('importVideo', () => {
     expect(result.durationMs).toBe(45200);
 
     // Check video was copied
-    expect(existsSync(join(dir, '.argo', 'recording', 'video.mp4'))).toBe(true);
+    expect(existsSync(join(dir, '.nemo', 'recording', 'video.mp4'))).toBe(true);
 
     // Check .scenes.json was created
     const manifest = JSON.parse(await readFile(join(dir, 'demos', 'recording.scenes.json'), 'utf-8'));
@@ -48,12 +48,12 @@ describe('importVideo', () => {
     expect(manifest[0].text).toBe('');
 
     // Check .timing.json was created
-    const timing = JSON.parse(await readFile(join(dir, '.argo', 'recording', '.timing.json'), 'utf-8'));
+    const timing = JSON.parse(await readFile(join(dir, '.nemo', 'recording', '.timing.json'), 'utf-8'));
     expect(timing).toEqual({ intro: 0 });
 
     // Check .imported marker was created with metadata
-    expect(existsSync(join(dir, '.argo', 'recording', '.imported'))).toBe(true);
-    const imported = JSON.parse(await readFile(join(dir, '.argo', 'recording', '.imported'), 'utf-8'));
+    expect(existsSync(join(dir, '.nemo', 'recording', '.imported'))).toBe(true);
+    const imported = JSON.parse(await readFile(join(dir, '.nemo', 'recording', '.imported'), 'utf-8'));
     expect(imported.width).toBe(1920);
     expect(imported.height).toBe(1080);
     expect(imported.durationMs).toBe(45200);
@@ -67,7 +67,7 @@ describe('importVideo', () => {
     const result = await importVideo({ videoPath, demo: 'myapp', cwd: dir });
 
     expect(result.demoName).toBe('myapp');
-    expect(existsSync(join(dir, '.argo', 'myapp', 'video.mov'))).toBe(true);
+    expect(existsSync(join(dir, '.nemo', 'myapp', 'video.mov'))).toBe(true);
     expect(existsSync(join(dir, 'demos', 'myapp.scenes.json'))).toBe(true);
   });
 
@@ -111,12 +111,12 @@ describe('importVideo', () => {
   it('does not overwrite existing .timing.json', async () => {
     const videoPath = await createFakeVideo('test.mp4');
     // Pre-create timing
-    await mkdir(join(dir, '.argo', 'test'), { recursive: true });
-    await writeFile(join(dir, '.argo', 'test', '.timing.json'), '{"existing":500}');
+    await mkdir(join(dir, '.nemo', 'test'), { recursive: true });
+    await writeFile(join(dir, '.nemo', 'test', '.timing.json'), '{"existing":500}');
 
     await importVideo({ videoPath, cwd: dir });
 
-    const timing = JSON.parse(await readFile(join(dir, '.argo', 'test', '.timing.json'), 'utf-8'));
+    const timing = JSON.parse(await readFile(join(dir, '.nemo', 'test', '.timing.json'), 'utf-8'));
     expect(timing).toEqual({ existing: 500 });
   });
 
@@ -137,15 +137,15 @@ describe('importVideo', () => {
     // Pre-create a manifest and timing
     await mkdir(join(dir, 'demos'), { recursive: true });
     await writeFile(join(dir, 'demos', 'test.scenes.json'), '[{"scene":"existing","text":"hello"}]');
-    await mkdir(join(dir, '.argo', 'test'), { recursive: true });
-    await writeFile(join(dir, '.argo', 'test', '.timing.json'), '{"existing":500}');
+    await mkdir(join(dir, '.nemo', 'test'), { recursive: true });
+    await writeFile(join(dir, '.nemo', 'test', '.timing.json'), '{"existing":500}');
 
     await importVideo({ videoPath, cwd: dir, force: true });
 
     // Should be overwritten with fresh scaffold
     const manifest = JSON.parse(await readFile(join(dir, 'demos', 'test.scenes.json'), 'utf-8'));
     expect(manifest[0].scene).toBe('intro');
-    const timing = JSON.parse(await readFile(join(dir, '.argo', 'test', '.timing.json'), 'utf-8'));
+    const timing = JSON.parse(await readFile(join(dir, '.nemo', 'test', '.timing.json'), 'utf-8'));
     expect(timing).toEqual({ intro: 0 });
   });
 });

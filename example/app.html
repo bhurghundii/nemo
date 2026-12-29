@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920" />
-  <title>Argo — Turn Playwright scripts into polished demo videos</title>
+  <title>Nemo — Turn Playwright scripts into polished demo videos</title>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -667,7 +667,7 @@
 
   <!-- NAV -->
   <nav>
-    <a href="#hero" class="nav-logo">argo</a>
+    <a href="#hero" class="nav-logo">nemo</a>
     <ul class="nav-links">
       <li><a href="#how-it-works">How it works</a></li>
       <li><a href="#features">Features</a></li>
@@ -698,7 +698,7 @@
       </svg>
       Playwright &rarr; Demo Video
     </p>
-    <h1 class="hero-title">Argo</h1>
+    <h1 class="hero-title">Nemo</h1>
     <p class="hero-tagline">
       Turn <strong>Playwright scripts</strong> into polished demo videos
       with <strong>AI voiceover</strong>.
@@ -718,7 +718,7 @@
           <span class="terminal-cmd">
             <span class="cmd-name">npx</span>
             <span> </span>
-            <span class="cmd-sub">@argo-video/cli</span>
+            <span class="cmd-sub">@bhurghundii/nemo</span>
             <span> </span>
             <span class="cmd-sub">pipeline</span>
             <span> </span>
@@ -743,7 +743,7 @@
       <p class="section-label">The process</p>
       <h2 class="section-title">Three steps. One command.</h2>
       <p class="section-subtitle">
-        Argo turns your existing Playwright tests into cinematic product demos — no screen-recording software required.
+        Nemo turns your existing Playwright tests into cinematic product demos — no screen-recording software required.
       </p>
 
       <div class="steps-grid">
@@ -759,7 +759,7 @@
           </h3>
           <p class="step-desc">
             Author your demo as a Playwright test using the familiar
-            <code style="color: var(--accent); background: var(--accent-glow); padding: 2px 6px; border-radius: 4px; font-size: 0.9em;">@argo-video/cli</code>
+            <code style="color: var(--accent); background: var(--accent-glow); padding: 2px 6px; border-radius: 4px; font-size: 0.9em;">@bhurghundii/nemo</code>
             API. Add overlay markers and narration cues alongside your
             normal page interactions — no new tools to learn.
           </p>
@@ -770,7 +770,7 @@
           <span class="step-icon">&#127909;</span>
           <h3 class="step-title">Record the browser</h3>
           <p class="step-desc">
-            Argo launches a headless Chromium at 1920&times;1080 and
+            Nemo launches a headless Chromium at 1920&times;1080 and
             captures your script frame-by-frame. Overlays are composited
             live into the recording — what you script is exactly what
             viewers see.
@@ -797,7 +797,7 @@
       <p class="section-label">Features</p>
       <h2 class="section-title">Everything you need.</h2>
       <p class="section-subtitle">
-        Professional output without the production overhead. Argo handles the complexity so you can focus on the demo.
+        Professional output without the production overhead. Nemo handles the complexity so you can focus on the demo.
       </p>
 
       <div class="features-grid">
@@ -815,7 +815,7 @@
           <div class="feature-icon-wrap">&#127908;</div>
           <h3 class="feature-name">Voiceover</h3>
           <p class="feature-desc">
-            AI-generated narration from a simple JSON manifest. Mark moments in your script, write your lines, and Argo synthesizes and syncs professional-quality speech automatically.
+            AI-generated narration from a simple JSON manifest. Mark moments in your script, write your lines, and Nemo synthesizes and syncs professional-quality speech automatically.
           </p>
           <div style="background: #000; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 12px 0 8px; font-family: var(--font-mono); font-size: 0.75em; line-height: 1.7; color: var(--text-muted); text-align: left; overflow-x: auto;">
             <span style="color: #6b7280;">[</span><br>
@@ -836,9 +836,9 @@
           <div class="feature-icon-wrap">&#9881;&#65039;</div>
           <h3 class="feature-name">Pipeline</h3>
           <p class="feature-desc">
-            One command. Record, narrate, and export — end to end. The Argo pipeline orchestrates Playwright, FFmpeg, and AI speech into a single reproducible, scriptable workflow.
+            One command. Record, narrate, and export — end to end. The Nemo pipeline orchestrates Playwright, FFmpeg, and AI speech into a single reproducible, scriptable workflow.
           </p>
-          <span class="feature-tag">npx @argo-video/cli pipeline</span>
+          <span class="feature-tag">npx @bhurghundii/nemo pipeline</span>
         </div>
 
       </div>
@@ -862,8 +862,8 @@
           <span class="code-filename">demos/my-demo.ts</span>
         </div>
         <div class="code-body">
-          <pre><code><span class="syn-kw">import</span> <span class="syn-punc">{ </span><span class="syn-obj">test</span><span class="syn-punc"> }</span> <span class="syn-kw">from</span> <span class="syn-str">'<span class="syn-pkg">@argo-video/cli</span>'</span><span class="syn-punc">;</span>
-<span class="syn-kw">import</span> <span class="syn-punc">{ </span><span class="syn-obj">showOverlay</span><span class="syn-punc"> }</span> <span class="syn-kw">from</span> <span class="syn-str">'<span class="syn-pkg">@argo-video/cli</span>'</span><span class="syn-punc">;</span>
+          <pre><code><span class="syn-kw">import</span> <span class="syn-punc">{ </span><span class="syn-obj">test</span><span class="syn-punc"> }</span> <span class="syn-kw">from</span> <span class="syn-str">'<span class="syn-pkg">@bhurghundii/nemo</span>'</span><span class="syn-punc">;</span>
+<span class="syn-kw">import</span> <span class="syn-punc">{ </span><span class="syn-obj">showOverlay</span><span class="syn-punc"> }</span> <span class="syn-kw">from</span> <span class="syn-str">'<span class="syn-pkg">@bhurghundii/nemo</span>'</span><span class="syn-punc">;</span>
 
 <span class="syn-fn">test</span><span class="syn-punc">(</span><span class="syn-str">'my-demo'</span><span class="syn-punc">, </span><span class="syn-kw">async</span> <span class="syn-punc">({ </span><span class="syn-obj">page</span><span class="syn-punc">, </span><span class="syn-obj">narration</span><span class="syn-punc"> }) =&gt; {</span>
   <span class="syn-kw">await</span> <span class="syn-obj">page</span><span class="syn-punc">.</span><span class="syn-fn">goto</span><span class="syn-punc">(</span><span class="syn-str">'/'</span><span class="syn-punc">);</span>
@@ -882,7 +882,7 @@
 
   <!-- ─── FOOTER ─── -->
   <footer>
-    <span class="footer-logo">argo</span>
+    <span class="footer-logo">nemo</span>
     <ul class="footer-links">
       <li><a href="#hero">Home</a></li>
       <li><a href="#how-it-works">How it works</a></li>
@@ -891,7 +891,7 @@
     </ul>
     <span class="footer-copy" style="display: flex; align-items: center; gap: 8px;">
       <span style="color: var(--accent); font-size: 0.9em;">&#x1f3ac;</span>
-      <span>This demo was recorded by Argo, using Argo. Yes, really.</span>
+      <span>This demo was recorded by Nemo, using Nemo. Yes, really.</span>
     </span>
   </footer>
 

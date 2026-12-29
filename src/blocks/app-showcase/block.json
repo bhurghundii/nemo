@@ -5,7 +5,7 @@
   "tags": ["narrative", "promo", "animated"],
   "props": {
     "image": { "type": "string", "required": false, "description": "URL or data URI for the hero image / app icon" },
-    "title": { "type": "string", "required": true, "example": "Argo" },
+    "title": { "type": "string", "required": true, "example": "Nemo" },
     "subtitle": { "type": "string", "required": false, "example": "Demo videos, locally" },
     "cta": { "type": "string", "required": false, "example": "Get started" },
     "accentColor": { "type": "string", "required": false, "default": "#0ea5e9" }

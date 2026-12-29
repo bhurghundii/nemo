@@ -4,7 +4,7 @@
   "description": "macOS-style notification banner — ideal for simulating in-product events (new signups, messages).",
   "tags": ["system", "narrative"],
   "props": {
-    "appName": { "type": "string", "required": true, "example": "Argo" },
+    "appName": { "type": "string", "required": true, "example": "Nemo" },
     "title": { "type": "string", "required": true, "example": "New signup" },
     "body": { "type": "string", "required": true, "example": "jane@example.com just joined" },
     "timestamp": { "type": "string", "required": false, "default": "now", "example": "2m ago" },

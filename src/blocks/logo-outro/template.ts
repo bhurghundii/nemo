@@ -20,18 +20,18 @@ function render(props: LogoOutroProps, theme: BackgroundTheme): TemplateResult {
   const accent = props.accentColor ?? '#0ea5e9';
 
   const logoHtml = props.logo
-    ? `<img class="argo-logo-mark" src="${escapeHtml(props.logo)}" alt="" style="width:72px;height:72px;display:block;margin:0 auto 14px" />`
-    : `<div class="argo-logo-mark" style="width:72px;height:72px;border-radius:18px;background:${accent};display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:30px;margin:0 auto 14px;letter-spacing:-0.02em">${escapeHtml(props.title.charAt(0).toUpperCase())}</div>`;
+    ? `<img class="nemo-logo-mark" src="${escapeHtml(props.logo)}" alt="" style="width:72px;height:72px;display:block;margin:0 auto 14px" />`
+    : `<div class="nemo-logo-mark" style="width:72px;height:72px;border-radius:18px;background:${accent};display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:30px;margin:0 auto 14px;letter-spacing:-0.02em">${escapeHtml(props.title.charAt(0).toUpperCase())}</div>`;
 
   const taglineHtml = props.tagline
-    ? `<div class="argo-logo-tagline" style="font-size:15px;color:${muted};margin-top:6px;letter-spacing:0.01em">${escapeHtml(props.tagline)}</div>`
+    ? `<div class="nemo-logo-tagline" style="font-size:15px;color:${muted};margin-top:6px;letter-spacing:0.01em">${escapeHtml(props.tagline)}</div>`
     : '';
 
   return {
     contentHtml: `
       <div style="text-align:center">
         ${logoHtml}
-        <div class="argo-logo-title" style="font-size:28px;font-weight:800;color:${fg};letter-spacing:-0.02em;line-height:1.15">${escapeHtml(props.title)}</div>
+        <div class="nemo-logo-title" style="font-size:28px;font-weight:800;color:${fg};letter-spacing:-0.02em;line-height:1.15">${escapeHtml(props.title)}</div>
         ${taglineHtml}
       </div>
     `.trim(),

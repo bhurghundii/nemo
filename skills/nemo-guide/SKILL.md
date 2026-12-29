@@ -1,16 +1,16 @@
 ---
-name: argo-guide
-description: Guide for using Argo to create polished product demo videos from Playwright scripts with AI voiceover and animated overlays. Use this skill whenever the user mentions Argo, demo videos, product demos, screen recordings with narration, Playwright video demos, voiceover generation, or wants to automate creating marketing/sales/onboarding videos from a web app. Also use when you see imports from '@bhurghundii/nemo', files named '*.demo.ts' or '*.scenes.json', or an 'argo.config.js' in the project. Even if the user just says "record a demo" or "make a video of my app", this skill applies.
+name: nemo-guide
+description: Guide for using Nemo to create polished product demo videos from Playwright scripts with AI voiceover and animated overlays. Use this skill whenever the user mentions Nemo, demo videos, product demos, screen recordings with narration, Playwright video demos, voiceover generation, or wants to automate creating marketing/sales/onboarding videos from a web app. Also use when you see imports from '@bhurghundii/nemo', files named '*.demo.ts' or '*.scenes.json', or a 'nemo.config.js' in the project. Even if the user just says "record a demo" or "make a video of my app", this skill applies.
 ---
 
-# Argo — Playwright Demo Videos with AI Voiceover
+# Nemo — Playwright Demo Videos with AI Voiceover
 
-Argo turns Playwright demo scripts into polished product demo videos with AI voiceover and animated overlays. Runs locally by default with no API keys needed (Kokoro TTS), but also supports cloud TTS engines (OpenAI, ElevenLabs, Gemini, Sarvam) for higher-quality or multilingual voiceover.
+Nemo turns Playwright demo scripts into polished product demo videos with AI voiceover and animated overlays. Runs locally by default with no API keys needed (Kokoro TTS), but also supports cloud TTS engines (OpenAI, ElevenLabs, Gemini, Sarvam) for higher-quality or multilingual voiceover.
 
 ## Operating Modes
 
-- **Autonomous**: Drive the full pipeline — install Argo, explore the target app, write demo script + manifests, run the pipeline, deliver a finished MP4.
-- **Assistive**: Help a user who already has Argo scripts — answer questions, fix errors, edit manifests, re-run individual pipeline steps.
+- **Autonomous**: Drive the full pipeline — install Nemo, explore the target app, write demo script + manifests, run the pipeline, deliver a finished MP4.
+- **Assistive**: Help a user who already has Nemo scripts — answer questions, fix errors, edit manifests, re-run individual pipeline steps.
 
 ---
 
@@ -19,28 +19,28 @@ Argo turns Playwright demo scripts into polished product demo videos with AI voi
 **No TTS engine ships by default.** Every engine is an optional peer dependency. Install one before running a pipeline: `npm i kokoro-js@1` (local, no API key) or `npm i openai` (cloud, needs `OPENAI_API_KEY`). Run `npx nemo doctor` to see which engines are present and the exact install command for this project.
 
 1. **`@bhurghundii/nemo`** in `devDependencies` — install with `npm i -D @bhurghundii/nemo` if missing
-2. **`argo.config.mjs`** in project root — scaffold with `npx nemo init` if missing (use `.mjs` to avoid ESM warnings)
+2. **`nemo.config.mjs`** in project root — scaffold with `npx nemo init` if missing (use `.mjs` to avoid ESM warnings)
 3. **Playwright browsers** — `npx playwright install chromium` (or `webkit` for best macOS quality)
 4. **ffmpeg** — `brew install ffmpeg` (macOS) or `apt install ffmpeg` (Linux)
 5. **Gitignore** — add these to `.gitignore` (large intermediate artifacts that should NOT be committed):
    ```
-   # Argo intermediate artifacts
-   .argo/
+   # Nemo intermediate artifacts
+   .nemo/
    test-results/
    ```
-   - `.argo/` — TTS clips (WAV), raw recordings (WebM), timing files, aligned audio, traces (~150MB+ per demo)
+   - `.nemo/` — TTS clips (WAV), raw recordings (WebM), timing files, aligned audio, traces (~150MB+ per demo)
    - `test-results/` — Playwright video captures and traces
    
    `videos/` is optional — some teams gitignore it (large MP4s), others commit final videos for READMEs and release notes. Use `git add -f videos/<file>` to selectively track specific outputs if gitignored.
    
-   **Do commit:** `demos/*.demo.ts`, `demos/*.scenes.json`, `argo.config.mjs`, `playwright.config.ts` — these are source files.
+   **Do commit:** `demos/*.demo.ts`, `demos/*.scenes.json`, `nemo.config.mjs`, `playwright.config.ts` — these are source files.
 
 ---
 
 ## Quick Start (Autonomous Workflow)
 
 1. Check installation — look for `@bhurghundii/nemo` in `package.json`. Install if absent.
-2. Check config — look for `argo.config.mjs`. Run `npx nemo init` if absent.
+2. Check config — look for `nemo.config.mjs`. Run `npx nemo init` if absent.
 3. Ask the user for the app's base URL (e.g., `http://localhost:3000`). Set as `baseURL` in config.
 4. **If the user already has a Playwright test:** Run `npx nemo init --from <path>` to auto-generate demo script + skeleton manifest. Then fill in voiceover text (use `_hint` fields as context) and refine overlays. Skip to step 8.
 5. Explore the app — navigate routes and features to plan a meaningful demo script.
@@ -55,7 +55,7 @@ Argo turns Playwright demo scripts into polished product demo videos with AI voi
 
 Scripts live in `demos/` with the `.demo.ts` extension. See `examples/basic.demo.ts` in this skill for a complete working example.
 
-**The #1 mistake**: importing `test` from `@playwright/test` instead of `@bhurghundii/nemo`. The Argo fixture provides the `narration` object — using the Playwright import means `narration` is undefined and no timing data is captured. This causes the confusing "No timing file found" error at export time.
+**The #1 mistake**: importing `test` from `@playwright/test` instead of `@bhurghundii/nemo`. The Nemo fixture provides the `narration` object — using the Playwright import means `narration` is undefined and no timing data is captured. This causes the confusing "No timing file found" error at export time.
 
 ```typescript
 import { test } from '@bhurghundii/nemo';               // CORRECT
@@ -140,9 +140,9 @@ test.use({
 });
 ```
 
-The recording size is derived from `video.width` × `video.height` in `argo.config.mjs` and passed to `page.screencast.start()` automatically. Use `.tap()` instead of `.click()` for touch interactions.
+The recording size is derived from `video.width` × `video.height` in `nemo.config.mjs` and passed to `page.screencast.start()` automatically. Use `.tap()` instead of `.click()` for touch interactions.
 
-These options can also be set in `argo.config.mjs` under `video` for all demos:
+These options can also be set in `nemo.config.mjs` under `video` for all demos:
 ```javascript
 video: { width: 390, height: 664, isMobile: true, hasTouch: true }
 ```
@@ -173,7 +173,7 @@ Override per-scene: `narration.durationFor('closing', { maxMs: 14000, leadOutMs:
 
 ## Scenes Manifest
 
-**IMPORTANT:** Argo uses a single unified `.scenes.json` manifest per demo. Do NOT create separate `.overlays.json` or `.voiceover.json` files — those formats are obsolete. All voiceover text, overlay cues, effects, and per-scene settings go in ONE file: `demos/<name>.scenes.json`.
+**IMPORTANT:** Nemo uses a single unified `.scenes.json` manifest per demo. Do NOT create separate `.overlays.json` or `.voiceover.json` files — those formats are obsolete. All voiceover text, overlay cues, effects, and per-scene settings go in ONE file: `demos/<name>.scenes.json`.
 
 File: `demos/<name>.scenes.json` — JSON array combining voiceover + overlay definitions per scene.
 
@@ -228,7 +228,7 @@ Five zone-based template types, each with a `type` discriminant. All support `pl
     "scene": "hero",
     "overlay": {
       "type": "headline-card",
-      "title": "Argo",
+      "title": "Nemo",
       "motion": {
         "type": "gsap",
         "in":  { "from": { "y": 40, "opacity": 0 }, "duration": 0.5, "ease": "back.out" },
@@ -238,13 +238,13 @@ Five zone-based template types, each with a `type` discriminant. All support `pl
   }
   ```
 
-  Allowed eases and animation vars are whitelisted — `nemo validate` rejects unknown values. `motion.raw` (arbitrary GSAP code) is off by default; enable with `overlays.allowRawGsap: true` in `argo.config.mjs` if you need the escape hatch.
+  Allowed eases and animation vars are whitelisted — `nemo validate` rejects unknown values. `motion.raw` (arbitrary GSAP code) is off by default; enable with `overlays.allowRawGsap: true` in `nemo.config.mjs` if you need the escape hatch.
 
 **Auto background:** Set `autoBackground: true` to auto-detect page contrast. Skips fixed/sticky elements (navbars).
 
 ### Overlay blocks
 
-Argo ships 12 ready-to-use blocks for narrative inserts. Reference via `overlay: { type: 'block', block: '<name>', props: { ... } }` in `.scenes.json`.
+Nemo ships 12 ready-to-use blocks for narrative inserts. Reference via `overlay: { type: 'block', block: '<name>', props: { ... } }` in `.scenes.json`.
 
 **Static blocks** (CSS-preset motion):
 
@@ -299,7 +299,7 @@ Installed **blocks** (e.g. `logo-outro`, animated end-cards) can also be used as
 { "scene": "outro", "overlay": { "type": "hf-block", "name": "logo-outro", "durationMs": 2000, "fit": "cover", "holdLastFrame": false } }
 ```
 
-`hf-block` does nothing during recording — no injection, just a pacing wait. At export time, a headless Chromium pre-pass loads the block, seeks its GSAP timeline, and captures an alpha PNG sequence, which is composited over the recording as a cutaway overlay (video duration is unaffected). Frames are cached at `.argo/<demo>/hf-blocks/<hash>/`; an unchanged block/params/duration skips the render on the next export.
+`hf-block` does nothing during recording — no injection, just a pacing wait. At export time, a headless Chromium pre-pass loads the block, seeks its GSAP timeline, and captures an alpha PNG sequence, which is composited over the recording as a cutaway overlay (video duration is unaffected). Frames are cached at `.nemo/<demo>/hf-blocks/<hash>/`; an unchanged block/params/duration skips the render on the next export.
 
 The cutaway window defaults to the scene's placement (mark to next mark); `durationMs` can shorten it or extend it into the gap after the scene. `fit` is `'cover'` (default, fills the frame) or `{ x, y, scale }` for a positioned placement. `holdLastFrame: true` freezes the block's last frame instead of stretching its whole animation to fit the window.
 
@@ -368,7 +368,7 @@ Pipeline order is **TTS -> Record -> Align -> Export** — TTS runs first so `du
 
 ### Scene Transitions, Speed Ramp & Multi-Format Export
 
-Configure in `argo.config.mjs` under `export`:
+Configure in `nemo.config.mjs` under `export`:
 
 ```javascript
 export: {
@@ -396,11 +396,11 @@ export: {
 
 - **Transitions:** `fade-through-black` | `dissolve` | `wipe-left` | `wipe-right` — applied at scene boundaries during export. `dissolve` is a quicker dip-to-black (not a true crossfade blend). Use `durationMs: 2000` or higher for transitions that are clearly visible with voiceover (500ms is too fast to notice). Content changes (page navigation, slide switches) should happen BEFORE `narration.mark()` so the transition fades between old and new content.
 
-- **Shader transitions:** Pre-rendered WebGL shaders for high-impact transitions. Config: `transition: { type: 'shader', shader: 'ridged-burn', durationMs: 2000, accent: '#0ea5e9' }`. 16 shaders: `crosswarp`, `swirl`, `ripple`, `luma-mask`, `light-leak` (gl-transitions.com, MIT), plus `domain-warp`, `ridged-burn`, `thermal-distortion`, `swirl-vortex`, `whip-pan`, `gravitational-lens`, `cinematic-zoom`, `chromatic-split`, `flash-through-white`, `sdf-iris`, `ripple-waves` (ported from [hyperframes](https://github.com/heygen-com/hyperframes), Apache-2.0). `accent` (default `'#0ea5e9'`) tints edge glow/burn in accent-aware shaders: `domain-warp`, `ridged-burn`, `thermal-distortion`, `sdf-iris`, `ripple-waves`. Pre-rendered once per boundary, cached at `.argo/<demo>/shaders/<hash>/` keyed by content hash (includes accent) — second export skips the browser launch. On first export, Chromium renders PNG frames at `N = durationMs × fps` values; `buildShaderSpliceFilter` splices PNG sequence between boundary scenes.
+- **Shader transitions:** Pre-rendered WebGL shaders for high-impact transitions. Config: `transition: { type: 'shader', shader: 'ridged-burn', durationMs: 2000, accent: '#0ea5e9' }`. 16 shaders: `crosswarp`, `swirl`, `ripple`, `luma-mask`, `light-leak` (gl-transitions.com, MIT), plus `domain-warp`, `ridged-burn`, `thermal-distortion`, `swirl-vortex`, `whip-pan`, `gravitational-lens`, `cinematic-zoom`, `chromatic-split`, `flash-through-white`, `sdf-iris`, `ripple-waves` (ported from [hyperframes](https://github.com/heygen-com/hyperframes), Apache-2.0). `accent` (default `'#0ea5e9'`) tints edge glow/burn in accent-aware shaders: `domain-warp`, `ridged-burn`, `thermal-distortion`, `sdf-iris`, `ripple-waves`. Pre-rendered once per boundary, cached at `.nemo/<demo>/shaders/<hash>/` keyed by content hash (includes accent) — second export skips the browser launch. On first export, Chromium renders PNG frames at `N = durationMs × fps` values; `buildShaderSpliceFilter` splices PNG sequence between boundary scenes.
 - **Speed ramp:** Compresses inter-scene gaps (navigation, page loads) to keep demos tight. `gapSpeed: 2.0` = 2× speed for gaps. Only gaps > `minGapMs` (default 500ms) are affected.
 - **Formats:** `1:1` (square), `9:16` (vertical), `gif` (palette-optimized animated GIF). Both `1:1` and `9:16` use **blur-fill** — the source is scaled to fit, overlaid on a blurred version of itself. No more hard crop clipping.
 - **Audio:** `audio: { loudnorm: true }` applies EBU R128 loudness normalization (-16 LUFS). Makes voiceover consistent across engines and scenes.
-- **Export quality:** Output is BT.709-tagged H.264 with TV range, x264 adaptive quantization (kills gradient banding), and GPU encoder auto-detection. Set `ARGO_USE_GPU=0` for deterministic libx264 builds (e.g., CI).
+- **Export quality:** Output is BT.709-tagged H.264 with TV range, x264 adaptive quantization (kills gradient banding), and GPU encoder auto-detection. Set `NEMO_USE_GPU=0` for deterministic libx264 builds (e.g., CI).
 - **Variants:** Re-record at different viewports for pixel-perfect multi-format. TTS runs once, then pipeline records + exports per variant. Output: `videos/<demo>-<variant>.mp4`. Much better than blur-fill for responsive content.
 - **Background music:** `audio.music` loops a track under narration at `musicVolume`, with 2-second fade-out. Or generate music from a text prompt in preview (MusicGen + WebGPU).
 - **Watermark:** `watermark: { src, position, opacity, margin }` overlays a PNG at any corner. Applied as the last video filter.
@@ -453,7 +453,7 @@ Camera moves are written to `.timing.camera-moves.json`, shifted for head trim, 
 
 ### VS Code Playwright Integration
 
-Argo demos are standard Playwright tests — they show up in VS Code's Playwright test panel automatically. Click play to run a demo directly from the editor:
+Nemo demos are standard Playwright tests — they show up in VS Code's Playwright test panel automatically. Click play to run a demo directly from the editor:
 
 - Overlays resolve automatically (fixture auto-discovers `demos/<name>.scenes.json`)
 - Camera effects, confetti, cursor highlight all work
@@ -482,7 +482,7 @@ This is a supported pattern for marketing/product videos that don't need a runni
 
 ### Video Import (Post-Production Workflow)
 
-Import any existing video into Argo for post-production — add voiceover, overlays, and scene boundaries without Playwright recording:
+Import any existing video into Nemo for post-production — add voiceover, overlays, and scene boundaries without Playwright recording:
 
 ```bash
 npx nemo import recording.mp4 --demo myapp
@@ -491,16 +491,16 @@ npx nemo preview myapp
 
 In the preview editor: scrub the timeline, click "Add scene at current time" to insert boundaries, write voiceover text, drag-to-snap overlays into position, then click Export. Overlays are composited as PNGs with adaptive theme detection (light/dark auto-detected from video frames via multi-frame sampling). TTS is auto-generated on export for any scenes with text.
 
-This enables the "record externally, post-produce in Argo" workflow — useful for desktop apps, mobile screen recordings, or any video source outside Playwright.
+This enables the "record externally, post-produce in Nemo" workflow — useful for desktop apps, mobile screen recordings, or any video source outside Playwright.
 
 ### Mixing in Compositions (when recording isn't the right tool)
 
-Argo's strength is recording the **real running app**. But some scenes communicate better as authored motion graphics — concepts the product can't show on its own. `renderComposition(page, narration, htmlPath, { scene })` mounts a self-contained HTML composition as a scene in your demo, sandwiched between recorded scenes.
+Nemo's strength is recording the **real running app**. But some scenes communicate better as authored motion graphics — concepts the product can't show on its own. `renderComposition(page, narration, htmlPath, { scene })` mounts a self-contained HTML composition as a scene in your demo, sandwiched between recorded scenes.
 
 **Default to recording. Reach for a composition when:**
 
 - **The content is conceptual or abstract** — "the wedge thesis", before/after framing, side-by-side comparisons, the *idea* of how the product fits in a workflow. A real recording would be forced.
-- **You need a brand moment** — title cards, logo intros, kinetic-text outros, "now showing" interstitials between major sections. Argo's overlay templates handle simple cases; compositions handle the polished ones.
+- **You need a brand moment** — title cards, logo intros, kinetic-text outros, "now showing" interstitials between major sections. Nemo's overlay templates handle simple cases; compositions handle the polished ones.
 - **You're comparing things the recording can't capture together** — code-as-source vs screen-recorder side-by-side, before/after states of an external product, hypothetical workflows.
 - **The visual is fundamentally a motion graphic** — animated stats counters, kinetic typography, schematic explainers, data visualizations of the product's story.
 
@@ -516,10 +516,10 @@ test('mydemo', async ({ page, narration }) => {
   // Composition intro — bookends the recorded portion with brand polish
   await renderComposition(page, narration, 'compositions/intro.html', { scene: 'intro' });
 
-  // Recorded app demo — the bulk of the video, what only Argo can do
+  // Recorded app demo — the bulk of the video, what only Nemo can do
   await page.goto('/');
   narration.mark('hero');
-  // ... regular Argo recording with overlays / camera effects
+  // ... regular Nemo recording with overlays / camera effects
   await page.waitForTimeout(8000);
 
   // Optional intermediate composition for a concept that doesn't capture well
@@ -563,7 +563,7 @@ The catalog is at <https://hyperframes.heygen.com/catalog/>. Most blocks work on
 </script>
 ```
 
-`renderComposition` waits for the timeline to register, marks the scene, plays the timeline, then holds for `data-duration`. Audio elements inside the composition (`<audio>` children) are auto-detected and mixed into the final mp4 alongside Argo's TTS narration. See `references/compositions.md` for the full contract, the hyperframes catalog, and integration patterns.
+`renderComposition` waits for the timeline to register, marks the scene, plays the timeline, then holds for `data-duration`. Audio elements inside the composition (`<audio>` children) are auto-detected and mixed into the final mp4 alongside Nemo's TTS narration. See `references/compositions.md` for the full contract, the hyperframes catalog, and integration patterns.
 
 ---
 
@@ -575,14 +575,14 @@ These are the failure modes that come up repeatedly:
 |---------|-------|-----|
 | "No timing file found" | Import `test` from `@playwright/test` | Change import to `@bhurghundii/nemo` |
 | `tts generate` fails silently | Passed bare name instead of file path | Use `demos/<name>.scenes.json`, not just `<name>` |
-| Stale voiceover audio | TTS cache not cleared after text edit | `rm -rf .argo/<demo>/clips` |
+| Stale voiceover audio | TTS cache not cleared after text edit | `rm -rf .nemo/<demo>/clips` |
 | Scene names not matching | Case-sensitive mismatch between manifest and `mark()` | Scene names are exact strings — check spelling/case |
 | Timeout during recording | Demo exceeds Playwright 30s default | Add `test.setTimeout(90000)` at test start |
 | Soft/blurry video on chromium | Using default `webm` capture (Playwright VP8 encoder) | Set `captureMode: 'jpeg-stitch'` + `deviceScaleFactor: 2` — bypasses Playwright's encoder via CDP-direct (v0.35+) |
 | Visual lag on chromium jpeg-stitch | CDP transport throughput (DPR>1 + heavy SPA) | v0.35+ uses paint-time frame timing — upgrade. Pre-v0.35: drop `deviceScaleFactor` or `jpegQuality` |
 | Gray padding on right/bottom of frame (firefox/webkit) | `deviceScaleFactor > 1` not honored on non-chromium | v0.35+ auto-clamps to 1 with a warning. Manually set `deviceScaleFactor: 1` for older versions |
 | jpeg-stitch hangs until timeout (firefox/webkit) | `onFrame` delivery too slow on non-chromium | v0.35+ auto-downgrades to `webm` with a warning. Manually set `captureMode: 'webm'` for older versions |
-| ESM warnings from config | Config file is `.js` in non-module project | Rename to `argo.config.mjs` |
+| ESM warnings from config | Config file is `.js` in non-module project | Rename to `nemo.config.mjs` |
 | Overlays scale weirdly | Legacy `zoomTo` (without `narration`) transforms DOM | Use `zoomTo(page, target, { narration })` for overlay-safe post-export zoom |
 | App looks wrong in recording | App uses system dark/light mode | Use `page.emulateMedia({ colorScheme: 'dark' })` — see `references/config-and-quality.md` |
 | Gray bar at bottom of video | Used `--headed` on macOS | Re-run without `--headed`; browser chrome reduces viewport in headed mode. Headless (default) is correct. |

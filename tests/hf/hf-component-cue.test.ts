@@ -23,16 +23,16 @@ describe('showOverlay dispatch for hf-component', () => {
   let tmp: string;
   let prevEnv: string | undefined;
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-cue-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-cue-'));
     mkdirSync(join(tmp, 'vignette'), { recursive: true });
     writeFileSync(join(tmp, 'vignette', 'vignette.html'), '<div id="hf-vignette"></div>');
-    prevEnv = process.env.ARGO_BLOCKS_DIR;
-    process.env.ARGO_BLOCKS_DIR = tmp;
+    prevEnv = process.env.NEMO_BLOCKS_DIR;
+    process.env.NEMO_BLOCKS_DIR = tmp;
   });
   afterEach(() => {
     rmSync(tmp, { recursive: true, force: true });
-    if (prevEnv === undefined) delete process.env.ARGO_BLOCKS_DIR;
-    else process.env.ARGO_BLOCKS_DIR = prevEnv;
+    if (prevEnv === undefined) delete process.env.NEMO_BLOCKS_DIR;
+    else process.env.NEMO_BLOCKS_DIR = prevEnv;
   });
 
   it('applies, waits durationMs, and removes — never touching zone machinery', async () => {

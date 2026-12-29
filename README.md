@@ -1,12 +1,10 @@
 ```
-                                     ___
-        _____                       /  /
-       /  _  |  _ __  __ _  ___    /  /
-      /  /_| | | '__|/ _` |/ _ \  /  /
-     /  ___  | | |  | (_| | (_) |/  /
-    /__/   |_| |_|   \__, |\___//__/
-                      __/ |
-                     |___/
+                                      ___
+     _   _                           /  /
+    | \ | | ___ _ __ ___   ___      /  /
+    |  \| |/ _ \ '_ ` _ \ / _ \    /  /
+    | |\  |  __/ | | | | | (_) |  /  /
+    |_| \_|\___|_| |_| |_|\___/  /__/
 ```
 
 # @bhurghundii/nemo
@@ -19,7 +17,7 @@ Write a demo script with Playwright. Add a scenes manifest. Run one command. Get
 
 [Watch the demo video](https://github.com/user-attachments/assets/7693c67c-8850-4f57-a15c-47cfbfd3d180)
 
-> *This demo was recorded by Argo, using Argo. Yes, really.*
+> *This demo was recorded by Nemo, using Nemo. Yes, really.*
 
 ## How it works
 
@@ -79,7 +77,7 @@ To kill the audio, answer "mute" or "kill the audio", or run `nemo pick <name> <
 
 If a run fails, hits a usage limit or you stop it, continue with `nemo promo --resume <name>`. The plan, voiceover and finished animations are kept, so you do not pay for them again.
 
-Nemo shows the likely cost before it starts. Working files (`.argo/`, `videos/promo/`) hide themselves from git. Your picked video, `videos/<name>.mp4`, does not, so you can commit it if you want to.
+Nemo shows the likely cost before it starts. Working files (`.nemo/`, `videos/promo/`) hide themselves from git. Your picked video, `videos/<name>.mp4`, does not, so you can commit it if you want to.
 
 If you already know what you want, `nemo promo` skips the conversation. Give it directions; it reads your codebase, plans several different takes, and renders them all so you can pick one.
 
@@ -109,7 +107,7 @@ npx nemo pick <name> 2          # saves videos/<name>.mp4
 
 Shots of your product need no screen capture. The interface is rebuilt from your code, then filmed with a spring camera that pans between close-ups, blurs with speed and follows a cursor that glides and presses.
 
-Nemo studies your code once and saves its notes in `.argo/promo/context/`, so later videos start faster and cost less. It studies again by itself when a file those notes cite changes; use `--refresh` after adding something new, such as a feature in a new file.
+Nemo studies your code once and saves its notes in `.nemo/promo/context/`, so later videos start faster and cost less. It studies again by itself when a file those notes cite changes; use `--refresh` after adding something new, such as a feature in a new file.
 
 #### Using your own files
 
@@ -147,7 +145,7 @@ llm: { use: 'ollama:<model>', build: 'claude:sonnet', contextTokens: 32768 }
 
 Claude opens files itself, read-only and without `.env` files. For other models, Nemo sends a selection of source files, skipping anything git ignores and anything named like a secret. Generated pages can reach only Google Fonts while rendering.
 
-Claims are meant to come only from your code, and any without a real source file are dropped, but watch a take before you publish it. The sources are listed in `.argo/promo/<name>/plan.json`. Each take's composition is an ordinary HTML/GSAP file in `.argo/promo/<name>/take-<n>/`.
+Claims are meant to come only from your code, and any without a real source file are dropped, but watch a take before you publish it. The sources are listed in `.nemo/promo/<name>/plan.json`. Each take's composition is an ordinary HTML/GSAP file in `.nemo/promo/<name>/take-<n>/`.
 
 ## Writing a demo
 
@@ -203,11 +201,11 @@ test('my-feature', async ({ page, narration }) => {
 ]
 ```
 
-Each `scene` in the manifest maps to a `narration.mark()` call in the script. The `text` field is spoken narration; the optional `overlay` sub-object defines what appears on screen. Argo records the timestamp of each mark, generates TTS clips, and aligns them to produce the final narrated video.
+Each `scene` in the manifest maps to a `narration.mark()` call in the script. The `text` field is spoken narration; the optional `overlay` sub-object defines what appears on screen. Nemo records the timestamp of each mark, generates TTS clips, and aligns them to produce the final narrated video.
 
 ## Configuration
 
-### `argo.config.mjs`
+### `nemo.config.mjs`
 
 ```js
 import { defineConfig } from '@bhurghundii/nemo';
@@ -240,7 +238,7 @@ export default defineConfig({
 ```
 
 Set `video.cursorHighlight` to `true` for the default pseudo-cursor, or pass
-`{ color, radius, pulse, clickRipple, opacity }` to customize it. Argo injects
+`{ color, radius, pulse, clickRipple, opacity }` to customize it. Nemo injects
 the overlay when recording starts and restores it after top-level navigation,
 so demo scripts do not need to call `cursorHighlight()` themselves.
 
@@ -334,11 +332,11 @@ See `demos/mobile.demo.ts` for a complete mobile demo example.
 
 ### `playwright.config.ts`
 
-Argo scaffolds this for you via `nemo init`. The key settings:
+Nemo scaffolds this for you via `nemo init`. The key settings:
 
 ```ts
 import { defineConfig } from '@playwright/test';
-import config from './argo.config.mjs';
+import config from './nemo.config.mjs';
 
 const scale = Math.max(1, Math.round(config.video?.deviceScaleFactor ?? 1));
 const width = config.video?.width ?? 1920;
@@ -368,7 +366,7 @@ export default defineConfig({
 
 ```
 nemo init                          Scaffold demo files + config
-nemo init --from <test>            Convert Playwright test to Argo demo
+nemo init --from <test>            Convert Playwright test to Nemo demo
 nemo record <demo>                 Record browser session
 nemo tts generate <manifest>       Generate TTS clips from manifest
 nemo export <demo>                 Merge video + audio to MP4
@@ -400,7 +398,7 @@ Options:
 
 ### Overlay Blocks
 
-Argo ships 12 curated overlay blocks for demo narratives. Reference them from `.scenes.json`:
+Nemo ships 12 curated overlay blocks for demo narratives. Reference them from `.scenes.json`:
 
 ```json
 {
@@ -492,7 +490,7 @@ Use an installed **block** as an export-time cutaway with the `hf-block` overlay
 }
 ```
 
-`hf-block` is fundamentally different from `hf-component`: during recording it's a no-op (just paces the wait, nothing is injected into the page), and the block's GSAP timeline is rendered afterward — at export time — in a separate headless Chromium pass that seeks the block's `window.__timelines` entry frame-by-frame and screenshots it with a transparent background. The resulting PNG sequence is composited over the recording as a cutaway overlay (an `enable`-gated ffmpeg `overlay`), so it never changes the video's total duration. Frames are cached by content hash at `.argo/<demo>/hf-blocks/<hash>/` — an unchanged block/params/duration/fps/size combo skips the browser launch entirely on the next export.
+`hf-block` is fundamentally different from `hf-component`: during recording it's a no-op (just paces the wait, nothing is injected into the page), and the block's GSAP timeline is rendered afterward — at export time — in a separate headless Chromium pass that seeks the block's `window.__timelines` entry frame-by-frame and screenshots it with a transparent background. The resulting PNG sequence is composited over the recording as a cutaway overlay (an `enable`-gated ffmpeg `overlay`), so it never changes the video's total duration. Frames are cached by content hash at `.nemo/<demo>/hf-blocks/<hash>/` — an unchanged block/params/duration/fps/size combo skips the browser launch entirely on the next export.
 
 The window the block plays over defaults to the scene's placement (from mark to the next mark); `durationMs` can shrink that window or extend it into the dead time after the scene (capped at the next scene's start, or left open on the last scene). `fit` is `'cover'` (scaled to fill the frame, the default) or `{ x, y, scale }` for a positioned/scaled placement. `holdLastFrame: true` pins the block's final frame instead of linearly retiming its whole timeline into the window — useful when the window is much shorter than the block's natural animation length.
 
@@ -507,7 +505,7 @@ Every overlay supports two kinds of `motion`: a named CSS preset (`none`, `fade-
   "scene": "hero",
   "overlay": {
     "type": "headline-card",
-    "title": "Argo",
+    "title": "Nemo",
     "kicker": "Demo videos, locally",
     "motion": {
       "type": "gsap",
@@ -518,13 +516,13 @@ Every overlay supports two kinds of `motion`: a named CSS preset (`none`, `fade-
 }
 ```
 
-`GsapTween` fields: `from` / `to` / `fromTo`, `duration`, `delay`, `ease`, `stagger`, `target` (CSS selector inside the overlay root), `repeat`, `yoyo`. Allowed eases and animation vars are whitelisted; `nemo validate` rejects unknown values. Raw GSAP code via `motion.raw` is off by default — enable with `overlays.allowRawGsap: true` if you need the escape hatch. GSAP ships with Argo and is injected into the recording page on demand.
+`GsapTween` fields: `from` / `to` / `fromTo`, `duration`, `delay`, `ease`, `stagger`, `target` (CSS selector inside the overlay root), `repeat`, `yoyo`. Allowed eases and animation vars are whitelisted; `nemo validate` rejects unknown values. Raw GSAP code via `motion.raw` is off by default — enable with `overlays.allowRawGsap: true` if you need the escape hatch. GSAP ships with Nemo and is injected into the recording page on demand.
 
 Blocks live under `src/blocks/<name>/` — see [demos/blocks-showcase](demos/blocks-showcase.demo.ts) for a complete example.
 
 ## API
 
-Argo exports Playwright fixtures and helpers for use in demo scripts:
+Nemo exports Playwright fixtures and helpers for use in demo scripts:
 
 ```ts
 import { test, expect, demoType } from '@bhurghundii/nemo';
@@ -581,7 +579,7 @@ choco install ffmpeg       # Windows
 
 ## How the pipeline works
 
-1. **TTS** — Generates WAV clips from the scenes manifest. Kokoro is the default (local, free), but you can swap in OpenAI, ElevenLabs, Gemini, Sarvam, or mlx-audio via `engines.*` factories. Clips are cached by content hash in `.argo/<demo>/clips/`.
+1. **TTS** — Generates WAV clips from the scenes manifest. Kokoro is the default (local, free), but you can swap in OpenAI, ElevenLabs, Gemini, Sarvam, or mlx-audio via `engines.*` factories. Clips are cached by content hash in `.nemo/<demo>/clips/`.
 
    ```js
    import { defineConfig, engines } from '@bhurghundii/nemo';
@@ -605,7 +603,7 @@ choco install ffmpeg       # Windows
 
    Sizes are `node_modules` on disk for that package alone in an empty
    project. They do not simply add up, because engines share transitive
-   dependencies with Argo. Measured end to end, a project install comes to
+   dependencies with Nemo. Measured end to end, a project install comes to
    about 27 MB with no engine, 47 MB with OpenAI, and 435 MB with Kokoro.
 
    The commands above are for a project-local install. A **global** install
@@ -735,7 +733,7 @@ export default defineConfig({
 
 16 shaders are available: `crosswarp`, `swirl`, `ripple`, `luma-mask`, `light-leak`, `domain-warp`, `ridged-burn`, `thermal-distortion`, `swirl-vortex`, `whip-pan`, `gravitational-lens`, `cinematic-zoom`, `chromatic-split`, `flash-through-white`, `sdf-iris`, `ripple-waves`.
 
-The first five are adapted from [gl-transitions.com](https://gl-transitions.com) (MIT); the remaining 11 are ported from [hyperframes](https://github.com/heygen-com/hyperframes) (Apache-2.0). First export launches headless Chromium to pre-render shader frames; cached at `.argo/<demo>/shaders/<hash>/` so subsequent exports skip the browser launch.
+The first five are adapted from [gl-transitions.com](https://gl-transitions.com) (MIT); the remaining 11 are ported from [hyperframes](https://github.com/heygen-com/hyperframes) (Apache-2.0). First export launches headless Chromium to pre-render shader frames; cached at `.nemo/<demo>/shaders/<hash>/` so subsequent exports skip the browser launch.
 
 `export.transition.accent` (default `'#0ea5e9'`) tints edge glow/burn in accent-aware shaders: `domain-warp`, `ridged-burn`, `thermal-distortion`, `sdf-iris`, `ripple-waves`.
 
@@ -784,9 +782,9 @@ export: {
 
 ### Export Quality
 
-Argo's H.264 output is tagged BT.709 color space, uses x264 adaptive quantization (`aq-mode=3`) to reduce banding on gradients, and converts Chrome's full-range RGB to H.264 TV range. Tags ensure colors match across Safari, TVs, and mobile players.
+Nemo's H.264 output is tagged BT.709 color space, uses x264 adaptive quantization (`aq-mode=3`) to reduce banding on gradients, and converts Chrome's full-range RGB to H.264 TV range. Tags ensure colors match across Safari, TVs, and mobile players.
 
-**GPU encoding.** Argo auto-detects GPU encoders and uses them when available:
+**GPU encoding.** Nemo auto-detects GPU encoders and uses them when available:
 
 - macOS: `h264_videotoolbox`
 - NVIDIA: `h264_nvenc`
@@ -795,10 +793,10 @@ Argo's H.264 output is tagged BT.709 color space, uses x264 adaptive quantizatio
 
 Typical speedup: 3-10x on macOS, 5-15x on NVIDIA. Falls back to libx264 when no GPU encoder is available.
 
-Disable GPU encoding with `ARGO_USE_GPU=0` (e.g., for deterministic CI builds):
+Disable GPU encoding with `NEMO_USE_GPU=0` (e.g., for deterministic CI builds):
 
 ```bash
-ARGO_USE_GPU=0 nemo pipeline my-demo
+NEMO_USE_GPU=0 nemo pipeline my-demo
 ```
 
 ### Studio Polish
@@ -892,7 +890,7 @@ Opens a dashboard listing every discovered demo with build status, video size, r
 
 ### Video Import
 
-Bring any existing video into Argo for post-production — add voiceover, overlays, and scene boundaries:
+Bring any existing video into Nemo for post-production — add voiceover, overlays, and scene boundaries:
 
 ```bash
 npx nemo import recording.mp4              # import with auto-detected name
@@ -904,7 +902,7 @@ Import scaffolds a `.scenes.json` manifest and `.timing.json` from the video. In
 
 ## Example
 
-A self-contained example is in [`example/`](example/) — it records a demo of Argo's own showcase page:
+A self-contained example is in [`example/`](example/) — it records a demo of Nemo's own showcase page:
 
 ```bash
 cd example && npm install && npx playwright install webkit
@@ -914,11 +912,11 @@ npm run demo       # in another
 
 ## LLM Skill
 
-Argo ships as a **Claude Code skill** so LLMs can create demo videos autonomously. Install it as a plugin:
+Nemo ships as a **Claude Code skill** so LLMs can create demo videos autonomously. Install it as a plugin:
 
 ```bash
 # In Claude Code
-/plugin marketplace add shreyaskarnik/argo
+/plugin marketplace add bhurghundii/nemo
 ```
 
 The skill teaches Claude how to write demo scripts, scenes manifests, overlay cues, and run the pipeline — no manual guidance needed.

@@ -25,7 +25,7 @@ describe('computeWaveform', () => {
   let tmp: string;
 
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-waveform-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-waveform-'));
     clearWaveformCache();
   });
 

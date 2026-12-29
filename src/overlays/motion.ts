@@ -7,7 +7,7 @@ import { isGsapMotion } from './gsap-motion.js';
  */
 export function getMotionCSS(motion: MotionPreset, elementId: string): string {
   if (isGsapMotion(motion)) return '';
-  const animName = `argo-${motion}-${elementId}`;
+  const animName = `nemo-${motion}-${elementId}`;
   switch (motion) {
     case 'fade-in':
       return `@keyframes ${animName} { from { opacity: 0; } to { opacity: 1; } }`;
@@ -21,7 +21,7 @@ export function getMotionCSS(motion: MotionPreset, elementId: string): string {
 
 export function getMotionStyles(motion: MotionPreset, elementId: string): Record<string, string> {
   if (isGsapMotion(motion)) return {};
-  const animName = `argo-${motion}-${elementId}`;
+  const animName = `nemo-${motion}-${elementId}`;
   switch (motion) {
     case 'fade-in':
       return { animation: `${animName} 300ms ease-out forwards` };

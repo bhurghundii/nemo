@@ -1,7 +1,7 @@
 /**
  * Canonical showcase demo.
  *
- * Each scene maps to a major Argo capability cluster so one recording can tell
+ * Each scene maps to a major Nemo capability cluster so one recording can tell
  * the full product story without fragmenting into multiple demos.
  *
  * Prerequisites:
@@ -152,7 +152,7 @@ test('showcase', async ({ page, narration }) => {
     await showOverlay(page, 'studio', {
       type: 'block',
       block: 'tiktok-follow',
-      props: { handle: '@argo', name: 'Argo' },
+      props: { handle: '@nemo', name: 'Nemo' },
       placement: 'bottom-left',
       autoBackground: true,
     }, blockBeat);
@@ -160,7 +160,7 @@ test('showcase', async ({ page, narration }) => {
     await showOverlay(page, 'studio', {
       type: 'block',
       block: 'instagram-follow',
-      props: { handle: '@argo', name: 'Argo', verified: true },
+      props: { handle: '@nemo', name: 'Nemo', verified: true },
       placement: 'bottom-left',
       autoBackground: true,
     }, blockBeat);
@@ -168,7 +168,7 @@ test('showcase', async ({ page, narration }) => {
     await showOverlay(page, 'studio', {
       type: 'block',
       block: 'app-showcase',
-      props: { title: 'Argo', subtitle: 'Demos as code.', cta: 'Get started', accentColor: '#60a5fa' },
+      props: { title: 'Nemo', subtitle: 'Demos as code.', cta: 'Get started', accentColor: '#60a5fa' },
       placement: 'bottom-left',
       autoBackground: true,
     }, blockBeat);

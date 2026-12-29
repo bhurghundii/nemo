@@ -8,7 +8,7 @@ describe('isImportedVideo', () => {
   let dir: string;
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'argo-overlay-'));
+    dir = await mkdtemp(join(tmpdir(), 'nemo-overlay-'));
   });
 
   afterEach(async () => {
@@ -112,11 +112,11 @@ describe('buildOverlayPngsForImport with hf-* overlays', () => {
     const { join } = await import('node:path');
     const { buildOverlayPngsForImport } = await import('../src/overlays/render-to-png.js');
 
-    const root = mkdtempSync(join(tmpdir(), 'argo-hf-import-'));
+    const root = mkdtempSync(join(tmpdir(), 'nemo-hf-import-'));
     try {
-      const argoDir = join(root, '.argo');
-      mkdirSync(join(argoDir, 'demo'), { recursive: true });
-      write(join(argoDir, 'demo', '.imported'), '');
+      const nemoDir = join(root, '.nemo');
+      mkdirSync(join(nemoDir, 'demo'), { recursive: true });
+      write(join(nemoDir, 'demo', '.imported'), '');
       const manifestPath = join(root, 'demo.scenes.json');
       write(manifestPath, JSON.stringify([
         { scene: 'a', overlay: { type: 'hf-block', name: 'logo-reveal' } },
@@ -124,7 +124,7 @@ describe('buildOverlayPngsForImport with hf-* overlays', () => {
       ]));
 
       const result = await buildOverlayPngsForImport({
-        argoDir,
+        nemoDir,
         demoName: 'demo',
         manifestPath,
         placements: [

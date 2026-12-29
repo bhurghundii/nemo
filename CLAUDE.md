@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## About
 
-Argo turns Playwright demo scripts into polished product demo videos with AI voiceover. Users write a Playwright test, add a scenes manifest (`.scenes.json`), and run `nemo pipeline` to get an MP4 with screen recording, overlays, and narration — all locally, no cloud services required.
+Nemo turns Playwright demo scripts into polished product demo videos with AI voiceover. Users write a Playwright test, add a scenes manifest (`.scenes.json`), and run `nemo pipeline` to get an MP4 with screen recording, overlays, and narration — all locally, no cloud services required.
 
 ## Build & Test
 
@@ -14,7 +14,7 @@ Argo turns Playwright demo scripts into polished product demo videos with AI voi
 - E2E tests require Playwright browsers: `npx playwright install chromium`
 - No separate lint command currently configured
 - Kokoro TTS defaults: model `onnx-community/Kokoro-82M-v1.0-ONNX`, dtype `q8`
-- Clear TTS cache if voiceover text changes: `rm -rf .argo/<demo>/clips`
+- Clear TTS cache if voiceover text changes: `rm -rf .nemo/<demo>/clips`
 
 ## Optional Engine Dependencies (`src/optional-deps.ts`)
 
@@ -22,15 +22,15 @@ All six TTS/STT SDKs (`kokoro-js`, `@huggingface/transformers`, `openai`, `@elev
 
 - Every adapter loads its SDK through `importOptional()`, which converts `ERR_MODULE_NOT_FOUND` into an install hint and lets every other failure propagate untouched. Never replace it with a bare `catch` that assumes "missing package" (that was the old behaviour and it misreported broken installs).
 - `src/tts/transcribe.ts` MUST keep its `@huggingface/transformers` import dynamic. A top-level import there is reachable from `src/cli.ts`, so it breaks *every* command (`validate`, `export`, `doctor`) when the package is absent, in all three install modes. This was the single blocker to the whole design.
-- `@huggingface/transformers` is declared `^3.5.1 || ^4.2.0` on purpose. `kokoro-js@1.2.1` wants `^3.5.1`; pinning Argo to `^4` forces a second nested copy plus a second ONNX runtime (~765 MB vs ~410 MB) because `overrides` only apply in a root `package.json` and stop working once Argo is a dependency. Word-level Whisper timestamps are verified working on 3.8.1.
-- The permissive peer *range* does not license a permissive install *hint*. `TRANSFORMERS_DEP`, `WHISPER_DEP` and `MUSICGEN_DEP` all print `@huggingface/transformers@3`, because `latest` is 4.x and a bare `npm i` next to an existing `kokoro-js` produces exactly the two-runtime tree above. Every command Argo prints must resolve to the major `kokoro-js` shares; `tests/optional-deps.test.ts` pins this. Drop the pin only when `kokoro-js` moves to v4.
-- Neither `isDepInstalled()` nor `detectInstallMode()` may propagate a resolver failure. A probe can fail without the package being absent: `ERR_INVALID_PACKAGE_CONFIG` from an interrupted install, `ERR_PACKAGE_PATH_NOT_EXPORTED` from an `exports` map with no matching condition (which this package shipped once, see Publishing). Both run inside `importOptional`'s `catch`, where a throw replaces the import error the user needs, and `nemo doctor` calls `detectInstallMode()` before anything else, so a throw there costs the whole table on exactly the broken tree the command exists to diagnose. `isDepInstalled` answers "not known to be absent" and `detectInstallMode` falls back to `project`. Both recover only on errors carrying a `code`: a bug in Argo surfaces as a bare `TypeError` and must still throw.
+- `@huggingface/transformers` is declared `^3.5.1 || ^4.2.0` on purpose. `kokoro-js@1.2.1` wants `^3.5.1`; pinning Nemo to `^4` forces a second nested copy plus a second ONNX runtime (~765 MB vs ~410 MB) because `overrides` only apply in a root `package.json` and stop working once Nemo is a dependency. Word-level Whisper timestamps are verified working on 3.8.1.
+- The permissive peer *range* does not license a permissive install *hint*. `TRANSFORMERS_DEP`, `WHISPER_DEP` and `MUSICGEN_DEP` all print `@huggingface/transformers@3`, because `latest` is 4.x and a bare `npm i` next to an existing `kokoro-js` produces exactly the two-runtime tree above. Every command Nemo prints must resolve to the major `kokoro-js` shares; `tests/optional-deps.test.ts` pins this. Drop the pin only when `kokoro-js` moves to v4.
+- Neither `isDepInstalled()` nor `detectInstallMode()` may propagate a resolver failure. A probe can fail without the package being absent: `ERR_INVALID_PACKAGE_CONFIG` from an interrupted install, `ERR_PACKAGE_PATH_NOT_EXPORTED` from an `exports` map with no matching condition (which this package shipped once, see Publishing). Both run inside `importOptional`'s `catch`, where a throw replaces the import error the user needs, and `nemo doctor` calls `detectInstallMode()` before anything else, so a throw there costs the whole table on exactly the broken tree the command exists to diagnose. `isDepInstalled` answers "not known to be absent" and `detectInstallMode` falls back to `project`. Both recover only on errors carrying a `code`: a bug in Nemo surfaces as a bare `TypeError` and must still throw.
 - `detectInstallMode()` distinguishes project / global / npx, because the correct install command differs. Global trees do not hoist, so Kokoro needs `npm i -g kokoro-js@1 @huggingface/transformers@3` in **one** command; two separate `npm i -g` runs produce two ONNX copies (~840 MB vs ~410 MB). Detection resolves `@bhurghundii/nemo` from the cwd and compares identity with the running copy, which keeps pnpm, nested npm, and Yarn PnP working without path-string special cases.
 - Surfaces that report engine availability: `nemo doctor` (full table), `nemo init` (hint when nothing is installed), and the adapters' runtime errors. Keep them consistent when adding an engine.
 
 ## Publishing
 
-- Package: `@bhurghundii/nemo` (npm org: `@argo-video`)
+- Package: `@bhurghundii/nemo`
 - Publishing is automated via GitHub Actions OIDC trusted publishing (no NPM_TOKEN needed)
 - To release: bump version in package.json, tag, create GitHub release → workflow handles the rest
 - IMPORTANT: The `exports` map in package.json must include a `"default"` condition alongside `"import"` — without it, consuming projects that lack `"type": "module"` fail with `No "exports" main defined`
@@ -45,8 +45,8 @@ All six TTS/STT SDKs (`kokoro-js`, `@huggingface/transformers`, `openai`, `@elev
 
 The system is a 4-step pipeline: **TTS → Record → Align → Export**
 
-- **TTS** (`src/tts/`): Generates voice clips from `.scenes.json` manifests. Pluggable engine system with 7 built-in adapters in `src/tts/engines/`: Kokoro (default), OpenAI, ElevenLabs, Gemini, Sarvam, mlx-audio, Transformers (generic HuggingFace pipeline). Selected via `engines.*` factory functions in config. Cloud engines lazy-load their SDKs. All audio normalized to mono Float32 24kHz WAV via `convertToWav()` (ffmpeg). Clips are content-addressed cached (SHA256 of scene+text+voice+speed+lang) in `.argo/<demo>/clips/`. Cloud engine API keys are validated lazily at `generate()` time, not constructor — so non-TTS commands like `nemo validate` work without keys. Kokoro's ONNX runtime is not safe for concurrent `generate()` calls — clips generate sequentially despite shared init promise.
-- **Record** (`src/record.ts`): Runs Playwright demo script under `@playwright/test`. Recording itself is driven by `narration.startRecording(page)` inside the demo (`page.screencast.start` from Playwright 1.59), not by Playwright's auto `recordVideo`. The generated config sets `video: 'off'` and the screencast lands at `.argo/<demo>/video.webm` via `ARGO_SCREENCAST_PATH`. Critical: `trace: 'on'` and `screencast.start()` cannot coexist — both engines pin the page render at trace's snapshot resolution (800×450 on webkit, intermittent white frames on chromium), so the generated config keeps trace off. The `screencast.start()` call passes `onFrame` when either `ARGO_LIVE_FRAME_PATH` (preview live thumbnail) or `ARGO_THUMBS_DIR` (per-scene scrubber JPEGs) is set; `narration.mark()` flips a `_pendingThumbScene` flag that the next `onFrame` consumes to write `<thumbsDir>/<scene>.jpg`. Optional `video.showActions: true | { position, fontSize, duration }` calls `page.screencast.showActions()` immediately after `start()` to auto-annotate every Playwright interaction (clicks/fills) in the recording.
+- **TTS** (`src/tts/`): Generates voice clips from `.scenes.json` manifests. Pluggable engine system with 7 built-in adapters in `src/tts/engines/`: Kokoro (default), OpenAI, ElevenLabs, Gemini, Sarvam, mlx-audio, Transformers (generic HuggingFace pipeline). Selected via `engines.*` factory functions in config. Cloud engines lazy-load their SDKs. All audio normalized to mono Float32 24kHz WAV via `convertToWav()` (ffmpeg). Clips are content-addressed cached (SHA256 of scene+text+voice+speed+lang) in `.nemo/<demo>/clips/`. Cloud engine API keys are validated lazily at `generate()` time, not constructor — so non-TTS commands like `nemo validate` work without keys. Kokoro's ONNX runtime is not safe for concurrent `generate()` calls — clips generate sequentially despite shared init promise.
+- **Record** (`src/record.ts`): Runs Playwright demo script under `@playwright/test`. Recording itself is driven by `narration.startRecording(page)` inside the demo (`page.screencast.start` from Playwright 1.59), not by Playwright's auto `recordVideo`. The generated config sets `video: 'off'` and the screencast lands at `.nemo/<demo>/video.webm` via `NEMO_SCREENCAST_PATH`. Critical: `trace: 'on'` and `screencast.start()` cannot coexist — both engines pin the page render at trace's snapshot resolution (800×450 on webkit, intermittent white frames on chromium), so the generated config keeps trace off. The `screencast.start()` call passes `onFrame` when either `NEMO_LIVE_FRAME_PATH` (preview live thumbnail) or `NEMO_THUMBS_DIR` (per-scene scrubber JPEGs) is set; `narration.mark()` flips a `_pendingThumbScene` flag that the next `onFrame` consumes to write `<thumbsDir>/<scene>.jpg`. Optional `video.showActions: true | { position, fontSize, duration }` calls `page.screencast.showActions()` immediately after `start()` to auto-annotate every Playwright interaction (clicks/fills) in the recording.
 - **Align** (`src/tts/align.ts`): Places audio clips at scene timestamps from timing data. Prevents overlap with 100ms gaps. Mixes into single WAV (Float32, 24kHz).
 - **Export** (`src/export.ts`): Merges video + aligned audio via ffmpeg into final MP4. Supports optional MP4 thumbnail embedding via `export.thumbnailPath` config (ffmpeg attached_pic stream). CRITICAL: `-shortest` must be skipped when thumbnail is present — PNG has 0 duration and truncates the entire output. Embeds chapter markers from scene placements via ffmpeg metadata. Input indices are dynamic based on presence of chapters/thumbnail. Silent mode: when no `narration-aligned.wav` exists, exports video-only (no audio input, no `-c:a`, no `-shortest`). Shows a progress bar during encoding when total duration is known (uses ffmpeg's `-progress pipe:1`). Supports multi-format export: `1:1` (square blur-fill), `9:16` (vertical blur-fill), and `gif` (two-pass palette-optimized animated GIF). Audio loudnorm: `export.audio.loudnorm` applies EBU R128 (-16 LUFS) via `-af loudnorm` or inside `filter_complex` when transitions are active. Viewport-native variants: `export.variants` re-records at different viewports (TTS shared, record+export per variant).
 ### Export Quality (`src/export.ts`, `src/gpu-encoder.ts`)
@@ -63,7 +63,7 @@ GPU encoder detection via `src/gpu-encoder.ts` probes `ffmpeg -encoders` at expo
 - VAAPI: `-qp {crf}` + `-vaapi_device /dev/dri/renderD128` + `format=nv12,hwupload` filter chain
 - QSV: `-preset {preset} -global_quality {crf}`
 
-Opt out via `ARGO_USE_GPU=0` for deterministic CI (libx264 fallback).
+Opt out via `NEMO_USE_GPU=0` for deterministic CI (libx264 fallback).
 
 `-x264-params` does not apply when using a GPU encoder — container color tags cover those cases since GPU encoders don't have a `-x264-params` equivalent. Quality parity is close but not identical to libx264 at the same CRF — expected trade-off for the speedup.
 
@@ -77,7 +77,7 @@ Both the primary export path and blur-fill format variants (1:1, 9:16) are encod
 
 Pre-rendered WebGL shader transitions. At export time, a pre-pass extracts two boundary frames per scene boundary (last frame of outgoing, first frame of incoming) via ffmpeg, then Playwright Chromium renders the GLSL shader at each of `N = D × fps` progress values, producing a PNG sequence. `buildShaderSpliceFilter` generates a filter_complex three-segment concat (`scene_a + PNG_seq + scene_b`) that replaces the fade window.
 
-Cache key: `sha256(shader, durationMs, fps, width, height, sha256(aPng), sha256(bPng), accent)`. Cached at `.argo/<demo>/shaders/<hash>/`. Second export with unchanged boundaries hits cache with no browser launch.
+Cache key: `sha256(shader, durationMs, fps, width, height, sha256(aPng), sha256(bPng), accent)`. Cached at `.nemo/<demo>/shaders/<hash>/`. Second export with unchanged boundaries hits cache with no browser launch.
 
 Shaders live in `src/transitions/shaders/*.glsl`. Build step copies `.glsl` files to `dist/` (tsc does not). v1 ships: `crosswarp`, `swirl`, `ripple`, `luma-mask`, `light-leak` — adapted from gl-transitions.com (MIT), plus 11 hyperframes ports (Apache-2.0): `domain-warp`, `ridged-burn`, `thermal-distortion`, `swirl-vortex`, `whip-pan`, `gravitational-lens`, `cinematic-zoom`, `chromatic-split`, `flash-through-white`, `sdf-iris`, `ripple-waves`. `export.transition.accent` (default `'#0ea5e9'`) tints accent-aware shaders: `domain-warp`, `ridged-burn`, `thermal-distortion`, `sdf-iris`, `ripple-waves`.
 
@@ -99,7 +99,7 @@ Pipeline orchestration: `src/pipeline.ts` → CLI entry: `src/cli.ts` (Commander
 
 Injected into the browser during recording via `page.evaluate()`. Uses a zone-based positioning system (6 fixed positions) with template rendering (lower-third, headline-card, callout, image-card) and CSS motion presets (fade-in, slide-in).
 
-Overlay cues use discriminated unions — each template type has its own TypeScript type with `type` as the discriminant field. `showOverlay`/`withOverlay` resolve overlay content from the `.scenes.json` manifest at runtime via `ARGO_OVERLAYS_PATH` env var. Demo scripts only provide duration/action — overlay content lives in the manifest. Full inline cues are still supported for backward compatibility.
+Overlay cues use discriminated unions — each template type has its own TypeScript type with `type` as the discriminant field. `showOverlay`/`withOverlay` resolve overlay content from the `.scenes.json` manifest at runtime via `NEMO_OVERLAYS_PATH` env var. Demo scripts only provide duration/action — overlay content lives in the manifest. Full inline cues are still supported for backward compatibility.
 
 Overlay injection includes a no-op `page.evaluate(() => {})` fence before injecting to flush pending browser renders. Apps with aggressive DOM updates (like sift's table engine) can remove freshly injected elements if they have a render cycle queued from the same tick as `narration.mark()`. The fence adds one CDP round-trip (~1-5ms) but prevents flashing. Fire-and-forget `showOverlay` calls use instance IDs — `removeZone` only removes if the element's instance matches, preventing a previous scene's cleanup from killing a newer overlay in the same zone.
 
@@ -109,9 +109,9 @@ Overlays accept a GSAP-driven `motion` object alongside the CSS presets. `Motion
 
 Runtime: GSAP's UMD bundle (`node_modules/gsap/dist/gsap.min.js`, ~73KB) is read once per Node process (cached) and injected lazily into each page via `page.addScriptTag({ content })`. A `WeakSet<Page>` tracks injection per page; pages that already expose `window.gsap` are left alone. `showOverlay` times the exit so the visible window lands at the requested `durationMs`: `hold = durationMs - (out.duration + out.delay) * 1000`, then `out` fires, then `removeZone`. `withOverlay` fires `in` (+ `loop` if present) after inject and `out` before remove inside the `finally` block. `motion.ts` returns empty CSS/styles for GsapMotion — GSAP applies its own inline styles.
 
-Security: `GSAP_EASES` and `GSAP_VAR_KEYS` whitelists reject unknown easings and animation props at `nemo validate` time. `motion.raw` (a string executed via `new Function('gsap', 'root', raw)`) is gated by `config.overlays.allowRawGsap` — the validator rejects it when false, and the runtime also re-checks `ARGO_ALLOW_RAW_GSAP=1` before executing. Both layers matter: inline cues passed to `showOverlay` never hit the validator.
+Security: `GSAP_EASES` and `GSAP_VAR_KEYS` whitelists reject unknown easings and animation props at `nemo validate` time. `motion.raw` (a string executed via `new Function('gsap', 'root', raw)`) is gated by `config.overlays.allowRawGsap` — the validator rejects it when false, and the runtime also re-checks `NEMO_ALLOW_RAW_GSAP=1` before executing. Both layers matter: inline cues passed to `showOverlay` never hit the validator.
 
-Env bridge: `config.overlays.allowRawGsap` → `record()` → `ARGO_ALLOW_RAW_GSAP` → Playwright subprocess → `gsap-runtime.ts`. All config-to-Playwright bridges must be added in both `src/pipeline.ts` call sites (primary + variants).
+Env bridge: `config.overlays.allowRawGsap` → `record()` → `NEMO_ALLOW_RAW_GSAP` → Playwright subprocess → `gsap-runtime.ts`. All config-to-Playwright bridges must be added in both `src/pipeline.ts` call sites (primary + variants).
 
 ### Blocks (`src/blocks/`)
 
@@ -121,7 +121,7 @@ Blocks plug into `renderTemplate()` via the `type: 'block'` cue variant. Props m
 
 Static v1 blocks: `x-post`, `macos-notification`, `yt-lower-third`, `data-chart`, `spotify-card`.
 
-Animated blocks (ship with `defaultMotion` using GSAP): `instagram-follow` (pulsing Follow button), `tiktok-follow` (rotating avatar ring + side slide), `reddit-post` (upvote card, simple entrance), `logo-outro` (scale-in end-card), `flowchart` (stacked nodes + arrows revealed with stagger), `app-showcase` (hero card with floating icon loop), `ui-3d-reveal` (perspective tilt-to-flat reveal of a screenshot). These use `BlockDefinition.defaultMotion` — a cue-level `motion` still overrides. Inspired by hyperframes blocks of the same names (Apache-2.0); implementations are original. Selector hooks used by motion loops/staggers: `.argo-ig-follow-btn`, `.argo-tt-ring`, `.argo-app-hero`, `.argo-3d-image`, `.argo-flow-node, .argo-flow-arrow`.
+Animated blocks (ship with `defaultMotion` using GSAP): `instagram-follow` (pulsing Follow button), `tiktok-follow` (rotating avatar ring + side slide), `reddit-post` (upvote card, simple entrance), `logo-outro` (scale-in end-card), `flowchart` (stacked nodes + arrows revealed with stagger), `app-showcase` (hero card with floating icon loop), `ui-3d-reveal` (perspective tilt-to-flat reveal of a screenshot). These use `BlockDefinition.defaultMotion` — a cue-level `motion` still overrides. Inspired by hyperframes blocks of the same names (Apache-2.0); implementations are original. Selector hooks used by motion loops/staggers: `.nemo-ig-follow-btn`, `.nemo-tt-ring`, `.nemo-app-hero`, `.nemo-3d-image`, `.nemo-flow-node, .nemo-flow-arrow`.
 
 These built-in blocks ship inside the package (`src/blocks/`) — distinct from the hyperframes registry items installed into `blocksDir` by `nemo add` (see HyperFrames Catalog below).
 
@@ -139,7 +139,7 @@ Trust model: components are trusted-at-install (user ran `nemo add`, files are g
 
 **`hf-block` cutaway cue** (`src/hf/block-render.ts`, `src/hf/block-filter.ts`): `{ type: 'hf-block', name, params?, durationMs?, fit?: 'cover' | {x,y,scale}, holdLastFrame? }`. Unlike `hf-component` (live DOM injection), `hf-block` is a no-op at recording time — it only paces the wait, nothing is injected into the page. The block's paused GSAP timeline is rendered later, at export time, by a dedicated headless Chromium pre-pass (`renderBlockFrames`) that loads the installed `blocks/<name>/<name>.html`, waits for the hyperframes convention `window.__timelines[<id>] = { duration(), pause(), seek(t) }` to register, then seeks it frame-by-frame and screenshots each frame with `omitBackground: true` for an alpha PNG sequence. `holdLastFrame` pins the timeline at its native duration instead of linearly retiming the whole animation into the window; sampling is edge-inclusive (last frame lands exactly at the window end) with an N=1 midpoint fallback.
 
-Content-addressed cache at `.argo/<demo>/hf-blocks/<hash>/` — `computeBlockHash(blockHtml, params, durationMs, fps, width, height)` — a cache hit skips the Chromium launch entirely (`renderHfBlocks` in `block-render.ts` shares one browser instance lazily across cache misses in a batch, mirroring the shader-render pre-pass pattern).
+Content-addressed cache at `.nemo/<demo>/hf-blocks/<hash>/` — `computeBlockHash(blockHtml, params, durationMs, fps, width, height)` — a cache hit skips the Chromium launch entirely (`renderHfBlocks` in `block-render.ts` shares one browser instance lazily across cache misses in a batch, mirroring the shader-render pre-pass pattern).
 
 `resolveHfBlockCues(rawManifest, placements)` anchors each cue to its scene's placement window: `endMs = startMs + (durationMs ?? windowMs)`, capped at the placement's own `endMs` unless the requested duration overshoots — in which case it's allowed to run into the gap after the scene, capped at the next placement's `startMs` (uncapped on the last scene; ffmpeg's `enable=between(t,...)` window is naturally clipped by the video's total duration regardless). Scenes with no matching placement are skipped with a warning, same as overlays/subtitles.
 
@@ -210,7 +210,7 @@ ffmpeg gotchas discovered during implementation:
 
 ### AI Music Generation (`src/music/musicgen.ts` + preview UI)
 
-MusicGen (Xenova/musicgen-small) generates background music from text prompts. Runs in the **browser** preview UI via Web Worker + WebGPU (NOT in the Node.js pipeline). The preview server serves `/musicgen-worker.js` as a same-origin module worker (blob URL workers can't cross-origin import from CDN). Generated WAV is saved to `.argo/<demo>/music/bgm.wav` and picked up by the export pipeline via `audio.music`. CRITICAL: must use `device: 'webgpu'` — WASM fallback is orders of magnitude slower. Use `q4` dtype to reduce model size (~450MB vs 1.8GB fp32).
+MusicGen (Xenova/musicgen-small) generates background music from text prompts. Runs in the **browser** preview UI via Web Worker + WebGPU (NOT in the Node.js pipeline). The preview server serves `/musicgen-worker.js` as a same-origin module worker (blob URL workers can't cross-origin import from CDN). Generated WAV is saved to `.nemo/<demo>/music/bgm.wav` and picked up by the export pipeline via `audio.music`. CRITICAL: must use `device: 'webgpu'` — WASM fallback is orders of magnitude slower. Use `q4` dtype to reduce model size (~450MB vs 1.8GB fp32).
 
 ### Cursor Highlight (`src/cursor.ts`)
 
@@ -220,7 +220,7 @@ MusicGen (Xenova/musicgen-small) generates background music from text prompts. R
 
 Custom `test` fixture extends Playwright's `test` with a `narration` fixture that records `Date.now()` timestamps for each `mark()` call, flushed to `.timing.json` after test completion.
 
-## Argo Pipeline
+## Nemo Pipeline
 
 - Order: TTS → Record → Align → Export → (optional: Speed Ramp) (not Record first)
 - `nemo tts generate` takes a file path (`demos/name.scenes.json`), not a bare demo name
@@ -233,12 +233,12 @@ Custom `test` fixture extends Playwright's `test` with a `narration` fixture tha
 - `--base-url <url>` flag on `record` and `pipeline` overrides `config.baseURL`
 - `--headed` flag on `record` and `pipeline` runs the browser in visible mode
 - `--all` flag on `pipeline` runs all demos in batch (sequential execution, continues on failure)
-- `nemo init --from <test.spec.ts>` converts existing Playwright tests into Argo demos (parses scene boundaries from `test.step()`, `page.goto()`, comments, and action clusters)
+- `nemo init --from <test.spec.ts>` converts existing Playwright tests into Nemo demos (parses scene boundaries from `test.step()`, `page.goto()`, comments, and action clusters)
 - README config/CLI/API snippets must stay in sync with code changes (check after modifying config schema, CLI options, or scaffold templates)
 - Demo names are validated at the CLI boundary: only `[a-zA-Z0-9][a-zA-Z0-9_-]*` allowed. This prevents path traversal — maintain this validation if adding new commands that accept demo names.
 - `tts generate` derives demoName via `basename()` from the manifest path (strips `.scenes.json` suffix) — do not use `/`-only regex (breaks on Windows paths)
 - Pipeline writes `<demo>.meta.json` alongside the video with TTS engine, voices, resolution, and export settings for provenance tracking
-- Live per-scene recording progress via JSONL sidecar: `narration.mark()` appends to `ARGO_PROGRESS_PATH`, `record()` polls and prints scene names
+- Live per-scene recording progress via JSONL sidecar: `narration.mark()` appends to `NEMO_PROGRESS_PATH`, `record()` polls and prints scene names
 - `post` array in scenes manifest supports `{ type: 'freeze', atMs, durationMs }` for freeze-frame holds — resolved to absolute positions, adjusts placements/chapters/subtitles
 - All export features (freeze, camera moves, music, watermark, loudnorm, sharpen, frame, motionBlur) must be wired through ALL export paths: pipeline, CLI `nemo export`, preview Export, and viewport variants — missing any path causes silent divergence
 
@@ -281,7 +281,7 @@ Nemo's progress and success messages are a little sassy ("yep yep, generating it
 - `--headed` on macOS shows a gray bar at bottom of video — browser chrome reduces viewport. Use headless (default) for final recordings.
 - Voiceover `text` is spoken only, never displayed — spell words phonetically to fix TTS pronunciation (e.g., `"sass"` for SaaS, `"A P I"` for API, `"cube control"` for kubectl). Overlay text is what viewers see. Kokoro via `kokoro-js` uses `phonemizer.js` (eSpeak NG) for G2P — the upstream `[word](/IPA/)` misaki syntax does NOT work. Use phonetic spelling instead. Phonetics differ per engine: Kokoro needs `tee tee ess` / `A.I.` / `M.L.X.`, OpenAI handles acronyms natively. When switching engines, update voiceover text.
 - Voice cloning: mlx-audio engine supports `refAudio` + `refText` options for cloning from a 15s reference clip. Qwen3-TTS produces best clone quality (CSM is lower). Scripts: `scripts/record-voice-ref.sh` (macOS mic recording), `scripts/voice-clone-preview.sh` (batch preview with manifest).
-- VS Code DX: demos run directly from VS Code's Playwright test panel. The narration fixture auto-discovers `demos/<testTitle>.scenes.json` when `ARGO_OVERLAYS_PATH` is not set. Overlays and effects work; timing uses fallback defaults (3000ms) until `nemo pipeline` generates `.scene-durations.json`. Auto-discovery uses `testInfo.file` basename (not `testInfo.title`) so it works regardless of test title. The env var is restored after each test to prevent leaking across tests in the same worker.
+- VS Code DX: demos run directly from VS Code's Playwright test panel. The narration fixture auto-discovers `demos/<testTitle>.scenes.json` when `NEMO_OVERLAYS_PATH` is not set. Overlays and effects work; timing uses fallback defaults (3000ms) until `nemo pipeline` generates `.scene-durations.json`. Auto-discovery uses `testInfo.file` basename (not `testInfo.title`) so it works regardless of test title. The env var is restored after each test to prevent leaking across tests in the same worker.
 - Effect timing pattern: derive beat durations from `durationFor()` minus setup wait, divided by effect count: `const totalMs = narration.durationFor('scene') - setupWaitMs; const beat = Math.floor(totalMs / numberOfEffects);` This keeps camera effects synchronized with voiceover. Hardcoded durations drift.
 - When using scene transitions, content changes (page navigation, slide switches) must happen BEFORE `narration.mark()` so the transition fades between old and new content. If content changes after mark(), the transition just pulses the same visual.
 - Demos must call `await narration.startRecording(page)` once setup (login, theme prep, navigation) is done and before the first `narration.mark()`. This calls `page.screencast.start()` and re-anchors the timeline so the first mark lands at t=0. Without it, no recording is produced under `nemo pipeline` (loud error).
@@ -292,18 +292,18 @@ Nemo's progress and success messages are a little sassy ("yep yep, generating it
 ## Scene Durations & Dynamic Timing
 
 - `narration.durationFor(scene, opts?)` computes wait times from TTS clip lengths (replaces hardcoded ms values in demo scripts)
-- Pipeline writes `.scene-durations.json` after TTS → env var `ARGO_SCENE_DURATIONS_PATH` passes it to Playwright subprocess → fixture loads into `NarrationTimeline`
+- Pipeline writes `.scene-durations.json` after TTS → env var `NEMO_SCENE_DURATIONS_PATH` passes it to Playwright subprocess → fixture loads into `NarrationTimeline`
 - Formula: `clipMs * multiplier + leadInMs + leadOutMs`, clamped to [minMs, maxMs] (defaults: 200ms lead-in, 400ms lead-out, 2200–30000ms range, 5000ms fallback). Logs a warning on first fallback when no scene durations are loaded.
 - `narration.sceneDuration(scene, opts?)` returns the full TTS-based duration without subtracting elapsed time. Use for overlay display durations where a stable, non-decreasing value is needed. `durationFor()` returns remaining time from "now" and can decrease to 0 if called late.
 
 ## Env Vars Bridging Config to Playwright
 
-- `ARGO_SCENE_DURATIONS_PATH` — path to `.scene-durations.json` (loaded by narration fixture)
-- `ARGO_OVERLAYS_PATH` — path to `.scenes.json` manifest (loaded by overlay functions for manifest-based resolution)
-- `ARGO_AUTO_BACKGROUND` — set to `'1'` when config `overlays.autoBackground` is true
-- `ARGO_BLOCKS_DIR` — blocks directory for installed hyperframes items (loaded by `applyComponent`/hf-component cues). Set by `record()` from `config.blocksDir` at all three call sites: pipeline primary, pipeline variants, and CLI `nemo record`.
-- `ARGO_ALLOW_RAW_GSAP` — set to `'1'` when config `overlays.allowRawGsap` is true. Re-checked by the runtime before executing `motion.raw` (defense in depth against inline cues that skip the validator).
-- `ARGO_OUTPUT_DIR` — output directory for timing JSON
+- `NEMO_SCENE_DURATIONS_PATH` — path to `.scene-durations.json` (loaded by narration fixture)
+- `NEMO_OVERLAYS_PATH` — path to `.scenes.json` manifest (loaded by overlay functions for manifest-based resolution)
+- `NEMO_AUTO_BACKGROUND` — set to `'1'` when config `overlays.autoBackground` is true
+- `NEMO_BLOCKS_DIR` — blocks directory for installed hyperframes items (loaded by `applyComponent`/hf-component cues). Set by `record()` from `config.blocksDir` at all three call sites: pipeline primary, pipeline variants, and CLI `nemo record`.
+- `NEMO_ALLOW_RAW_GSAP` — set to `'1'` when config `overlays.allowRawGsap` is true. Re-checked by the runtime before executing `motion.raw` (defense in depth against inline cues that skip the validator).
+- `NEMO_OUTPUT_DIR` — output directory for timing JSON
 - `DEBUG` — when set (e.g., `DEBUG=pw:api`), Playwright debug output is forwarded to stderr even on success
 
 ## autoBackground Detection
@@ -334,7 +334,7 @@ Nemo's progress and success messages are a little sassy ("yep yep, generating it
 - Re-record and Export both update the served video path so the new MP4 is served immediately without restarting
 - Preview reads `headTrimMs` from `.meta.json` to shift timeline — only shifts when metadata confirms trimming was applied (standalone `nemo export` produces untrimmed video)
 - Preview UI follows system light/dark mode via `prefers-color-scheme` CSS media query
-- Frame & Background panel: collapsible sidebar panel for configuring frame effect (padding, border radius, shadow + color, background type). Supports solid, gradient, auto (probes video edge colors via `/api/probe-auto-bg`), and image backgrounds. Live CSS preview in the video container. Settings persist to `.argo/<demo>/frame-config.json` sidecar (survives server restarts). Sidecar takes priority over `export.frame` in config module for both UI load and export paths. Auto background probe uses raw recording (not exported MP4) to match export behavior.
+- Frame & Background panel: collapsible sidebar panel for configuring frame effect (padding, border radius, shadow + color, background type). Supports solid, gradient, auto (probes video edge colors via `/api/probe-auto-bg`), and image backgrounds. Live CSS preview in the video container. Settings persist to `.nemo/<demo>/frame-config.json` sidecar (survives server restarts). Sidecar takes priority over `export.frame` in config module for both UI load and export paths. Auto background probe uses raw recording (not exported MP4) to match export behavior.
 - Waveform strip above the timeline-bar: `/api/waveform?samples=N` serves downsampled peak amplitudes (normalized to `[0,1]`) computed by `src/preview-waveform.ts` from `narration-aligned.wav`. Cached per-process by file mtime + bucket count, so repeated requests during a session are cheap. The client paints to a `<canvas>` with DPR-aware scaling, repaints on window resize, mirrors the timeline playhead via `#waveform-playhead`, and routes click-to-seek through `scrubFromWaveformX`. Empty state ("No narration audio yet…") shows when the WAV is missing or unparseable.
 
 ## Thumbnail
@@ -346,18 +346,18 @@ Nemo's progress and success messages are a little sassy ("yep yep, generating it
 
 ## LLM Skill
 
-- Argo ships as a Claude Code plugin/skill at `skills/argo-guide/SKILL.md`
+- Nemo ships as a Claude Code plugin/skill at `skills/nemo-guide/SKILL.md`
 - Marketplace config: `.claude-plugin/marketplace.json`
-- Install via: `/plugin marketplace add shreyaskarnik/argo`
+- Install via: `/plugin marketplace add bhurghundii/nemo`
 - When modifying CLI commands, config schema, overlay API, or fixture exports, update the skill alongside README
 - Skill uses progressive disclosure: core SKILL.md (~200 lines) + reference files in `references/` loaded on demand + example templates in `examples/`
-- Cross-client discovery: `.agents/skills/argo-guide` symlink follows the Agent Skills spec so non-Claude LLM clients auto-discover the skill
+- Cross-client discovery: `.agents/skills/nemo-guide` symlink follows the Agent Skills spec so non-Claude LLM clients auto-discover the skill
 
 ## Known Issues
 
 - ~~`demoType` selector gotcha~~ — FIXED: `demoType(page, selectorOrLocator, text)` now accepts a CSS selector string or a Playwright Locator directly.
 - `deviceScaleFactor > 1` is broken with webkit — viewport renders at a fraction of the frame. Affects 2x and 3x equally. Stick to `deviceScaleFactor: 1` until fixed.
-- ~~`nemo init` ESM warnings~~ — FIXED: now scaffolds `argo.config.mjs` with `defineConfig()`.
+- ~~`nemo init` ESM warnings~~ — FIXED: now scaffolds `nemo.config.mjs` with `defineConfig()`.
 - ~~`zoomTo` transforms `documentElement`~~ — FIXED: post-export camera moves (`narration` option) use ffmpeg `zoompan` — overlays are already burned into the video and unaffected. Legacy browser-side `zoomTo` (without `narration`) still has this issue.
 - OpenAI engine requests raw PCM (`response_format: 'pcm'`) and converts to Float32 directly — do not use `convertToWav` (ffmpeg pipe introduces 0xFFFFFFFF data size artifacts).
 - `convertToWav` (ffmpeg pipe to stdout) writes WAV with `0xFFFFFFFF` data size — `parseWavHeader` falls back to actual buffer length. All engines using `convertToWav` are affected.

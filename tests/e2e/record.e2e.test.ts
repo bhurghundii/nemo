@@ -37,7 +37,7 @@ describeE2E('E2E: nemo record', () => {
   });
 
   beforeEach(async () => {
-    workDir = await mkdtemp(join(tmpdir(), 'argo-e2e-'));
+    workDir = await mkdtemp(join(tmpdir(), 'nemo-e2e-'));
   });
 
   afterEach(async () => {
@@ -74,7 +74,7 @@ import { test, expect } from '@playwright/test';
 
 test('example', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('h1')).toHaveText('Welcome to Argo Demo');
+  await expect(page.locator('h1')).toHaveText('Welcome to Nemo Demo');
   await page.click('#action');
   await expect(page.locator('#result')).toHaveText('Done!');
 });

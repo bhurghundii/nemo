@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 async function canBindLocalhost(): Promise<boolean> {
-  const probeDir = mkdtempSync(join(tmpdir(), 'argo-asset-probe-'));
+  const probeDir = mkdtempSync(join(tmpdir(), 'nemo-asset-probe-'));
   mkdirSync(join(probeDir, 'assets'), { recursive: true });
 
   try {
@@ -31,7 +31,7 @@ describeAssetServer('startAssetServer', () => {
   let close: (() => Promise<void>) | undefined;
 
   function setup() {
-    tmpDir = mkdtempSync(join(tmpdir(), 'argo-asset-'));
+    tmpDir = mkdtempSync(join(tmpdir(), 'nemo-asset-'));
     mkdirSync(join(tmpDir, 'assets'), { recursive: true });
   }
 

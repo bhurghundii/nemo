@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Expand argo's shader transition library from 5 to 16 by porting 11 fragment shaders from hyperframes, with a new configurable accent color that tints edge-glow/burn effects.
+**Goal:** Expand nemo's shader transition library from 5 to 16 by porting 11 fragment shaders from hyperframes, with a new configurable accent color that tints edge-glow/burn effects.
 
 **Architecture:** Each shader is a self-contained `.glsl` file in `src/transitions/shaders/`, registered in a compile-time registry (`index.ts`). The WebGL page harness (`shader-page.html.ts`) gains four new optional uniforms (`accent`, `accentDark`, `accentBright` vec3; `resolution` vec2) set only when a shader declares them (WebGL ignores `uniform*` calls with null locations). Accent hex comes from `export.transition.accent` config, is derived into dark/bright variants in Node, and is included in the shader cache key.
 
@@ -17,7 +17,7 @@
 - Build = `npm run build` (tsc + `copy-assets` which globs `src/transitions/shaders/*.glsl` → `dist/transitions/shaders/` — new `.glsl` files are picked up automatically, no build-script change needed).
 - Every ported `.glsl` file MUST carry the 3-line attribution header (hyperframes, Apache-2.0) exactly as shown in the task bodies.
 - Default accent color: `#0ea5e9`.
-- The GLSL in Tasks 3–5 was mechanically transformed from hyperframes source and **verified to compile and render** in argo's harness on 2026-07-06. Copy it byte-for-byte; do not "improve" it.
+- The GLSL in Tasks 3–5 was mechanically transformed from hyperframes source and **verified to compile and render** in nemo's harness on 2026-07-06. Copy it byte-for-byte; do not "improve" it.
 - Run single test file: `npx vitest run tests/path/to/test.ts`. Full suite: `npm test`.
 - README/skill snippets must stay in sync with code changes (checked in Task 6).
 
@@ -149,7 +149,7 @@ Append to `tests/transitions/shader-render.test.ts` (inside the file, after the 
 ```typescript
 describe('computeShaderHash accent', () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-shader-accent-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-shader-accent-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it('different accent produces a different hash', async () => {
@@ -341,7 +341,7 @@ Append a new describe block at the end of the file:
 ```typescript
 describe('every registered shader compiles and renders', () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-shader-smoke-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-shader-smoke-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it.skipIf(!hasFfmpeg)('renders one frame per shader without GL errors', async () => {
@@ -959,7 +959,7 @@ git -c commit.gpgsign=false commit -m "feat(transitions): port sdf-iris and ripp
 **Files:**
 - Modify: `README.md` (shader transition list + `accent` config option — find the section documenting `export.transition`)
 - Modify: `CLAUDE.md` (Shader Transitions section: "v1 ships: crosswarp, swirl, ripple, luma-mask, light-leak" → add "plus 11 hyperframes ports (Apache-2.0): domain-warp, ridged-burn, thermal-distortion, swirl-vortex, whip-pan, gravitational-lens, cinematic-zoom, chromatic-split, flash-through-white, sdf-iris, ripple-waves. `export.transition.accent` tints accent-aware shaders.")
-- Modify: `skills/argo-guide/` — grep for shader names (`grep -rn "crosswarp\|luma-mask" skills/`) and update any list that enumerates available shaders + document `accent`.
+- Modify: `skills/nemo-guide/` — grep for shader names (`grep -rn "crosswarp\|luma-mask" skills/`) and update any list that enumerates available shaders + document `accent`.
 
 **Interfaces:**
 - Consumes: final 16-shader registry from Task 5.
@@ -982,7 +982,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 2: Update CLAUDE.md and the argo-guide skill** as listed under Files. For the skill, check `skills/argo-guide/SKILL.md` and `skills/argo-guide/references/` for shader enumerations.
+- [ ] **Step 2: Update CLAUDE.md and the nemo-guide skill** as listed under Files. For the skill, check `skills/nemo-guide/SKILL.md` and `skills/nemo-guide/references/` for shader enumerations.
 
 - [ ] **Step 3: Full verification**
 

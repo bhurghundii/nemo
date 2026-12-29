@@ -33,14 +33,14 @@ const TRANSCRIPT = {
 let dir: string;
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'argo-atword-'));
+  dir = mkdtempSync(join(tmpdir(), 'nemo-atword-'));
   const path = join(dir, 'transcript.json');
   writeFileSync(path, JSON.stringify(TRANSCRIPT), 'utf-8');
-  process.env.ARGO_TRANSCRIPT_PATH = path;
+  process.env.NEMO_TRANSCRIPT_PATH = path;
 });
 
 afterAll(() => {
-  delete process.env.ARGO_TRANSCRIPT_PATH;
+  delete process.env.NEMO_TRANSCRIPT_PATH;
   rmSync(dir, { recursive: true, force: true });
 });
 

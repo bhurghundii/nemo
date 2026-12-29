@@ -26,7 +26,7 @@ import {
  *  `src/node_modules` is therefore the first thing its probe finds. */
 const SRC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
-/** Every spec Argo ships. Add new engines here so the shell-safety check
+/** Every spec Nemo ships. Add new engines here so the shell-safety check
  *  below covers them. */
 const ALL_SPECS: OptionalDepSpec[] = [
   KOKORO_DEP,
@@ -42,8 +42,8 @@ const ALL_SPECS: OptionalDepSpec[] = [
 /** A spec pointing at a package that is deliberately not installed. */
 const MISSING_DEP: OptionalDepSpec = {
   feature: 'a package that does not exist',
-  project: ['argo-no-such-package-xyz'],
-  global: ['argo-no-such-package-xyz'],
+  project: ['nemo-no-such-package-xyz'],
+  global: ['nemo-no-such-package-xyz'],
 };
 
 describe('installCommand', () => {
@@ -198,13 +198,13 @@ describe('isDepInstalled', () => {
     // mis-published install looks like. Answering "not installed" there would
     // tell the user to reinstall something they already have, and throwing
     // would take down `nemo doctor`, the command they ran to diagnose it.
-    const FIXTURE = join(SRC_DIR, 'node_modules', 'argo-broken-exports-fixture');
+    const FIXTURE = join(SRC_DIR, 'node_modules', 'nemo-broken-exports-fixture');
 
     beforeAll(() => {
       mkdirSync(FIXTURE, { recursive: true });
       writeFileSync(
         join(FIXTURE, 'package.json'),
-        JSON.stringify({ name: 'argo-broken-exports-fixture', exports: { './sub': './sub.js' } }),
+        JSON.stringify({ name: 'nemo-broken-exports-fixture', exports: { './sub': './sub.js' } }),
       );
     });
     // Remove only what was created. `src/node_modules` is covered by the
@@ -219,8 +219,8 @@ describe('isDepInstalled', () => {
     it('answers "not known to be absent" rather than throwing', () => {
       const spec: OptionalDepSpec = {
         feature: 'fixture',
-        project: ['argo-broken-exports-fixture'],
-        global: ['argo-broken-exports-fixture'],
+        project: ['nemo-broken-exports-fixture'],
+        global: ['nemo-broken-exports-fixture'],
       };
       expect(isDepInstalled(spec)).toBe(true);
     });
@@ -239,7 +239,7 @@ describe('detectInstallMode', () => {
   });
 
   // `detectInstallMode`'s own resolver-failure fallback has no test here: the
-  // self-reference above always wins for Argo's own name, so no fixture under
+  // self-reference above always wins for Nemo's own name, so no fixture under
   // `src/node_modules` can shadow it, and reproducing it needs a real
   // installed consumer tree with a broken `exports` map. Verified by hand
   // there instead: `nemo doctor` prints its table rather than exiting 1.

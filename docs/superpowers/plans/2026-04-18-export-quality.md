@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship four low-risk, high-impact export quality improvements to Argo's ffmpeg encoder: BT.709 color space tagging, x264 adaptive quantization tuning, full-range → TV-range conversion, and GPU encoder auto-detection (VideoToolbox on macOS, NVENC on NVIDIA, VAAPI on Linux, QSV on Intel).
+**Goal:** Ship four low-risk, high-impact export quality improvements to Nemo's ffmpeg encoder: BT.709 color space tagging, x264 adaptive quantization tuning, full-range → TV-range conversion, and GPU encoder auto-detection (VideoToolbox on macOS, NVENC on NVIDIA, VAAPI on Linux, QSV on Intel).
 
-**Architecture:** All changes land in `src/export.ts` and a new `src/gpu-encoder.ts` utility. No config schema changes — quality tuning is unconditional (always on) since it strictly improves output with no user-facing trade-offs. GPU encoding is on by default with env-var opt-out (`ARGO_USE_GPU=0`) for users who want reproducible libx264 output.
+**Architecture:** All changes land in `src/export.ts` and a new `src/gpu-encoder.ts` utility. No config schema changes — quality tuning is unconditional (always on) since it strictly improves output with no user-facing trade-offs. GPU encoding is on by default with env-var opt-out (`NEMO_USE_GPU=0`) for users who want reproducible libx264 output.
 
 **Tech Stack:** ffmpeg CLI args, `spawn` for encoder probing, existing export pipeline.
 
@@ -135,10 +135,10 @@ export function getGpuEncoderName(encoder: GpuEncoder, codec: 'h264'): string {
 
 /**
  * Whether GPU encoding is enabled for this process.
- * Controlled by `ARGO_USE_GPU` env var: unset/`'1'` → enabled, `'0'` → disabled.
+ * Controlled by `NEMO_USE_GPU` env var: unset/`'1'` → enabled, `'0'` → disabled.
  */
 export function isGpuEncodingEnabled(): boolean {
-  const v = process.env.ARGO_USE_GPU;
+  const v = process.env.NEMO_USE_GPU;
   return v === undefined || v === '1' || v === 'true';
 }
 ```
@@ -179,15 +179,15 @@ describe('export — color space tagging', () => {
   const hasSample = existsSync(sample);
 
   it.runIf(hasSample)('embeds BT.709 color metadata in the output', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-color-'));
-    const argoDir = join(tmp, 'argo');
-    const demoDir = join(argoDir, 'cdemo');
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-color-'));
+    const nemoDir = join(tmp, 'nemo');
+    const demoDir = join(nemoDir, 'cdemo');
     require('node:fs').mkdirSync(demoDir, { recursive: true });
     require('node:fs').copyFileSync(sample, join(demoDir, 'video.mp4'));
 
     await exportVideo({
       demoName: 'cdemo',
-      argoDir,
+      nemoDir,
       outputDir: join(tmp, 'out'),
     });
 
@@ -286,15 +286,15 @@ Append to `tests/export.test.ts`:
 
 ```typescript
 it.runIf(hasSample)('embeds TV color range in output (limited range)', async () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'argo-range-'));
-  const argoDir = join(tmp, 'argo');
-  const demoDir = join(argoDir, 'rdemo');
+  const tmp = mkdtempSync(join(tmpdir(), 'nemo-range-'));
+  const nemoDir = join(tmp, 'nemo');
+  const demoDir = join(nemoDir, 'rdemo');
   require('node:fs').mkdirSync(demoDir, { recursive: true });
   require('node:fs').copyFileSync(sample, join(demoDir, 'video.mp4'));
 
   await exportVideo({
     demoName: 'rdemo',
-    argoDir,
+    nemoDir,
     outputDir: join(tmp, 'out'),
   });
 
@@ -353,7 +353,7 @@ Expected: test passes.
 Run a real demo through pipeline end-to-end to confirm no filter-chain regression:
 
 ```bash
-npm run build && node bin/argo.js pipeline showcase 2>&1 | tail -20
+npm run build && node bin/nemo.js pipeline showcase 2>&1 | tail -20
 ```
 
 Expected: pipeline completes; output MP4 exists; plays in QuickTime + VLC.
@@ -372,14 +372,14 @@ git -c commit.gpgsign=false commit -m "feat(export): convert Chrome full-range R
 **Files:**
 - Modify: `src/export.ts:485+`
 
-**Design decision:** GPU encoding is ON by default. Users who want deterministic libx264 output set `ARGO_USE_GPU=0`. Each encoder has different quality-vs-speed characteristics — map Argo's `crf` value to each encoder's native quality knob:
+**Design decision:** GPU encoding is ON by default. Users who want deterministic libx264 output set `NEMO_USE_GPU=0`. Each encoder has different quality-vs-speed characteristics — map Nemo's `crf` value to each encoder's native quality knob:
 
 - NVENC: `-cq` (constant quantizer, 0-51, similar to crf)
 - VideoToolbox: `-q:v` (quality 0-100 — invert crf via `max(0, 100 - crf*2)`)
 - VAAPI: `-qp` (quantization parameter 0-51, like crf)
 - QSV: `-global_quality` (similar to crf)
 
-Argo's `preset` maps to each encoder's speed preset. Keep the mapping simple — NVENC/QSV accept the same preset names (`fast`, `medium`, `slow`, etc.); VideoToolbox and VAAPI ignore `-preset`.
+Nemo's `preset` maps to each encoder's speed preset. Keep the mapping simple — NVENC/QSV accept the same preset names (`fast`, `medium`, `slow`, etc.); VideoToolbox and VAAPI ignore `-preset`.
 
 **Caveat:** VideoToolbox requires `-allow_sw 1` so it falls back to software if hardware fails (e.g., unsupported resolution). VAAPI requires a device init flag.
 
@@ -396,15 +396,15 @@ it.runIf(hasSample)('uses GPU encoder when available and env allows', async () =
     // No GPU encoder detected — skip (still valid test env)
     return;
   }
-  const tmp = mkdtempSync(join(tmpdir(), 'argo-gpu-'));
-  const argoDir = join(tmp, 'argo');
-  const demoDir = join(argoDir, 'gdemo');
+  const tmp = mkdtempSync(join(tmpdir(), 'nemo-gpu-'));
+  const nemoDir = join(tmp, 'nemo');
+  const demoDir = join(nemoDir, 'gdemo');
   require('node:fs').mkdirSync(demoDir, { recursive: true });
   require('node:fs').copyFileSync(sample, join(demoDir, 'video.mp4'));
 
   await exportVideo({
     demoName: 'gdemo',
-    argoDir,
+    nemoDir,
     outputDir: join(tmp, 'out'),
   });
 
@@ -433,24 +433,24 @@ it.runIf(hasSample)('uses GPU encoder when available and env allows', async () =
   rmSync(tmp, { recursive: true, force: true });
 }, 60000);
 
-it.runIf(hasSample)('falls back to libx264 when ARGO_USE_GPU=0', async () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'argo-cpu-'));
-  const argoDir = join(tmp, 'argo');
-  const demoDir = join(argoDir, 'cpudemo');
+it.runIf(hasSample)('falls back to libx264 when NEMO_USE_GPU=0', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'nemo-cpu-'));
+  const nemoDir = join(tmp, 'nemo');
+  const demoDir = join(nemoDir, 'cpudemo');
   require('node:fs').mkdirSync(demoDir, { recursive: true });
   require('node:fs').copyFileSync(sample, join(demoDir, 'video.mp4'));
 
-  const prev = process.env.ARGO_USE_GPU;
-  process.env.ARGO_USE_GPU = '0';
+  const prev = process.env.NEMO_USE_GPU;
+  process.env.NEMO_USE_GPU = '0';
   try {
     await exportVideo({
       demoName: 'cpudemo',
-      argoDir,
+      nemoDir,
       outputDir: join(tmp, 'out'),
     });
   } finally {
-    if (prev === undefined) delete process.env.ARGO_USE_GPU;
-    else process.env.ARGO_USE_GPU = prev;
+    if (prev === undefined) delete process.env.NEMO_USE_GPU;
+    else process.env.NEMO_USE_GPU = prev;
   }
 
   const outPath = join(tmp, 'out', 'cpudemo.mp4');
@@ -547,8 +547,8 @@ Expected: all tests pass including existing export tests (no regression) and new
 If on macOS, benchmark:
 
 ```bash
-time node bin/argo.js export showcase            # with VideoToolbox (default)
-time ARGO_USE_GPU=0 node bin/argo.js export showcase   # libx264 fallback
+time node bin/nemo.js export showcase            # with VideoToolbox (default)
+time NEMO_USE_GPU=0 node bin/nemo.js export showcase   # libx264 fallback
 ```
 
 Expected: GPU path noticeably faster (typically 3-10x on a 10-second demo).
@@ -557,7 +557,7 @@ Expected: GPU path noticeably faster (typically 3-10x on a 10-second demo).
 
 ```bash
 git add src/export.ts tests/export.test.ts
-git -c commit.gpgsign=false commit -m "feat(export): GPU encoder auto-detection with ARGO_USE_GPU env override"
+git -c commit.gpgsign=false commit -m "feat(export): GPU encoder auto-detection with NEMO_USE_GPU env override"
 ```
 
 ---
@@ -579,7 +579,7 @@ Expected: pipeline imports and awaits `exportVideo(...)` — no encoder-specific
 Run: `grep -n "exportVideo" src/preview.ts`
 Expected: preview's /api/export handler calls `exportVideo(...)` — no changes needed.
 
-- [ ] **Step 3: Verify CLI argo export**
+- [ ] **Step 3: Verify CLI nemo export**
 
 Run: `grep -n "exportVideo" src/cli.ts`
 Expected: CLI `export` command calls `exportVideo(...)` — no changes needed.
@@ -593,13 +593,13 @@ Expected: viewport variants loop calls `exportVideo` per variant (or a recursive
 
 ```bash
 # Pipeline
-node bin/argo.js pipeline showcase
+node bin/nemo.js pipeline showcase
 
 # CLI standalone export
-node bin/argo.js export showcase
+node bin/nemo.js export showcase
 
 # Preview export (manual — start preview, click Export)
-node bin/argo.js preview showcase &
+node bin/nemo.js preview showcase &
 ```
 
 Expected: all three produce MP4 files. Check one file with `ffprobe` to confirm BT.709 tags are present.
@@ -622,7 +622,7 @@ git -c commit.gpgsign=false commit -m "feat(pipeline): surface GPU encoder flag 
 **Files:**
 - Modify: `README.md`
 - Modify: `CLAUDE.md`
-- Modify: `skills/argo-guide/SKILL.md`
+- Modify: `skills/nemo-guide/SKILL.md`
 
 - [ ] **Step 1: README**
 
@@ -631,9 +631,9 @@ Add a new subsection under Export or Configuration:
 ```markdown
 ### Export Quality
 
-Argo's H.264 output is tagged BT.709 color space, uses x264 adaptive quantization (`aq-mode=3`) to reduce banding on gradients, and converts Chrome's full-range RGB to H.264 TV range. Tags ensure colors match across Safari, TVs, and mobile players.
+Nemo's H.264 output is tagged BT.709 color space, uses x264 adaptive quantization (`aq-mode=3`) to reduce banding on gradients, and converts Chrome's full-range RGB to H.264 TV range. Tags ensure colors match across Safari, TVs, and mobile players.
 
-**GPU encoding.** Argo auto-detects GPU encoders and uses them when available:
+**GPU encoding.** Nemo auto-detects GPU encoders and uses them when available:
 
 - macOS: `h264_videotoolbox`
 - NVIDIA: `h264_nvenc`
@@ -642,10 +642,10 @@ Argo's H.264 output is tagged BT.709 color space, uses x264 adaptive quantizatio
 
 Typical speedup: 3-10x on macOS, 5-15x on NVIDIA. Falls back to libx264 when no GPU encoder is available.
 
-Disable GPU encoding with `ARGO_USE_GPU=0` (e.g., for deterministic CI builds):
+Disable GPU encoding with `NEMO_USE_GPU=0` (e.g., for deterministic CI builds):
 
 \`\`\`bash
-ARGO_USE_GPU=0 argo pipeline my-demo
+NEMO_USE_GPU=0 nemo pipeline my-demo
 \`\`\`
 ```
 
@@ -668,7 +668,7 @@ GPU encoder detection via `src/gpu-encoder.ts` probes `ffmpeg -encoders` at expo
 - VAAPI: `-qp {crf}` + `-vaapi_device /dev/dri/renderD128` + `format=nv12,hwupload` filter chain
 - QSV: `-preset {preset} -global_quality {crf}`
 
-Opt out via `ARGO_USE_GPU=0` for deterministic CI (libx264 fallback).
+Opt out via `NEMO_USE_GPU=0` for deterministic CI (libx264 fallback).
 
 `-x264-params` does not apply when using a GPU encoder — container color tags cover those cases since GPU encoders don't have a `-x264-params` equivalent. Quality parity is close but not identical to libx264 at the same CRF — expected trade-off for the speedup.
 
@@ -677,13 +677,13 @@ A fixed 90 kHz timescale (`-video_track_timescale 90000`) is set on all outputs 
 
 - [ ] **Step 3: Skill**
 
-In `skills/argo-guide/SKILL.md`, brief mention (under ~10 lines):
+In `skills/nemo-guide/SKILL.md`, brief mention (under ~10 lines):
 
 ```markdown
 ### Export quality
 
 - Output is BT.709-tagged H.264 with TV range, x264 adaptive quantization (kills gradient banding), and GPU encoder auto-detection.
-- Set `ARGO_USE_GPU=0` for deterministic libx264 builds (e.g., CI).
+- Set `NEMO_USE_GPU=0` for deterministic libx264 builds (e.g., CI).
 ```
 
 - [ ] **Step 4: Build + commit**
@@ -692,7 +692,7 @@ Run: `npm run build && npm test -- --run`
 Expected: all pass.
 
 ```bash
-git add README.md CLAUDE.md skills/argo-guide/SKILL.md
+git add README.md CLAUDE.md skills/nemo-guide/SKILL.md
 git -c commit.gpgsign=false commit -m "docs: document BT.709 tagging, aq-mode tuning, and GPU encoder detection"
 ```
 
@@ -705,7 +705,7 @@ git -c commit.gpgsign=false commit -m "docs: document BT.709 tagging, aq-mode tu
 - [ ] `ffprobe -show_entries stream=color_space,color_primaries,color_transfer,color_range videos/<any-recent>.mp4` shows `bt709` on all four fields.
 - [ ] On macOS: encoding time noticeably shorter than before (VideoToolbox hit).
 - [ ] Existing demo exports still play correctly in QuickTime, VLC, Safari, Chrome.
-- [ ] `ARGO_USE_GPU=0 argo pipeline <demo>` falls back to libx264 without crashing.
+- [ ] `NEMO_USE_GPU=0 nemo pipeline <demo>` falls back to libx264 without crashing.
 
 ## Out of scope
 

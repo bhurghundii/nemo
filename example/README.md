@@ -1,15 +1,15 @@
-# Argo Example
+# Nemo Example
 
-A self-contained example that records a demo video of Argo's own showcase page.
+A self-contained example that records a demo video of Nemo's own showcase page.
 
 ## What's inside
 
 ```
 example/
-├── app.html                          # Argo showcase page (the thing being demo'd)
+├── app.html                          # Nemo showcase page (the thing being demo'd)
 ├── demos/hello-world.demo.ts         # Playwright script with narration + overlays
 ├── demos/hello-world.scenes.json     # Scenes manifest (voiceover + overlay cues)
-├── argo.config.mjs                   # Argo configuration
+├── nemo.config.mjs                   # Nemo configuration
 └── package.json                      # Dependencies
 ```
 
@@ -42,7 +42,7 @@ The finished video will be in `videos/hello-world.mp4`.
 ## Anatomy of a demo
 
 **Demo script** (`demos/hello-world.demo.ts`):
-- Imports `test` from `@argo-video/cli` (not `@playwright/test`)
+- Imports `test` from `@bhurghundii/nemo` (not `@playwright/test`)
 - Uses `narration.mark('scene-name')` to define scene boundaries
 - Uses `narration.durationFor('scene-name')` for timing based on voiceover length
 - Uses `showOverlay()` / `withOverlay()` for on-screen annotations
@@ -55,7 +55,7 @@ The finished video will be in `videos/hello-world.mp4`.
 - `speed`: 0.9-1.0 works well for narration
 - `overlay`: optional sub-object defining what appears on screen for this scene
 
-**Config** (`argo.config.mjs`):
+**Config** (`nemo.config.mjs`):
 - Uses `defineConfig()` for type-safe defaults
 - `webkit` browser for best video quality on macOS
 - `autoBackground: true` for contrast-aware overlays

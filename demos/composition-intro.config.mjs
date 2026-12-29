@@ -1,6 +1,6 @@
 import { defineConfig } from '@bhurghundii/nemo';
 
-// Composition demo — renders compositions/intro.html as a single Argo scene.
+// Composition demo — renders compositions/intro.html as a single Nemo scene.
 // Demonstrates the renderComposition primitive without involving any
 // recorded app content.
 export default defineConfig({

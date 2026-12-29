@@ -83,20 +83,20 @@ describe('manifest-based resolution', () => {
   let page: Page;
   let tmpDir: string;
   let manifestPath: string;
-  const originalEnv = process.env.ARGO_OVERLAYS_PATH;
+  const originalEnv = process.env.NEMO_OVERLAYS_PATH;
 
   beforeEach(() => {
     page = createMockPage();
-    tmpDir = mkdtempSync(join(tmpdir(), 'argo-overlay-test-'));
+    tmpDir = mkdtempSync(join(tmpdir(), 'nemo-overlay-test-'));
     manifestPath = join(tmpDir, 'test.scenes.json');
     const manifest = [
       {
         scene: 'hero',
-        text: 'Welcome to Argo',
+        text: 'Welcome to Nemo',
         overlay: {
           type: 'headline-card',
           title: 'Welcome',
-          kicker: 'Argo Demo',
+          kicker: 'Nemo Demo',
           placement: 'center',
         },
       },
@@ -111,15 +111,15 @@ describe('manifest-based resolution', () => {
       },
     ];
     writeFileSync(manifestPath, JSON.stringify(manifest));
-    process.env.ARGO_OVERLAYS_PATH = manifestPath;
+    process.env.NEMO_OVERLAYS_PATH = manifestPath;
     resetManifestCache();
   });
 
   afterEach(() => {
     if (originalEnv === undefined) {
-      delete process.env.ARGO_OVERLAYS_PATH;
+      delete process.env.NEMO_OVERLAYS_PATH;
     } else {
-      process.env.ARGO_OVERLAYS_PATH = originalEnv;
+      process.env.NEMO_OVERLAYS_PATH = originalEnv;
     }
     resetManifestCache();
     rmSync(tmpDir, { recursive: true, force: true });
@@ -131,7 +131,7 @@ describe('manifest-based resolution', () => {
       expect(cue).toEqual({
         type: 'headline-card',
         title: 'Welcome',
-        kicker: 'Argo Demo',
+        kicker: 'Nemo Demo',
         placement: 'center',
       });
     });
@@ -141,7 +141,7 @@ describe('manifest-based resolution', () => {
       expect(cue).toEqual({
         type: 'headline-card',
         title: 'Welcome',
-        kicker: 'Argo Demo',
+        kicker: 'Nemo Demo',
         placement: 'center',
         motion: 'fade-in',
       });

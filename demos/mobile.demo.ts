@@ -10,7 +10,7 @@ import {
 } from '@bhurghundii/nemo';
 
 // Mobile viewport: narrow width, touch enabled.
-// IMPORTANT: Also set video.width/height to match in argo config, or the
+// IMPORTANT: Also set video.width/height to match in nemo config, or the
 // video capture canvas will be larger than the viewport (gray padding).
 // Run with: BASE_URL=http://127.0.0.1:8977 npx nemo pipeline mobile --browser webkit
 test.use({

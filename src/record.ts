@@ -22,8 +22,8 @@ export interface RecordOptions {
   defaultPlacement?: string;
   allowRawGsap?: boolean;
   headed?: boolean;
-  /** Override the .argo subdirectory name (for variants). Default: demoName. */
-  argoSubdir?: string;
+  /** Override the .nemo subdirectory name (for variants). Default: demoName. */
+  nemoSubdir?: string;
   /** Auto-annotate Playwright interactions in the recording. */
   showActions?: boolean | ShowActionsConfig;
   /** Render a pseudo-cursor highlight that follows mouse movement. */
@@ -84,7 +84,7 @@ function createPlaywrightConfig(demoName: string, options: RecordOptions, output
     launchArgs.push('--allow-file-access-from-files');
   }
   // WebGL flags so Three.js / shader compositions render in headless chromium.
-  // Mirrors the args Argo's shader-render uses for boundary-frame pre-render.
+  // Mirrors the args Nemo's shader-render uses for boundary-frame pre-render.
   // Auto-enabled together with experimentalCanvasDrawElement since the only
   // current consumers (hyperframes blocks) need both.
   if (browser === 'chromium' && options.experimentalCanvasDrawElement) {
@@ -129,15 +129,15 @@ export default defineConfig({
 export async function record(demoName: string, options: RecordOptions): Promise<RecordResult> {
   // Resolve before starting servers or timers so a missing peer fails cleanly.
   const playwrightCli = createRequire(import.meta.url).resolve('@playwright/test/cli');
-  const argoDir = path.join('.argo', options.argoSubdir ?? demoName);
-  mkdirSync(argoDir, { recursive: true });
+  const nemoDir = path.join('.nemo', options.nemoSubdir ?? demoName);
+  mkdirSync(nemoDir, { recursive: true });
 
   // Clean stale recordings from any previous capture mode. Switching between
   // jpeg-stitch and webm leaves the other format on disk, and downstream code
   // that auto-detects the input file (preview, clip extraction) can pick the
   // wrong one — silently exporting last run's video.
   for (const stale of ['video.mp4', 'video.webm', '.engine-discard.webm', '.composition-audio.jsonl']) {
-    const stalePath = path.join(argoDir, stale);
+    const stalePath = path.join(nemoDir, stale);
     if (existsSync(stalePath)) {
       try { unlinkSync(stalePath); } catch { /* best-effort */ }
     }
@@ -180,16 +180,16 @@ export async function record(demoName: string, options: RecordOptions): Promise<
     options = { ...options, deviceScaleFactor: 1 };
   }
   const videoExt = useJpegStitch ? '.mp4' : '.webm';
-  const videoPath = path.join(argoDir, `video${videoExt}`);
+  const videoPath = path.join(nemoDir, `video${videoExt}`);
   // Playwright's screencast.start still requires a `path` even when we ignore
   // its WebM output (we feed JPEGs to our own ffmpeg via onFrame). Route it to
   // a discardable sidecar so it doesn't clobber our streamed mp4.
   const enginePath = useJpegStitch
-    ? path.join(argoDir, '.engine-discard.webm')
+    ? path.join(nemoDir, '.engine-discard.webm')
     : videoPath;
-  const timingPath = path.join(argoDir, '.timing.json');
+  const timingPath = path.join(nemoDir, '.timing.json');
   const testResultsDir = path.resolve('test-results');
-  const recordConfigPath = path.join(argoDir, 'playwright.record.config.mjs');
+  const recordConfigPath = path.join(nemoDir, 'playwright.record.config.mjs');
 
   writeFileSync(recordConfigPath, createPlaywrightConfig(demoName, options, testResultsDir), 'utf-8');
 
@@ -213,12 +213,12 @@ export async function record(demoName: string, options: RecordOptions): Promise<
   }
 
   // Progress file for live scene status during recording
-  const progressPath = path.join(argoDir, '.scene-progress.jsonl');
+  const progressPath = path.join(nemoDir, '.scene-progress.jsonl');
   if (existsSync(progressPath)) unlinkSync(progressPath);
 
   // Stale live-frame from a previous run would mislead polling clients
   // (preview "Re-record" button) — drop it.
-  const liveFramePath = path.join(argoDir, '.live-frame.jpg');
+  const liveFramePath = path.join(nemoDir, '.live-frame.jpg');
   if (existsSync(liveFramePath)) unlinkSync(liveFramePath);
 
   try {
@@ -260,12 +260,12 @@ export async function record(demoName: string, options: RecordOptions): Promise<
 
       // Per-scene thumbs: default ON. Pass '0' to opt out, anything else (including '') means on.
       const sceneThumbsEnv = options.sceneThumbnails === false ? '0' : '1';
-      const thumbsDir = path.resolve(path.join(argoDir, 'thumbs'));
+      const thumbsDir = path.resolve(path.join(nemoDir, 'thumbs'));
       mkdirSync(thumbsDir, { recursive: true });
 
       // jpeg-stitch (stream-encode) mode: narration.startRecording spawns an
-      // ffmpeg child and pipes JPEGs from `onFrame` directly into it. ARGO_STREAM_OUT
-      // is the mp4 path that ffmpeg writes; ARGO_FPS sets the input cadence (frame
+      // ffmpeg child and pipes JPEGs from `onFrame` directly into it. NEMO_STREAM_OUT
+      // is the mp4 path that ffmpeg writes; NEMO_FPS sets the input cadence (frame
       // gaps in CDP get padded with frame duplicates to match wallclock).
       const streamOutPath = useJpegStitch ? path.resolve(videoPath) : '';
       // At deviceScaleFactor>1 in stream-encode, every CDP frame is a 4K JPEG.
@@ -283,38 +283,38 @@ export async function record(demoName: string, options: RecordOptions): Promise<
       execFile(process.execPath, [playwrightCli, 'test', '--config', recordConfigPath, '--grep', demoName, '--project', 'demos'], {
         env: {
           ...process.env,
-          ARGO_DEMO_NAME: demoName,
-          ARGO_OUTPUT_DIR: path.resolve(argoDir),
-          ARGO_PROGRESS_PATH: progressPath,
-          ARGO_SCREENCAST_PATH: path.resolve(enginePath),
-          ARGO_SCREENCAST_WIDTH: String(options.video.width * normalizeDeviceScaleFactor(options.deviceScaleFactor)),
-          ARGO_SCREENCAST_HEIGHT: String(options.video.height * normalizeDeviceScaleFactor(options.deviceScaleFactor)),
-          ARGO_SHOW_ACTIONS: showActionsEnv,
-          ARGO_CURSOR_HIGHLIGHT: cursorHighlightEnv,
-          ARGO_SCENE_THUMBS: sceneThumbsEnv,
-          ARGO_THUMBS_DIR: thumbsDir,
-          ARGO_LIVE_FRAME_PATH: path.resolve(path.join(argoDir, '.live-frame.jpg')),
-          ARGO_STREAM_OUT: streamOutPath,
-          ARGO_FPS: String(options.video.fps ?? 30),
-          ARGO_JPEG_QUALITY: jpegQuality,
+          NEMO_DEMO_NAME: demoName,
+          NEMO_OUTPUT_DIR: path.resolve(nemoDir),
+          NEMO_PROGRESS_PATH: progressPath,
+          NEMO_SCREENCAST_PATH: path.resolve(enginePath),
+          NEMO_SCREENCAST_WIDTH: String(options.video.width * normalizeDeviceScaleFactor(options.deviceScaleFactor)),
+          NEMO_SCREENCAST_HEIGHT: String(options.video.height * normalizeDeviceScaleFactor(options.deviceScaleFactor)),
+          NEMO_SHOW_ACTIONS: showActionsEnv,
+          NEMO_CURSOR_HIGHLIGHT: cursorHighlightEnv,
+          NEMO_SCENE_THUMBS: sceneThumbsEnv,
+          NEMO_THUMBS_DIR: thumbsDir,
+          NEMO_LIVE_FRAME_PATH: path.resolve(path.join(nemoDir, '.live-frame.jpg')),
+          NEMO_STREAM_OUT: streamOutPath,
+          NEMO_FPS: String(options.video.fps ?? 30),
+          NEMO_JPEG_QUALITY: jpegQuality,
           // CDP-direct screencast: chromium-only path that uses paint timestamps
           // (CDP metadata.timestamp) instead of arrival wallclock for frame
           // numbering. Sidesteps the throughput-induced visual lag that the
-          // hotfix only mitigates. Disable via ARGO_CDP_DIRECT=0 to fall back
+          // hotfix only mitigates. Disable via NEMO_CDP_DIRECT=0 to fall back
           // to the legacy onFrame + image2pipe path (e.g. for debugging).
-          ARGO_USE_CDP_DIRECT:
-            process.env.ARGO_CDP_DIRECT === '0'
+          NEMO_USE_CDP_DIRECT:
+            process.env.NEMO_CDP_DIRECT === '0'
               ? ''
               : (useJpegStitch && browserName === 'chromium' ? '1' : ''),
           BASE_URL: options.baseURL,
-          ARGO_ASSET_URL: assetServer?.url ?? '',
-          ARGO_AUTO_BACKGROUND: options.autoBackground ? '1' : '',
-          ARGO_DEFAULT_PLACEMENT: options.defaultPlacement ?? '',
-          ARGO_ALLOW_RAW_GSAP: options.allowRawGsap ? '1' : '',
-          ARGO_SCENE_DURATIONS_PATH: path.resolve(path.join('.argo', demoName, '.scene-durations.json')),
-          ARGO_TRANSCRIPT_PATH: path.resolve(path.join('.argo', demoName, '.scene-transcripts.json')),
-          ARGO_OVERLAYS_PATH: path.resolve(path.join(options.demosDir, `${demoName}.scenes.json`)),
-          ARGO_BLOCKS_DIR: path.resolve(options.blocksDir ?? 'blocks'),
+          NEMO_ASSET_URL: assetServer?.url ?? '',
+          NEMO_AUTO_BACKGROUND: options.autoBackground ? '1' : '',
+          NEMO_DEFAULT_PLACEMENT: options.defaultPlacement ?? '',
+          NEMO_ALLOW_RAW_GSAP: options.allowRawGsap ? '1' : '',
+          NEMO_SCENE_DURATIONS_PATH: path.resolve(path.join('.nemo', demoName, '.scene-durations.json')),
+          NEMO_TRANSCRIPT_PATH: path.resolve(path.join('.nemo', demoName, '.scene-transcripts.json')),
+          NEMO_OVERLAYS_PATH: path.resolve(path.join(options.demosDir, `${demoName}.scenes.json`)),
+          NEMO_BLOCKS_DIR: path.resolve(options.blocksDir ?? 'blocks'),
         },
       }, (error, stdout, stderr) => {
         clearInterval(progressPoll);
@@ -368,7 +368,7 @@ export async function record(demoName: string, options: RecordOptions): Promise<
         if (!existsSync(timingPath)) {
           reject(new Error(
             `No timing file found at ${timingPath}. ` +
-            `Ensure the demo uses the argo test fixture with narration.mark() calls.`
+            `Ensure the demo uses the nemo test fixture with narration.mark() calls.`
           ));
           return;
         }

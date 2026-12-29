@@ -23,7 +23,7 @@ import {
   totalFreezeDurationMs,
   type FreezeSpec,
 } from './freeze.js';
-import { resolveExportSize, type ArgoConfig } from './config.js';
+import { resolveExportSize, type NemoConfig } from './config.js';
 import { getVideoDurationMs } from './media.js';
 import { buildOverlayPngsForImport } from './overlays/render-to-png.js';
 import { renderShaderTransitions } from './transitions/shader-render.js';
@@ -50,8 +50,8 @@ export interface PipelineOptions {
  * with its absolute path + scene-relative start time. Empty array if the
  * sidecar doesn't exist (no compositions in the demo, or none had audio).
  */
-function readCompositionAudioSidecar(argoDir: string): Array<{ src: string; startMs: number; volume?: number }> {
-  const sidecar = join(argoDir, '.composition-audio.jsonl');
+function readCompositionAudioSidecar(nemoDir: string): Array<{ src: string; startMs: number; volume?: number }> {
+  const sidecar = join(nemoDir, '.composition-audio.jsonl');
   if (!existsSync(sidecar)) return [];
   const tracks: Array<{ src: string; startMs: number; volume?: number }> = [];
   for (const line of readFileSync(sidecar, 'utf-8').split('\n')) {
@@ -84,7 +84,7 @@ export function discoverDemos(demosDir: string): string[] {
  * Run the pipeline for all demos in the demosDir.
  */
 export async function runBatchPipeline(
-  config: Pick<ArgoConfig, 'baseURL' | 'demosDir' | 'blocksDir' | 'outputDir' | 'tts' | 'video' | 'export' | 'overlays'>,
+  config: Pick<NemoConfig, 'baseURL' | 'demosDir' | 'blocksDir' | 'outputDir' | 'tts' | 'video' | 'export' | 'overlays'>,
   pipelineOpts?: PipelineOptions,
 ): Promise<string[]> {
   const demos = discoverDemos(config.demosDir);
@@ -115,12 +115,12 @@ export async function runBatchPipeline(
 
 export async function runPipeline(
   demoName: string,
-  config: Pick<ArgoConfig, 'baseURL' | 'demosDir' | 'blocksDir' | 'outputDir' | 'tts' | 'video' | 'export' | 'overlays'>,
+  config: Pick<NemoConfig, 'baseURL' | 'demosDir' | 'blocksDir' | 'outputDir' | 'tts' | 'video' | 'export' | 'overlays'>,
   pipelineOpts?: PipelineOptions,
 ): Promise<string> {
   if (!config.baseURL) {
     throw new Error(
-      'baseURL is required but not set. Set it in argo.config.js or pass --config.'
+      'baseURL is required but not set. Set it in nemo.config.js or pass --config.'
     );
   }
   if (!config.tts.engine) {
@@ -131,8 +131,8 @@ export async function runPipeline(
 
   const exportSize = resolveExportSize(config);
 
-  const argoDir = join('.argo', demoName);
-  mkdirSync(argoDir, { recursive: true });
+  const nemoDir = join('.nemo', demoName);
+  mkdirSync(nemoDir, { recursive: true });
 
   // Step 1: Generate TTS clips
   console.log('🎙️  Yep yep, brewing voiceover clips...');
@@ -152,7 +152,7 @@ export async function runPipeline(
   for (const cr of clipResults) {
     sceneDurations[cr.scene] = cr.durationMs;
   }
-  const sceneDurationsPath = join(argoDir, '.scene-durations.json');
+  const sceneDurationsPath = join(nemoDir, '.scene-durations.json');
   writeFileSync(sceneDurationsPath, JSON.stringify(sceneDurations, null, 2), 'utf-8');
 
   // Write the scene-relative transcript sidecar so demo scripts can use
@@ -163,7 +163,7 @@ export async function runPipeline(
   let sceneTranscriptsPath: string | undefined;
   if (clipResults.some((c) => c.wordTimings)) {
     const sceneTranscripts = buildSceneRelativeTranscript(clipResults, config.tts.transcribe);
-    sceneTranscriptsPath = join(argoDir, '.scene-transcripts.json');
+    sceneTranscriptsPath = join(nemoDir, '.scene-transcripts.json');
     writeFileSync(sceneTranscriptsPath, JSON.stringify(sceneTranscripts, null, 2), 'utf-8');
   }
 
@@ -174,7 +174,7 @@ export async function runPipeline(
   // Step 2: Record browser demo. When captureMode is 'jpeg-stitch', the recorder
   // (narration.startRecording) spawns an ffmpeg child and streams JPEGs from the
   // CDP screencast directly into libx264 — no separate stitch step is needed; the
-  // mp4 lands inline at .argo/<demo>/video.mp4. Avoids Playwright's hardcoded VP8.
+  // mp4 lands inline at .nemo/<demo>/video.mp4. Avoids Playwright's hardcoded VP8.
   console.log('🎬 Rolling camera. Nobody touch anything...');
   const { timingPath, videoPath } = await record(demoName, {
     demosDir: config.demosDir,
@@ -217,7 +217,7 @@ export async function runPipeline(
 
   // Read camera moves if recorded by zoomTo with narration option
   let cameraMoves: CameraMove[] = [];
-  const cameraMovesPath = join(argoDir, '.timing.camera-moves.json');
+  const cameraMovesPath = join(nemoDir, '.timing.camera-moves.json');
   try {
     if (existsSync(cameraMovesPath)) {
       cameraMoves = JSON.parse(readFileSync(cameraMovesPath, 'utf-8'));
@@ -254,7 +254,7 @@ export async function runPipeline(
 
     const aligned = alignClips(timing, clips, totalDurationMs);
     const alignedWav = createWavBuffer(aligned.samples, 24_000);
-    writeFileSync(join(argoDir, 'narration-aligned.wav'), alignedWav);
+    writeFileSync(join(nemoDir, 'narration-aligned.wav'), alignedWav);
     overflowMs = aligned.overflowMs;
     tailPadMs = overflowMs > 0 ? overflowMs + 100 : undefined;
 
@@ -265,7 +265,7 @@ export async function runPipeline(
     if (clipResults.some((c) => c.wordTimings)) {
       const transcript = buildAggregateTranscript(clipResults, aligned.placements, config.tts.transcribe);
       writeFileSync(
-        join(argoDir, 'narration.transcript.json'),
+        join(nemoDir, 'narration.transcript.json'),
         JSON.stringify(transcript, null, 2),
         'utf-8',
       );
@@ -361,13 +361,13 @@ export async function runPipeline(
   }
 
   // Generate chapter metadata for ffmpeg
-  const chapterMetadataPath = join(argoDir, 'chapters.txt');
+  const chapterMetadataPath = join(nemoDir, 'chapters.txt');
   const chapterMetadata = generateChapterMetadata(finalPlacements, finalDurationMs);
   writeFileSync(chapterMetadataPath, chapterMetadata, 'utf-8');
 
   // Render overlay PNGs for imported videos (no Playwright recording step)
   const overlayPngs = await buildOverlayPngsForImport({
-    argoDir: '.argo',
+    nemoDir: '.nemo',
     demoName,
     manifestPath,
     placements: finalPlacements,
@@ -380,7 +380,7 @@ export async function runPipeline(
   console.log('🎞️  Cutting the final take. Only the good bits...');
   const exportOptions: Parameters<typeof exportVideo>[0] = {
     demoName,
-    argoDir: '.argo',
+    nemoDir: '.nemo',
     outputDir: config.outputDir,
     preset: config.export.preset,
     crf: config.export.crf,
@@ -401,7 +401,7 @@ export async function runPipeline(
     // Composition audio sidecar (written by renderComposition for each
     // <audio> child of a hyperframes block). Each entry gets adelayed to
     // its scene start in the export mix.
-    extraAudioTracks: readCompositionAudioSidecar(argoDir),
+    extraAudioTracks: readCompositionAudioSidecar(nemoDir),
     watermark: config.export.watermark,
     sharpen: config.export.sharpen,
     frame: config.export.frame,
@@ -413,7 +413,7 @@ export async function runPipeline(
 
   // Pre-render frame PNG for faster encoding
   if (config.export.frame) {
-    const framePngPath = join(argoDir, 'frame.png');
+    const framePngPath = join(nemoDir, 'frame.png');
     const outW = exportSize.width;
     const outH = exportSize.height;
     const pngResult = generateFramePng(framePngPath, outW, outH, config.export.frame);
@@ -464,7 +464,7 @@ export async function runPipeline(
       width: exportSize.width,
       height: exportSize.height,
       fps: config.video?.fps ?? 30,
-      cacheDir: join(argoDir, 'shaders'),
+      cacheDir: join(nemoDir, 'shaders'),
       accent: shaderTransition.accent,
     });
     // Remap boundarySec from pre-trim back to post-trim for the filter_complex splice
@@ -480,7 +480,7 @@ export async function runPipeline(
     exportOptions.hfBlocks = await renderHfBlocks({
       cues: hfBlockCues,
       blocksDir: config.blocksDir,
-      cacheDir: join(argoDir, 'hf-blocks'),
+      cacheDir: join(nemoDir, 'hf-blocks'),
       fps: config.video?.fps ?? 30,
     });
   }
@@ -489,7 +489,7 @@ export async function runPipeline(
 
   // Scene report
   const report = buildSceneReport(demoName, finalPlacements, overflowMs, finalDurationMs, outputPath);
-  writeFileSync(join(argoDir, 'scene-report.json'), JSON.stringify(report, null, 2), 'utf-8');
+  writeFileSync(join(nemoDir, 'scene-report.json'), JSON.stringify(report, null, 2), 'utf-8');
   console.log(formatSceneReport(report));
 
   // Slow-scene warning — surface scenes that took materially longer than the
@@ -548,12 +548,12 @@ export async function runPipeline(
       console.log(`  📐 Variant: ${variant.name} (${variant.video.width}×${variant.video.height})`);
       console.log(`${'─'.repeat(50)}\n`);
 
-      const variantArgoDir = join('.argo', `${demoName}-${variant.name}`);
-      mkdirSync(variantArgoDir, { recursive: true });
+      const variantNemoDir = join('.nemo', `${demoName}-${variant.name}`);
+      mkdirSync(variantNemoDir, { recursive: true });
 
       // Copy scene durations (TTS is shared)
       writeFileSync(
-        join(variantArgoDir, '.scene-durations.json'),
+        join(variantNemoDir, '.scene-durations.json'),
         JSON.stringify(sceneDurations, null, 2),
         'utf-8',
       );
@@ -584,7 +584,7 @@ export async function runPipeline(
         browserChannel: config.video.browserChannel,
         allowFileAccessFromFiles: config.video.experimentalCanvasDrawElement,
         headed: pipelineOpts?.headed,
-        argoSubdir: variantSubdir,
+        nemoSubdir: variantSubdir,
       });
 
       // Align with shared TTS clips
@@ -610,7 +610,7 @@ export async function runPipeline(
         });
 
         const variantAligned = alignClips(variantTiming, clips, variantDurationMs);
-        const variantAlignedPath = join('.argo', variantSubdir, 'narration-aligned.wav');
+        const variantAlignedPath = join('.nemo', variantSubdir, 'narration-aligned.wav');
         writeFileSync(variantAlignedPath, createWavBuffer(variantAligned.samples, 24000));
 
         variantPlacements = variantAligned.placements.map(p => ({
@@ -630,7 +630,7 @@ export async function runPipeline(
 
       // Export variant
       console.log('🎞️  Cutting the final take. Only the good bits...');
-      const variantChapterPath = join('.argo', variantSubdir, 'chapters.txt');
+      const variantChapterPath = join('.nemo', variantSubdir, 'chapters.txt');
       writeFileSync(variantChapterPath, generateChapterMetadata(variantPlacements, variantShiftedDurationMs), 'utf-8');
 
       // Subtitles — read from manifest file directly for text field
@@ -649,7 +649,7 @@ export async function runPipeline(
 
       // Read camera moves for this variant if recorded
       let variantCameraMoves: CameraMove[] = [];
-      const variantCameraMovesPath = join('.argo', variantSubdir, '.timing.camera-moves.json');
+      const variantCameraMovesPath = join('.nemo', variantSubdir, '.timing.camera-moves.json');
       try {
         if (existsSync(variantCameraMovesPath)) {
           variantCameraMoves = JSON.parse(readFileSync(variantCameraMovesPath, 'utf-8'));
@@ -668,7 +668,7 @@ export async function runPipeline(
 
       // Render overlay PNGs for imported video variants
       const variantOverlayPngs = await buildOverlayPngsForImport({
-        argoDir: '.argo',
+        nemoDir: '.nemo',
         demoName: variantSubdir,
         manifestPath,
         placements: variantPlacements,
@@ -693,7 +693,7 @@ export async function runPipeline(
           width: variant.video.width,
           height: variant.video.height,
           fps: config.video?.fps ?? 30,
-          cacheDir: join('.argo', variantSubdir, 'shaders'),
+          cacheDir: join('.nemo', variantSubdir, 'shaders'),
           accent: shaderTransition.accent,
         });
         // Remap boundarySec to post-trim for the filter_complex splice
@@ -711,14 +711,14 @@ export async function runPipeline(
         ? await renderHfBlocks({
           cues: variantHfBlockCues,
           blocksDir: config.blocksDir,
-          cacheDir: join('.argo', variantSubdir, 'hf-blocks'),
+          cacheDir: join('.nemo', variantSubdir, 'hf-blocks'),
           fps: config.video?.fps ?? 30,
         })
         : undefined;
 
       const variantOutputPath = await exportVideo({
         demoName: variantSubdir,
-        argoDir: '.argo',
+        nemoDir: '.nemo',
         outputDir: config.outputDir,
         preset: config.export.preset,
         crf: config.export.crf,

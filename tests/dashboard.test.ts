@@ -39,7 +39,7 @@ describeDashboard('dashboard server', () => {
   let close: (() => void) | undefined;
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'argo-dashboard-'));
+    dir = await mkdtemp(join(tmpdir(), 'nemo-dashboard-'));
     await mkdir(join(dir, 'demos'), { recursive: true });
     await mkdir(join(dir, 'videos'), { recursive: true });
 
@@ -76,18 +76,18 @@ describeDashboard('dashboard server', () => {
     expect(resp.headers.get('content-type')).toBe('text/html; charset=utf-8');
 
     const html = await resp.text();
-    expect(html).toContain('Argo Dashboard');
+    expect(html).toContain('Nemo Dashboard');
     expect(html).toContain('alpha');
     expect(html).toContain('/preview/alpha');
     expect(html).toContain('1920×1080');
     expect(html).toContain('webkit');
   });
 
-  it('redirects preview requests and passes through custom argoDir', async () => {
+  it('redirects preview requests and passes through custom nemoDir', async () => {
     const server = await startDashboardServer({
       demosDir: join(dir, 'demos'),
       outputDir: join(dir, 'videos'),
-      argoDir: join(dir, 'custom-argo'),
+      nemoDir: join(dir, 'custom-nemo'),
       ttsDefaults: { voice: 'af_heart', speed: 1.0 },
       exportConfig: { preset: 'slow', speedRamp: { gapSpeed: 2, minGapMs: 500 } },
     });
@@ -98,7 +98,7 @@ describeDashboard('dashboard server', () => {
     expect(resp.headers.get('location')).toBe('http://127.0.0.1:43210');
     expect(mockedStartPreviewServer).toHaveBeenCalledWith(expect.objectContaining({
       demoName: 'alpha',
-      argoDir: join(dir, 'custom-argo'),
+      nemoDir: join(dir, 'custom-nemo'),
       demosDir: join(dir, 'demos'),
       outputDir: join(dir, 'videos'),
       ttsDefaults: { voice: 'af_heart', speed: 1.0 },

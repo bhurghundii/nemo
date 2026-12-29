@@ -24,7 +24,7 @@ describe('record', () => {
 
   beforeEach(async () => {
     execFileMock.mockReset();
-    tempDir = await mkdtemp(join(tmpdir(), 'argo-record-'));
+    tempDir = await mkdtemp(join(tmpdir(), 'nemo-record-'));
     process.chdir(tempDir);
     mkdirSync('custom-demos', { recursive: true });
   });
@@ -35,15 +35,15 @@ describe('record', () => {
   });
 
   // Common mock: simulate the in-process narration fixture writing the
-  // screencast directly to ARGO_SCREENCAST_PATH and the timing JSON.
+  // screencast directly to NEMO_SCREENCAST_PATH and the timing JSON.
   function mockSubprocessSuccess() {
     execFileMock.mockImplementation((_cmd, _args, options, callback) => {
-      const argoOutputDir = options.env.ARGO_OUTPUT_DIR as string;
-      const screencastPath = options.env.ARGO_SCREENCAST_PATH as string;
+      const nemoOutputDir = options.env.NEMO_OUTPUT_DIR as string;
+      const screencastPath = options.env.NEMO_SCREENCAST_PATH as string;
 
-      mkdirSync(resolve(tempDir, argoOutputDir), { recursive: true });
+      mkdirSync(resolve(tempDir, nemoOutputDir), { recursive: true });
       writeFileSync(screencastPath, 'video');
-      writeFileSync(resolve(tempDir, argoOutputDir, '.timing.json'), '{}');
+      writeFileSync(resolve(tempDir, nemoOutputDir, '.timing.json'), '{}');
 
       callback(null, '', '');
       return {} as never;
@@ -59,7 +59,7 @@ describe('record', () => {
       video: { width: 1280, height: 720 },
     });
 
-    const configPath = join(tempDir, '.argo', 'demo', 'playwright.record.config.mjs');
+    const configPath = join(tempDir, '.nemo', 'demo', 'playwright.record.config.mjs');
     const config = readFileSync(configPath, 'utf-8');
 
     expect(config).toContain(`testDir: ${JSON.stringify(resolve('custom-demos'))}`);
@@ -67,10 +67,10 @@ describe('record', () => {
     expect(config).toContain('viewport: { width: 1280, height: 720 }');
     // Recording is driven by page.screencast.start() in the fixture, not Playwright recordVideo.
     expect(config).toContain("video: 'off'");
-    expect(existsSync(join(tempDir, '.argo', 'demo', 'video.webm'))).toBe(true);
+    expect(existsSync(join(tempDir, '.nemo', 'demo', 'video.webm'))).toBe(true);
     expect(result).toEqual({
-      videoPath: join('.argo', 'demo', 'video.webm'),
-      timingPath: join('.argo', 'demo', '.timing.json'),
+      videoPath: join('.nemo', 'demo', 'video.webm'),
+      timingPath: join('.nemo', 'demo', '.timing.json'),
     });
     expect(execFileMock).toHaveBeenCalledWith(
       process.execPath,
@@ -78,7 +78,7 @@ describe('record', () => {
         playwrightCli,
         'test',
         '--config',
-        join('.argo', 'demo', 'playwright.record.config.mjs'),
+        join('.nemo', 'demo', 'playwright.record.config.mjs'),
         '--grep',
         'demo',
         '--project',
@@ -86,26 +86,26 @@ describe('record', () => {
       ],
       expect.objectContaining({
         env: expect.objectContaining({
-          ARGO_OUTPUT_DIR: resolve(join('.argo', 'demo')),
-          ARGO_SCREENCAST_PATH: resolve(join('.argo', 'demo', 'video.webm')),
-          ARGO_SCREENCAST_WIDTH: '1280',
-          ARGO_SCREENCAST_HEIGHT: '720',
+          NEMO_OUTPUT_DIR: resolve(join('.nemo', 'demo')),
+          NEMO_SCREENCAST_PATH: resolve(join('.nemo', 'demo', 'video.webm')),
+          NEMO_SCREENCAST_WIDTH: '1280',
+          NEMO_SCREENCAST_HEIGHT: '720',
           // showActions defaults off, sceneThumbs defaults on
-          ARGO_SHOW_ACTIONS: '',
-          ARGO_CURSOR_HIGHLIGHT: '',
-          ARGO_SCENE_THUMBS: '1',
-          ARGO_THUMBS_DIR: resolve(join('.argo', 'demo', 'thumbs')),
-          ARGO_LIVE_FRAME_PATH: resolve(join('.argo', 'demo', '.live-frame.jpg')),
+          NEMO_SHOW_ACTIONS: '',
+          NEMO_CURSOR_HIGHLIGHT: '',
+          NEMO_SCENE_THUMBS: '1',
+          NEMO_THUMBS_DIR: resolve(join('.nemo', 'demo', 'thumbs')),
+          NEMO_LIVE_FRAME_PATH: resolve(join('.nemo', 'demo', '.live-frame.jpg')),
           BASE_URL: 'http://localhost:4321',
         }),
       }),
       expect.any(Function),
     );
     // The thumbs/ dir should be created by record() so the runtime can write into it.
-    expect(existsSync(join(tempDir, '.argo', 'demo', 'thumbs'))).toBe(true);
+    expect(existsSync(join(tempDir, '.nemo', 'demo', 'thumbs'))).toBe(true);
   });
 
-  it('serializes showActions config to ARGO_SHOW_ACTIONS env', async () => {
+  it('serializes showActions config to NEMO_SHOW_ACTIONS env', async () => {
     mockSubprocessSuccess();
 
     await record('demo', {
@@ -120,7 +120,7 @@ describe('record', () => {
       expect.any(Array),
       expect.objectContaining({
         env: expect.objectContaining({
-          ARGO_SHOW_ACTIONS: JSON.stringify({ position: 'bottom-left', fontSize: 18 }),
+          NEMO_SHOW_ACTIONS: JSON.stringify({ position: 'bottom-left', fontSize: 18 }),
         }),
       }),
       expect.any(Function),
@@ -138,7 +138,7 @@ describe('record', () => {
     expect(execFileMock).toHaveBeenCalledWith(
       process.execPath,
       expect.any(Array),
-      expect.objectContaining({ env: expect.objectContaining({ ARGO_SHOW_ACTIONS: '{}' }) }),
+      expect.objectContaining({ env: expect.objectContaining({ NEMO_SHOW_ACTIONS: '{}' }) }),
       expect.any(Function),
     );
   });
@@ -156,7 +156,7 @@ describe('record', () => {
       expect.any(Array),
       expect.objectContaining({
         env: expect.objectContaining({
-          ARGO_CURSOR_HIGHLIGHT: JSON.stringify({ color: '#ff0000', radius: 24, clickRipple: false }),
+          NEMO_CURSOR_HIGHLIGHT: JSON.stringify({ color: '#ff0000', radius: 24, clickRipple: false }),
         }),
       }),
       expect.any(Function),
@@ -174,7 +174,7 @@ describe('record', () => {
     expect(execFileMock).toHaveBeenCalledWith(
       process.execPath,
       expect.any(Array),
-      expect.objectContaining({ env: expect.objectContaining({ ARGO_CURSOR_HIGHLIGHT: '{}' }) }),
+      expect.objectContaining({ env: expect.objectContaining({ NEMO_CURSOR_HIGHLIGHT: '{}' }) }),
       expect.any(Function),
     );
   });
@@ -190,26 +190,26 @@ describe('record', () => {
     expect(execFileMock).toHaveBeenCalledWith(
       process.execPath,
       expect.any(Array),
-      expect.objectContaining({ env: expect.objectContaining({ ARGO_SCENE_THUMBS: '0' }) }),
+      expect.objectContaining({ env: expect.objectContaining({ NEMO_SCENE_THUMBS: '0' }) }),
       expect.any(Function),
     );
   });
 
   it('drops a stale .live-frame.jpg from a prior run before recording', async () => {
     // Pre-seed a stale live frame
-    const argoDir = join(tempDir, '.argo', 'demo');
-    mkdirSync(argoDir, { recursive: true });
-    const stalePath = join(argoDir, '.live-frame.jpg');
+    const nemoDir = join(tempDir, '.nemo', 'demo');
+    mkdirSync(nemoDir, { recursive: true });
+    const stalePath = join(nemoDir, '.live-frame.jpg');
     writeFileSync(stalePath, 'stale-bytes');
     expect(existsSync(stalePath)).toBe(true);
 
     // Mock that doesn't write a new live frame — simulating a recording where
     // onFrame never fired (browser failed early). Stale frame must be gone.
     execFileMock.mockImplementation((_cmd, _args, options, callback) => {
-      const argoOutputDir = options.env.ARGO_OUTPUT_DIR as string;
-      mkdirSync(resolve(tempDir, argoOutputDir), { recursive: true });
-      writeFileSync(options.env.ARGO_SCREENCAST_PATH, 'video');
-      writeFileSync(resolve(tempDir, argoOutputDir, '.timing.json'), '{}');
+      const nemoOutputDir = options.env.NEMO_OUTPUT_DIR as string;
+      mkdirSync(resolve(tempDir, nemoOutputDir), { recursive: true });
+      writeFileSync(options.env.NEMO_SCREENCAST_PATH, 'video');
+      writeFileSync(resolve(tempDir, nemoOutputDir, '.timing.json'), '{}');
       callback(null, '', '');
       return {} as never;
     });
@@ -225,9 +225,9 @@ describe('record', () => {
 
   it('reports jpeg-stitch finalization failures without blaming startRecording', async () => {
     execFileMock.mockImplementation((_cmd, _args, options, callback) => {
-      const argoOutputDir = options.env.ARGO_OUTPUT_DIR as string;
-      mkdirSync(resolve(tempDir, argoOutputDir), { recursive: true });
-      writeFileSync(resolve(tempDir, argoOutputDir, '.timing.json'), '{}');
+      const nemoOutputDir = options.env.NEMO_OUTPUT_DIR as string;
+      mkdirSync(resolve(tempDir, nemoOutputDir), { recursive: true });
+      writeFileSync(resolve(tempDir, nemoOutputDir, '.timing.json'), '{}');
       callback(null, '', '');
       return {} as never;
     });
@@ -239,7 +239,7 @@ describe('record', () => {
       browser: 'chromium',
       captureMode: 'jpeg-stitch',
     })).rejects.toThrow(
-      `captureMode: 'jpeg-stitch' did not produce ${join('.argo', 'demo', 'video.mp4')}`,
+      `captureMode: 'jpeg-stitch' did not produce ${join('.nemo', 'demo', 'video.mp4')}`,
     );
   });
 
@@ -254,7 +254,7 @@ describe('record', () => {
       deviceScaleFactor: 1.6,
     });
 
-    const configPath = join(tempDir, '.argo', 'demo', 'playwright.record.config.mjs');
+    const configPath = join(tempDir, '.nemo', 'demo', 'playwright.record.config.mjs');
     const config = readFileSync(configPath, 'utf-8');
 
     expect(config).toContain("browserName: \"chromium\"");
@@ -264,8 +264,8 @@ describe('record', () => {
       expect.any(Array),
       expect.objectContaining({
         env: expect.objectContaining({
-          ARGO_SCREENCAST_WIDTH: '2560',
-          ARGO_SCREENCAST_HEIGHT: '1440',
+          NEMO_SCREENCAST_WIDTH: '2560',
+          NEMO_SCREENCAST_HEIGHT: '1440',
         }),
       }),
       expect.any(Function),
@@ -285,7 +285,7 @@ describe('record', () => {
       deviceScaleFactor: 2,
     });
 
-    const configPath = join(tempDir, '.argo', 'demo', 'playwright.record.config.mjs');
+    const configPath = join(tempDir, '.nemo', 'demo', 'playwright.record.config.mjs');
     const config = readFileSync(configPath, 'utf-8');
 
     expect(config).toContain('deviceScaleFactor: 1');
@@ -294,8 +294,8 @@ describe('record', () => {
       expect.any(Array),
       expect.objectContaining({
         env: expect.objectContaining({
-          ARGO_SCREENCAST_WIDTH: '1280',
-          ARGO_SCREENCAST_HEIGHT: '720',
+          NEMO_SCREENCAST_WIDTH: '1280',
+          NEMO_SCREENCAST_HEIGHT: '720',
         }),
       }),
       expect.any(Function),
@@ -310,7 +310,7 @@ describe('record', () => {
       video: { width: 1280, height: 720 },
       browser: 'chromium',
     });
-    const configPath = join(tempDir, '.argo', 'demo', 'playwright.record.config.mjs');
+    const configPath = join(tempDir, '.nemo', 'demo', 'playwright.record.config.mjs');
     expect(readFileSync(configPath, 'utf-8')).toContain('retries: 0');
   });
 
@@ -323,7 +323,7 @@ describe('record', () => {
       browser: 'chromium',
       retries: 2,
     });
-    const configPath = join(tempDir, '.argo', 'demo', 'playwright.record.config.mjs');
+    const configPath = join(tempDir, '.nemo', 'demo', 'playwright.record.config.mjs');
     expect(readFileSync(configPath, 'utf-8')).toContain('retries: 2');
   });
 
@@ -336,7 +336,7 @@ describe('record', () => {
       browser: 'chromium',
       retries: 2.7,
     });
-    const configPath = join(tempDir, '.argo', 'demo', 'playwright.record.config.mjs');
+    const configPath = join(tempDir, '.nemo', 'demo', 'playwright.record.config.mjs');
     expect(readFileSync(configPath, 'utf-8')).toContain('retries: 2');
   });
 
@@ -353,7 +353,7 @@ describe('record', () => {
       contextOptions: { colorScheme: 'dark' },
     });
 
-    const configPath = join(tempDir, '.argo', 'demo', 'playwright.record.config.mjs');
+    const configPath = join(tempDir, '.nemo', 'demo', 'playwright.record.config.mjs');
     const config = readFileSync(configPath, 'utf-8');
 
     expect(config).toContain('viewport: { width: 390, height: 664 }');

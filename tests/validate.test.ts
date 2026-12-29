@@ -9,7 +9,7 @@ describe('validateDemo', () => {
   let dir: string;
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'argo-validate-'));
+    dir = await mkdtemp(join(tmpdir(), 'nemo-validate-'));
     await mkdir(join(dir, 'demos'), { recursive: true });
   });
 
@@ -145,7 +145,7 @@ describe('validate — block cues', () => {
   let demosDir: string;
 
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-validate-blocks-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-validate-blocks-'));
     demosDir = join(tmp, 'demos');
     mkdirSync(demosDir, { recursive: true });
   });
@@ -187,7 +187,7 @@ describe('validate — GSAP motions', () => {
   let demosDir: string;
 
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-validate-gsap-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-validate-gsap-'));
     demosDir = join(tmp, 'demos');
     mkdirSync(demosDir, { recursive: true });
   });

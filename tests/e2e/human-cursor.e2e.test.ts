@@ -26,11 +26,11 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
       });
       await cursorHighlight(page, { mode: 'click' });
       const cursor = await createHumanCursor(page);
-      const circle = page.locator('[data-argo-cursor="ripple"]');
-      const idleRing = page.locator('[data-argo-cursor="highlight"]');
+      const circle = page.locator('[data-nemo-cursor="ripple"]');
+      const idleRing = page.locator('[data-nemo-cursor="highlight"]');
       expect(await idleRing.isVisible()).toBe(false);
       expect(await circle.count()).toBe(1);
-      expect(await circle.evaluate(el => getComputedStyle(el).animationName)).toBe('argo-cursor-locate');
+      expect(await circle.evaluate(el => getComputedStyle(el).animationName)).toBe('nemo-cursor-locate');
       const initialLeft = await circle.evaluate(el => (el as HTMLElement).style.left);
       await page.mouse.move(800, 500);
       expect(await circle.evaluate(el => (el as HTMLElement).style.left)).toBe(initialLeft);
@@ -44,7 +44,7 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
       expect(await page.evaluate(() => (window as any).clicks)).toBe(1);
       expect(await circle.count()).toBe(1);
       const clickLeft = await circle.evaluate(el => (el as HTMLElement).style.left);
-      expect(clickLeft).toBe(await page.locator('#argo-human-cursor').evaluate(el => (el as HTMLElement).style.left));
+      expect(clickLeft).toBe(await page.locator('#nemo-human-cursor').evaluate(el => (el as HTMLElement).style.left));
       await circle.waitFor({ state: 'detached' });
 
       // Rapid Control releases retrigger one circle, without another click.
@@ -53,7 +53,7 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
       expect(await circle.count()).toBe(1);
       expect(await page.evaluate(() => (window as any).clicks)).toBe(1);
       await circle.waitFor({ state: 'detached' });
-      expect(await page.locator('#argo-human-cursor svg').isVisible()).toBe(true);
+      expect(await page.locator('#nemo-human-cursor svg').isVisible()).toBe(true);
       await resetCursor(page);
       await page.keyboard.press('Control');
       await page.mouse.click(410, 250);
@@ -78,14 +78,14 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
           document.querySelector('button').onclick = e => {
             window.clicked = e.isTrusted;
             // The ring's capture listener already ran. No second ripple from the SVG.
-            window.ripples = document.querySelectorAll('[data-argo-cursor="ripple"]').length;
+            window.ripples = document.querySelectorAll('[data-nemo-cursor="ripple"]').length;
           };
           </script>`,
       }));
       await page.goto('http://cursor.test/');
       await cursorHighlight(page, { pulse: false });
       const cursor = await createHumanCursor(page, { seed: 'proof', size: 30 });
-      const pointer = page.locator('#argo-human-cursor');
+      const pointer = page.locator('#nemo-human-cursor');
       expect(await pointer.locator('svg').isVisible()).toBe(true);
       await withOverlay(page, 'proof', {
         type: 'headline-card', title: 'Click through the annotation', placement: 'center',
@@ -108,16 +108,16 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
             expect(result.events.every(e => e.trusted)).toBe(true);
             const point = result.events.at(-1)!;
             const geometry = await page.evaluate(() => {
-              const ring = document.getElementById('argo-cursor-highlight')!;
-              const glyph = document.querySelector('#argo-human-cursor svg')!;
+              const ring = document.getElementById('nemo-cursor-highlight')!;
+              const glyph = document.querySelector('#nemo-human-cursor svg')!;
               const r = ring.getBoundingClientRect();
               const g = glyph.getBoundingClientRect();
               return {
                 ringX: r.x + r.width / 2, ringY: r.y + r.height / 2,
                 tipX: g.x + 2, tipY: g.y + 2,
                 ringLayer: Number(getComputedStyle(ring).zIndex),
-                overlayLayer: Number(getComputedStyle(document.getElementById('argo-overlay-center')!).zIndex),
-                pointerLayer: Number(getComputedStyle(document.getElementById('argo-human-cursor')!).zIndex),
+                overlayLayer: Number(getComputedStyle(document.getElementById('nemo-overlay-center')!).zIndex),
+                pointerLayer: Number(getComputedStyle(document.getElementById('nemo-human-cursor')!).zIndex),
               };
             });
             expect(geometry.ringX).toBeCloseTo(point.x, 0);
@@ -137,7 +137,7 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
       await cursor.hide();
       expect(await pointer.isVisible()).toBe(false);
       await page.goto('http://cursor.test/next');
-      await page.waitForSelector('#argo-human-cursor', { state: 'attached' });
+      await page.waitForSelector('#nemo-human-cursor', { state: 'attached' });
       expect(await pointer.isVisible()).toBe(false);
       expect(await pointer.evaluate(el => (el as HTMLElement).style.left)).toBe(leftBefore);
       await cursor.moveTo(page.getByRole('button'), { durationMs: 50 });
@@ -146,12 +146,12 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
       await cursorHighlight(page);
       await cursor.dispose();
       expect(await pointer.count()).toBe(0);
-      expect(await page.locator('[data-argo-cursor="highlight"]').count()).toBe(1);
+      expect(await page.locator('[data-nemo-cursor="highlight"]').count()).toBe(1);
       expect(await page.getByRole('button').evaluate(el => getComputedStyle(el).cursor)).toBe('pointer');
       await resetCursor(page);
       await page.goto('http://cursor.test/after-dispose');
       expect(await pointer.count()).toBe(0);
-      expect(await page.locator('#argo-human-cursor-style').count()).toBe(0);
+      expect(await page.locator('#nemo-human-cursor-style').count()).toBe(0);
       await expect(cursor.moveTo(page.getByRole('button'))).rejects.toThrow('disposed');
     } finally {
       await browser?.close();
@@ -169,11 +169,11 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
         type: 'headline-card', title: 'Cover', placement: 'center',
       }, async () => {
         const layers = await page.evaluate(() => ({
-          overlay: Number(getComputedStyle(document.getElementById('argo-overlay-center')!).zIndex),
-          pointer: Number(getComputedStyle(document.getElementById('argo-human-cursor')!).zIndex),
+          overlay: Number(getComputedStyle(document.getElementById('nemo-overlay-center')!).zIndex),
+          pointer: Number(getComputedStyle(document.getElementById('nemo-human-cursor')!).zIndex),
         }));
         await cursor.click(page.getByRole('button'), { durationMs: 0, afterMs: 0 });
-        const circleLayer = await page.locator('[data-argo-cursor="ripple"]')
+        const circleLayer = await page.locator('[data-nemo-cursor="ripple"]')
           .evaluate(el => Number(getComputedStyle(el).zIndex));
         expect(circleLayer).toBeGreaterThan(layers.overlay);
         expect(layers.pointer).toBeGreaterThan(circleLayer);
@@ -183,11 +183,11 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
       // Continuous mode keeps the ring and click ripple on their pre-existing
       // layers, so recordings made before mode:'click' render unchanged.
       await cursorHighlight(page, { pulse: false });
-      const ringLayer = await page.locator('[data-argo-cursor="highlight"]')
+      const ringLayer = await page.locator('[data-nemo-cursor="highlight"]')
         .evaluate(el => Number(getComputedStyle(el).zIndex));
       expect(ringLayer).toBe(99998);
       await page.mouse.click(410, 250);
-      const rippleLayer = await page.locator('[data-argo-cursor="ripple"]')
+      const rippleLayer = await page.locator('[data-nemo-cursor="ripple"]')
         .evaluate(el => Number(getComputedStyle(el).zIndex));
       expect(rippleLayer).toBe(99997);
       await cursor.dispose();
@@ -203,7 +203,7 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
       await page.setContent('<button style="position:fixed;left:400px;top:240px;width:240px;height:120px">Click</button>');
       await cursorHighlight(page, { mode: 'click' });
       const cursor = await createHumanCursor(page);
-      const circle = page.locator('[data-argo-cursor="ripple"]');
+      const circle = page.locator('[data-nemo-cursor="ripple"]');
       await cursor.moveTo(page.getByRole('button'), { durationMs: 0 });
       await circle.waitFor({ state: 'detached' }); // the appearance circle
       // Control+A and Meta+C are modifier chords, not pointer-locate gestures.
@@ -232,7 +232,7 @@ describeCursorE2E('E2E: SVG pointer plus ring', () => {
       await page.setContent('<button style="position:fixed;left:400px;top:240px;width:240px;height:120px">Click</button>');
       await cursorHighlight(page, { mode: 'click', clickRipple: false });
       const cursor = await createHumanCursor(page);
-      const circle = page.locator('[data-argo-cursor="ripple"]');
+      const circle = page.locator('[data-nemo-cursor="ripple"]');
       await circle.waitFor({ state: 'detached' }); // the appearance circle
       // clickRipple toggles the continuous-mode expanding ripple; in click
       // mode the locator circle IS the click feedback and must survive.

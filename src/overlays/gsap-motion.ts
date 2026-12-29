@@ -108,7 +108,7 @@ export function validateGsapMotion(
     } else if (!allowRaw) {
       errors.push({
         path: 'raw',
-        message: 'motion.raw is disabled. Set `overlays.allowRawGsap: true` in argo.config.mjs to enable.',
+        message: 'motion.raw is disabled. Set `overlays.allowRawGsap: true` in nemo.config.mjs to enable.',
       });
     }
   }

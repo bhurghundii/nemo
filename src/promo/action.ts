@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import type { ArgoConfig } from '../config.js';
+import type { NemoConfig } from '../config.js';
 import { ASSETS_FOLDER, assetPaths, splitPaths, stageAssets } from './assets.js';
 import { createBrains, type Brain, type LlmConfig } from './brain.js';
 import { loadContext } from './context.js';
@@ -29,11 +29,11 @@ export interface Brief {
 export type Ask = (question: string) => Promise<string>;
 
 export interface ActionOptions {
-  config: ArgoConfig;
+  config: NemoConfig;
   repo: string;
   llm?: LlmConfig;
   refresh?: boolean;
-  argoDir?: string;
+  nemoDir?: string;
   ask: Ask;
   /** Starts the expensive part. */
   build: (options: Partial<PromoOptions> & { brief: Brief }) => Promise<void>;
@@ -90,7 +90,7 @@ export function readBrief(file: string): Brief {
 
 export async function runAction(o: ActionOptions): Promise<void> {
   const repo = realpathSync(o.repo);
-  const workRoot = join(resolve(o.argoDir ?? '.argo'), 'promo');
+  const workRoot = join(resolve(o.nemoDir ?? '.nemo'), 'promo');
   const brains = o.brains ?? await createBrains(o.llm);
   const meter = createMeter(brains);
   const { think } = brains;

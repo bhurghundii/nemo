@@ -2,7 +2,7 @@
 
 ## Config File
 
-File: `argo.config.mjs` (use `.mjs` to avoid ESM warnings in non-module projects).
+File: `nemo.config.mjs` (use `.mjs` to avoid ESM warnings in non-module projects).
 
 ```javascript
 import { defineConfig } from '@bhurghundii/nemo';
@@ -77,7 +77,7 @@ The `emulateMedia` approach is best for a single demo. Use `contextOptions` in c
 
 ## Playwright Tricks for Better Demos
 
-Argo demo scripts are standard Playwright — all Playwright APIs work. For advanced techniques (device emulation, API mocking, geolocation, network throttling, permissions, etc.), fetch the latest Playwright docs rather than relying on stale examples:
+Nemo demo scripts are standard Playwright — all Playwright APIs work. For advanced techniques (device emulation, API mocking, geolocation, network throttling, permissions, etc.), fetch the latest Playwright docs rather than relying on stale examples:
 
 **Useful Playwright capabilities for demos:**
 
@@ -196,14 +196,14 @@ After a successful run:
 - `videos/<name>.srt` — SRT subtitles
 - `videos/<name>.vtt` — WebVTT subtitles
 - `videos/<name>.meta.json` — provenance (TTS engine, voices, resolution, export settings)
-- `.argo/<name>/scene-report.json` — scene timing report
+- `.nemo/<name>/scene-report.json` — scene timing report
 
 ## Gitignore
 
 Add these to `.gitignore`:
 
 ```
-.argo/
+.nemo/
 videos/
 test-results/
 ```
@@ -211,7 +211,7 @@ test-results/
 ## Cleanup
 
 ```bash
-rm -rf .argo/<name>/         # All artifacts for one demo
-rm -rf .argo/<name>/clips/   # Just TTS clips (forces re-generation)
-rm -rf .argo/                # Everything
+rm -rf .nemo/<name>/         # All artifacts for one demo
+rm -rf .nemo/<name>/clips/   # Just TTS clips (forces re-generation)
+rm -rf .nemo/                # Everything
 ```

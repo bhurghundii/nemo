@@ -2,7 +2,7 @@
  * Browser-side GSAP runtime: lazy-loads the GSAP UMD bundle into a Playwright
  * page and applies declarative motion tweens to overlay containers.
  *
- * GSAP's source is bundled with Argo via the `gsap` dependency; it is read from
+ * GSAP's source is bundled with Nemo via the `gsap` dependency; it is read from
  * `node_modules/gsap/dist/gsap.min.js` once per Node process and injected into
  * each page once via `page.addScriptTag({ content })`.
  */
@@ -51,12 +51,12 @@ export async function runGsapMotion(
   const tween = motion[phase];
   // Gate raw at the runtime as well as at `nemo validate` — catches inline
   // cues that skip the validator.
-  const rawAllowed = process.env.ARGO_ALLOW_RAW_GSAP === '1';
+  const rawAllowed = process.env.NEMO_ALLOW_RAW_GSAP === '1';
   const raw = phase === 'in' && rawAllowed ? motion.raw ?? null : null;
   if (!tween && !raw) {
     if (phase === 'in' && motion.raw && !rawAllowed) {
       // eslint-disable-next-line no-console
-      console.warn('[argo] motion.raw ignored — set `overlays.allowRawGsap: true` to enable.');
+      console.warn('[nemo] motion.raw ignored — set `overlays.allowRawGsap: true` to enable.');
     }
     return;
   }
@@ -89,7 +89,7 @@ export async function runGsapMotion(
           fn(gsap, root);
         } catch (err) {
           // eslint-disable-next-line no-console
-          console.warn('[argo] gsap raw motion failed:', err);
+          console.warn('[nemo] gsap raw motion failed:', err);
         }
         return;
       }

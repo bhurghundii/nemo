@@ -1,10 +1,10 @@
-# `argo add` + HyperFrames Registry Compatibility — Implementation Plan (Track 2 of 4)
+# `nemo add` + HyperFrames Registry Compatibility — Implementation Plan (Track 2 of 4)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `argo add <name>` installs blocks/components from the hyperframes registry into a project-local `blocks/` dir, and installed **components** become usable during recording via a new `hf-component` overlay cue and a script-side `applyComponent()` API.
+**Goal:** `nemo add <name>` installs blocks/components from the hyperframes registry into a project-local `blocks/` dir, and installed **components** become usable during recording via a new `hf-component` overlay cue and a script-side `applyComponent()` API.
 
-**Architecture:** Items are stored as native hyperframes HTML (verbatim) and adapted at use time — never converted to argo's `BlockDefinition` format. New `src/hf/` module family: `registry-client.ts` (fetch), `add.ts` (install), `component.ts` (snippet parser + param safety), `apply-component.ts` (page injection). Config gains `blocksDir` (default `'blocks'`) and `registry?: { url?: string }`. The blocks dir bridges to the Playwright subprocess via `ARGO_BLOCKS_DIR` (set in `record.ts`, passed at all three `record()` call sites).
+**Architecture:** Items are stored as native hyperframes HTML (verbatim) and adapted at use time — never converted to nemo's `BlockDefinition` format. New `src/hf/` module family: `registry-client.ts` (fetch), `add.ts` (install), `component.ts` (snippet parser + param safety), `apply-component.ts` (page injection). Config gains `blocksDir` (default `'blocks'`) and `registry?: { url?: string }`. The blocks dir bridges to the Playwright subprocess via `NEMO_BLOCKS_DIR` (set in `record.ts`, passed at all three `record()` call sites).
 
 **Tech Stack:** TypeScript (strict, ESM, ES2022), vitest, Node 24 global `fetch`, Playwright chromium for the one injection integration test.
 
@@ -297,7 +297,7 @@ const ROUTES = {
 
 describe('installItem', () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-add-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-add-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it('installs a component: files + registry-item.json under blocksDir/<name>/', async () => {
@@ -415,14 +415,14 @@ export async function installItem(opts: {
   const entry = index.find((i) => i.name === name);
   if (!entry) {
     throw new Error(
-      `Item "${name}" not found in the registry.\nBrowse available items with: argo add --list`,
+      `Item "${name}" not found in the registry.\nBrowse available items with: nemo add --list`,
     );
   }
 
   const kind = kindFromType(entry.type);
   if (!kind) {
     throw new Error(
-      `"${name}" is a registry example and examples are not installable via argo add. ` +
+      `"${name}" is a registry example and examples are not installable via nemo add. ` +
         `Use the hyperframes CLI (hyperframes init --example ${name}) instead.`,
     );
   }
@@ -463,16 +463,16 @@ git -c commit.gpgsign=false commit -m "feat(hf): installItem/listItems with path
 
 ---
 
-### Task 3: Config fields + `argo add` CLI command
+### Task 3: Config fields + `nemo add` CLI command
 
 **Files:**
-- Modify: `src/config.ts` (ArgoConfig at :232, DEFAULTS at :253, and `defineConfig`)
+- Modify: `src/config.ts` (NemoConfig at :232, DEFAULTS at :253, and `defineConfig`)
 - Modify: `src/cli.ts` (new command; place it after the existing `validate` command block that ends near :372)
 - Test: `tests/hf/config-blocks.test.ts`
 
 **Interfaces:**
 - Consumes: `installItem`, `listItems` (Task 2).
-- Produces: `ArgoConfig.blocksDir: string` (default `'blocks'`), `ArgoConfig.registry?: { url?: string }`. Tasks 5–7 read `config.blocksDir`; the CLI command exists end-to-end.
+- Produces: `NemoConfig.blocksDir: string` (default `'blocks'`), `NemoConfig.registry?: { url?: string }`. Tasks 5–7 read `config.blocksDir`; the CLI command exists end-to-end.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -503,18 +503,18 @@ describe('blocksDir / registry config', () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `npx vitest run tests/hf/config-blocks.test.ts`
-Expected: FAIL — `blocksDir`/`registry` not on `ArgoConfig` (TS) / undefined at runtime.
+Expected: FAIL — `blocksDir`/`registry` not on `NemoConfig` (TS) / undefined at runtime.
 
 - [ ] **Step 3: Implement config fields**
 
 In `src/config.ts`:
 
-**3a.** Add to `interface ArgoConfig` (line ~232, after `outputDir: string;`):
+**3a.** Add to `interface NemoConfig` (line ~232, after `outputDir: string;`):
 
 ```typescript
-  /** Directory where `argo add` installs hyperframes registry items. Default 'blocks'. */
+  /** Directory where `nemo add` installs hyperframes registry items. Default 'blocks'. */
   blocksDir: string;
-  /** Registry override for `argo add`. Defaults to the hyperframes GitHub registry. */
+  /** Registry override for `nemo add`. Defaults to the hyperframes GitHub registry. */
   registry?: { url?: string };
 ```
 
@@ -551,13 +551,13 @@ In `src/cli.ts`, after the `validate` command registration block, add:
           for (const item of items) {
             console.log(`${item.type.replace('hyperframes:', '').padEnd(10)} ${item.name}`);
           }
-          console.log(`\n${items.length} items. Install with: argo add <name>`);
+          console.log(`\n${items.length} items. Install with: nemo add <name>`);
         }
         return;
       }
 
       if (!name) {
-        console.error('Usage: argo add <name>  (or argo add --list)');
+        console.error('Usage: nemo add <name>  (or nemo add --list)');
         process.exitCode = 1;
         return;
       }
@@ -585,14 +585,14 @@ Match the surrounding file's conventions for how `loadConfig` is called in other
 
 - [ ] **Step 6: Build + verify the command wires up**
 
-Run: `npm run build && node bin/argo.js add --help`
+Run: `npm run build && node bin/nemo.js add --help`
 Expected: build exit 0; help text shows `--list`, `--json`, `--registry`.
 
 - [ ] **Step 7: Commit**
 
 ```bash
 git add src/config.ts src/cli.ts tests/hf/config-blocks.test.ts
-git -c commit.gpgsign=false commit -m "feat(cli): argo add command + blocksDir/registry config"
+git -c commit.gpgsign=false commit -m "feat(cli): nemo add command + blocksDir/registry config"
 ```
 
 ---
@@ -693,7 +693,7 @@ Create `src/hf/component.ts`:
  * Parse a hyperframes component snippet (HTML + <style> + optional <script>,
  * with usage notes in HTML comments) into injectable parts.
  *
- * Components are trusted-at-install (the user chose to `argo add` them and
+ * Components are trusted-at-install (the user chose to `nemo add` them and
  * the files are git-reviewable), but cue/script `params` are runtime input —
  * they are validated before being set as CSS custom properties.
  */
@@ -764,11 +764,11 @@ git -c commit.gpgsign=false commit -m "feat(hf): component snippet parser + CSS 
 **Interfaces:**
 - Consumes: `parseComponentSnippet`, `isSafeCssValue`, `isSafeCssVarName` (Task 4).
 - Produces (Task 6 depends on):
-  - `resolveBlocksDir(explicit?: string): string` — `explicit ?? process.env.ARGO_BLOCKS_DIR ?? 'blocks'`
+  - `resolveBlocksDir(explicit?: string): string` — `explicit ?? process.env.NEMO_BLOCKS_DIR ?? 'blocks'`
   - `applyComponent(page: Page, name: string, opts?: { params?: Record<string, string>; blocksDir?: string }): Promise<void>`
   - `removeComponent(page: Page, name: string): Promise<void>`
 
-Injection contract (Task 6's cue dispatch and the docs rely on this): container `<div id="argo-hf-<name>">`, fixed full-viewport, `pointer-events: none`, `z-index: 2147482000`; component CSS in a `<style data-argo-hf="<name>">` in `<head>`; params set as CSS custom properties on BOTH the container and `document.documentElement` (components like shimmer-sweep target page elements outside the container); param keys recorded on `container.dataset.argoHfParams` so `removeComponent` can clean up the documentElement props; scripts run via `new Function(js)()` (CSP caveat: on apps with a strict `script-src` this throws — surface as a warning naming CSP, do not fail the demo).
+Injection contract (Task 6's cue dispatch and the docs rely on this): container `<div id="nemo-hf-<name>">`, fixed full-viewport, `pointer-events: none`, `z-index: 2147482000`; component CSS in a `<style data-nemo-hf="<name>">` in `<head>`; params set as CSS custom properties on BOTH the container and `document.documentElement` (components like shimmer-sweep target page elements outside the container); param keys recorded on `container.dataset.nemoHfParams` so `removeComponent` can clean up the documentElement props; scripts run via `new Function(js)()` (CSP caveat: on apps with a strict `script-src` this throws — surface as a warning naming CSP, do not fail the demo).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -796,7 +796,7 @@ beforeAll(async () => {
 afterAll(async () => { await browser.close(); });
 
 beforeEach(async () => {
-  tmp = mkdtempSync(join(tmpdir(), 'argo-apply-'));
+  tmp = mkdtempSync(join(tmpdir(), 'nemo-apply-'));
   mkdirSync(join(tmp, 'vignette'), { recursive: true });
   writeFileSync(join(tmp, 'vignette', 'vignette.html'), SNIPPET);
   page = await browser.newPage();
@@ -809,13 +809,13 @@ afterEach(async () => {
 
 describe('resolveBlocksDir', () => {
   it('prefers explicit, then env, then "blocks"', () => {
-    const prev = process.env.ARGO_BLOCKS_DIR;
-    delete process.env.ARGO_BLOCKS_DIR;
+    const prev = process.env.NEMO_BLOCKS_DIR;
+    delete process.env.NEMO_BLOCKS_DIR;
     expect(resolveBlocksDir('x')).toBe('x');
     expect(resolveBlocksDir()).toBe('blocks');
-    process.env.ARGO_BLOCKS_DIR = '/tmp/bd';
+    process.env.NEMO_BLOCKS_DIR = '/tmp/bd';
     expect(resolveBlocksDir()).toBe('/tmp/bd');
-    if (prev === undefined) delete process.env.ARGO_BLOCKS_DIR; else process.env.ARGO_BLOCKS_DIR = prev;
+    if (prev === undefined) delete process.env.NEMO_BLOCKS_DIR; else process.env.NEMO_BLOCKS_DIR = prev;
   });
 });
 
@@ -826,8 +826,8 @@ describe('applyComponent / removeComponent', () => {
       params: { '--vignette-size': '30%' },
     });
 
-    expect(await page.locator('#argo-hf-vignette').count()).toBe(1);
-    expect(await page.locator('style[data-argo-hf="vignette"]').count()).toBe(1);
+    expect(await page.locator('#nemo-hf-vignette').count()).toBe(1);
+    expect(await page.locator('style[data-nemo-hf="vignette"]').count()).toBe(1);
     expect(await page.evaluate(() => document.documentElement.dataset.hfScriptRan)).toBe('1');
     expect(
       await page.evaluate(() =>
@@ -836,8 +836,8 @@ describe('applyComponent / removeComponent', () => {
     ).toBe('30%');
 
     await removeComponent(page, 'vignette');
-    expect(await page.locator('#argo-hf-vignette').count()).toBe(0);
-    expect(await page.locator('style[data-argo-hf="vignette"]').count()).toBe(0);
+    expect(await page.locator('#nemo-hf-vignette').count()).toBe(0);
+    expect(await page.locator('style[data-nemo-hf="vignette"]').count()).toBe(0);
     expect(
       await page.evaluate(() =>
         document.documentElement.style.getPropertyValue('--vignette-size'),
@@ -846,7 +846,7 @@ describe('applyComponent / removeComponent', () => {
   });
 
   it('throws for a component that is not installed', async () => {
-    await expect(applyComponent(page, 'nope', { blocksDir: tmp })).rejects.toThrow(/argo add nope/);
+    await expect(applyComponent(page, 'nope', { blocksDir: tmp })).rejects.toThrow(/nemo add nope/);
   });
 
   it('rejects unsafe params before touching the page', async () => {
@@ -876,16 +876,16 @@ import type { Page } from 'playwright';
 import { isSafeCssValue, isSafeCssVarName, parseComponentSnippet } from './component.js';
 
 const ITEM_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
-const CONTAINER_PREFIX = 'argo-hf-';
+const CONTAINER_PREFIX = 'nemo-hf-';
 
 export function resolveBlocksDir(explicit?: string): string {
-  return explicit ?? process.env.ARGO_BLOCKS_DIR ?? 'blocks';
+  return explicit ?? process.env.NEMO_BLOCKS_DIR ?? 'blocks';
 }
 
 export interface ApplyComponentOptions {
   /** CSS custom property overrides, e.g. { '--vignette-size': '40%' }. */
   params?: Record<string, string>;
-  /** Override the blocks directory (defaults to ARGO_BLOCKS_DIR or 'blocks'). */
+  /** Override the blocks directory (defaults to NEMO_BLOCKS_DIR or 'blocks'). */
   blocksDir?: string;
 }
 
@@ -905,7 +905,7 @@ export async function applyComponent(
   const dir = resolveBlocksDir(opts?.blocksDir);
   const file = join(dir, name, `${name}.html`);
   if (!existsSync(file)) {
-    throw new Error(`Component "${name}" is not installed (looked in ${dir}/). Run: argo add ${name}`);
+    throw new Error(`Component "${name}" is not installed (looked in ${dir}/). Run: nemo add ${name}`);
   }
   const snippet = parseComponentSnippet(readFileSync(file, 'utf-8'));
 
@@ -926,11 +926,11 @@ export async function applyComponent(
     ({ name, html, css, js, params, prefix }) => {
       const id = prefix + name;
       document.getElementById(id)?.remove();
-      document.querySelectorAll(`style[data-argo-hf="${name}"]`).forEach((el) => el.remove());
+      document.querySelectorAll(`style[data-nemo-hf="${name}"]`).forEach((el) => el.remove());
 
       if (css) {
         const st = document.createElement('style');
-        st.setAttribute('data-argo-hf', name);
+        st.setAttribute('data-nemo-hf', name);
         st.textContent = css;
         document.head.appendChild(st);
       }
@@ -943,7 +943,7 @@ export async function applyComponent(
         container.style.setProperty(k, v);
         document.documentElement.style.setProperty(k, v);
       }
-      container.dataset.argoHfParams = JSON.stringify(Object.keys(params));
+      container.dataset.nemoHfParams = JSON.stringify(Object.keys(params));
       if (html) container.innerHTML = html;
       document.body.appendChild(container);
 
@@ -952,7 +952,7 @@ export async function applyComponent(
           new Function(js)();
         } catch (e) {
           console.warn(
-            `[argo] component "${name}" script failed (strict CSP can block injected scripts): ${String(e)}`,
+            `[nemo] component "${name}" script failed (strict CSP can block injected scripts): ${String(e)}`,
           );
         }
       }
@@ -967,9 +967,9 @@ export async function removeComponent(page: Page, name: string): Promise<void> {
   await page.evaluate(
     ({ name, prefix }) => {
       const container = document.getElementById(prefix + name);
-      if (container?.dataset.argoHfParams) {
+      if (container?.dataset.nemoHfParams) {
         try {
-          for (const k of JSON.parse(container.dataset.argoHfParams) as string[]) {
+          for (const k of JSON.parse(container.dataset.nemoHfParams) as string[]) {
             document.documentElement.style.removeProperty(k);
           }
         } catch {
@@ -977,7 +977,7 @@ export async function removeComponent(page: Page, name: string): Promise<void> {
         }
       }
       container?.remove();
-      document.querySelectorAll(`style[data-argo-hf="${name}"]`).forEach((el) => el.remove());
+      document.querySelectorAll(`style[data-nemo-hf="${name}"]`).forEach((el) => el.remove());
     },
     { name, prefix: CONTAINER_PREFIX },
   );
@@ -1022,7 +1022,7 @@ git -c commit.gpgsign=false commit -m "feat(hf): applyComponent/removeComponent 
 
 **Interfaces:**
 - Consumes: `applyComponent`, `removeComponent` (Task 5), `config.blocksDir` (Task 3).
-- Produces: `HfComponentCue { type: 'hf-component'; name: string; params?: Record<string, string>; placement?: Zone }` in the `OverlayCue` union; `RecordOptions.blocksDir?: string`; `ARGO_BLOCKS_DIR` env in the Playwright subprocess. Task 7 validates the cue; Task 8 documents it.
+- Produces: `HfComponentCue { type: 'hf-component'; name: string; params?: Record<string, string>; placement?: Zone }` in the `OverlayCue` union; `RecordOptions.blocksDir?: string`; `NEMO_BLOCKS_DIR` env in the Playwright subprocess. Task 7 validates the cue; Task 8 documents it.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1054,16 +1054,16 @@ describe('showOverlay dispatch for hf-component', () => {
   let tmp: string;
   let prevEnv: string | undefined;
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-cue-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-cue-'));
     mkdirSync(join(tmp, 'vignette'), { recursive: true });
     writeFileSync(join(tmp, 'vignette', 'vignette.html'), '<div id="hf-vignette"></div>');
-    prevEnv = process.env.ARGO_BLOCKS_DIR;
-    process.env.ARGO_BLOCKS_DIR = tmp;
+    prevEnv = process.env.NEMO_BLOCKS_DIR;
+    process.env.NEMO_BLOCKS_DIR = tmp;
   });
   afterEach(() => {
     rmSync(tmp, { recursive: true, force: true });
-    if (prevEnv === undefined) delete process.env.ARGO_BLOCKS_DIR;
-    else process.env.ARGO_BLOCKS_DIR = prevEnv;
+    if (prevEnv === undefined) delete process.env.NEMO_BLOCKS_DIR;
+    else process.env.NEMO_BLOCKS_DIR = prevEnv;
   });
 
   it('applies, waits durationMs, and removes — never touching zone machinery', async () => {
@@ -1096,7 +1096,7 @@ Expected: FAIL — `'hf-component'` not assignable to `OverlayCue['type']` (TS v
 ```typescript
 export interface HfComponentCue {
   type: 'hf-component';
-  /** Installed component name under blocksDir (see `argo add`). */
+  /** Installed component name under blocksDir (see `nemo add`). */
   name: string;
   /** CSS custom property overrides, e.g. { '--vignette-size': '40%' }. */
   params?: Record<string, string>;
@@ -1149,10 +1149,10 @@ In `withOverlay`, add the equivalent branch after its cue resolution (Read the f
       );
 ```
 
-**3d.** In `src/record.ts`: add to `RecordOptions` (line ~9 block): `blocksDir?: string;` — then in the env object (line ~293, next to `ARGO_OVERLAYS_PATH`):
+**3d.** In `src/record.ts`: add to `RecordOptions` (line ~9 block): `blocksDir?: string;` — then in the env object (line ~293, next to `NEMO_OVERLAYS_PATH`):
 
 ```typescript
-          ARGO_BLOCKS_DIR: path.resolve(options.blocksDir ?? 'blocks'),
+          NEMO_BLOCKS_DIR: path.resolve(options.blocksDir ?? 'blocks'),
 ```
 
 **3e.** Add `blocksDir: config.blocksDir,` to the `record()` options objects at `src/pipeline.ts:172` block, `src/pipeline.ts:527` block, and `src/cli.ts:93` block (all three list `demosDir: config.demosDir,` first — add the new line right after it).
@@ -1166,12 +1166,12 @@ Expected: new tests PASS; existing overlay tests still PASS; build exit 0.
 
 ```bash
 git add src/overlays/types.ts src/overlays/index.ts src/overlays/templates.ts src/record.ts src/pipeline.ts src/cli.ts tests/hf/hf-component-cue.test.ts
-git -c commit.gpgsign=false commit -m "feat(overlays): hf-component cue + ARGO_BLOCKS_DIR env bridge"
+git -c commit.gpgsign=false commit -m "feat(overlays): hf-component cue + NEMO_BLOCKS_DIR env bridge"
 ```
 
 ---
 
-### Task 7: `argo validate` — hf-component names + accent hex
+### Task 7: `nemo validate` — hf-component names + accent hex
 
 **Files:**
 - Modify: `src/validate.ts` (validTypes at :59; overlay checks at :73-100; `ValidateOptions` at the top)
@@ -1196,13 +1196,13 @@ import { validateDemo } from '../../src/validate.js';
 describe('validate: hf-component + accent', () => {
   let tmp: string;
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-validate-hf-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-validate-hf-'));
     mkdirSync(join(tmp, 'demos'), { recursive: true });
     mkdirSync(join(tmp, 'blocks', 'vignette'), { recursive: true });
     writeFileSync(join(tmp, 'blocks', 'vignette', 'vignette.html'), '<div></div>');
     writeFileSync(
       join(tmp, 'demos', 'd.demo.ts'),
-      `import { test } from '@argo-video/cli';\ntest('d', async ({ page, narration }) => { narration.mark('intro'); });\n`,
+      `import { test } from '@bhurghundii/nemo';\ntest('d', async ({ page, narration }) => { narration.mark('intro'); });\n`,
     );
   });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
@@ -1223,7 +1223,7 @@ describe('validate: hf-component + accent', () => {
   it('errors on a missing hf-component with an install hint', async () => {
     writeManifest({ type: 'hf-component', name: 'grain-overlay' });
     const result = await validateDemo({ demo: 'd', demosDir: join(tmp, 'demos'), blocksDir: join(tmp, 'blocks') });
-    expect(result.errors.some((e) => /grain-overlay.*argo add/.test(e))).toBe(true);
+    expect(result.errors.some((e) => /grain-overlay.*nemo add/.test(e))).toBe(true);
   });
 
   it('errors on an hf-component cue missing "name"', async () => {
@@ -1282,7 +1282,7 @@ IMPORTANT: before finalizing these tests, Read `src/validate.ts:1-60` and one ex
                 } else if (!existsSync(componentFile)) {
                   errors.push(
                     `Scene "${entry.scene}" overlay: hf-component "${ov.name}" is not installed ` +
-                      `(missing ${componentFile}). Run: argo add ${ov.name}`,
+                      `(missing ${componentFile}). Run: nemo add ${ov.name}`,
                   );
                 }
               }
@@ -1320,13 +1320,13 @@ git -c commit.gpgsign=false commit -m "feat(validate): hf-component install chec
 ### Task 8: Docs sync + end-to-end network smoke
 
 **Files:**
-- Modify: `README.md` (new "Catalog: argo add" section; config reference gains `blocksDir` + `registry.url`; overlay cue types list gains `hf-component`; script API list gains `applyComponent`/`removeComponent`)
-- Modify: `CLAUDE.md` (new `### HyperFrames Catalog (src/hf/)` subsection under Architecture; env var list gains `ARGO_BLOCKS_DIR`; CLI section gains `argo add`)
-- Modify: `skills/argo-guide/` (SKILL.md + references — grep for where overlay types and CLI commands are enumerated)
+- Modify: `README.md` (new "Catalog: nemo add" section; config reference gains `blocksDir` + `registry.url`; overlay cue types list gains `hf-component`; script API list gains `applyComponent`/`removeComponent`)
+- Modify: `CLAUDE.md` (new `### HyperFrames Catalog (src/hf/)` subsection under Architecture; env var list gains `NEMO_BLOCKS_DIR`; CLI section gains `nemo add`)
+- Modify: `skills/nemo-guide/` (SKILL.md + references — grep for where overlay types and CLI commands are enumerated)
 
 **Interfaces:** consumes everything; produces nothing downstream — closes Track 2.
 
-- [ ] **Step 1: Update README** — document, minimally: `argo add <name>` / `argo add --list`; the install location (`blocks/<name>/`, git-tracked); the `hf-component` cue with a manifest example:
+- [ ] **Step 1: Update README** — document, minimally: `nemo add <name>` / `nemo add --list`; the install location (`blocks/<name>/`, git-tracked); the `hf-component` cue with a manifest example:
 
 ```json
 { "scene": "intro", "text": "…", "overlay": { "type": "hf-component", "name": "vignette", "params": { "--vignette-size": "40%" } } }
@@ -1335,14 +1335,14 @@ git -c commit.gpgsign=false commit -m "feat(validate): hf-component install chec
 and the script API:
 
 ```ts
-import { applyComponent, removeComponent } from '@argo-video/cli';
+import { applyComponent, removeComponent } from '@bhurghundii/nemo';
 await applyComponent(page, 'grain-overlay');   // persists until removed
 await removeComponent(page, 'grain-overlay');
 ```
 
 Note the two caveats: caption-* components install but need word-timing support (future), and injected component scripts can be blocked by strict CSP (warning, not failure).
 
-- [ ] **Step 2: Update CLAUDE.md and the argo-guide skill** per the Files list. CLAUDE.md's "Env Vars Bridging Config to Playwright" section gains: `ARGO_BLOCKS_DIR — blocks directory for installed hyperframes items (loaded by applyComponent/hf-component cues)`.
+- [ ] **Step 2: Update CLAUDE.md and the nemo-guide skill** per the Files list. CLAUDE.md's "Env Vars Bridging Config to Playwright" section gains: `NEMO_BLOCKS_DIR — blocks directory for installed hyperframes items (loaded by applyComponent/hf-component cues)`.
 
 - [ ] **Step 3: Full verification + network smoke**
 
@@ -1352,7 +1352,7 @@ Expected: all green.
 Then the one allowed network smoke (requires internet; if offline, report DONE_WITH_CONCERNS naming this step):
 
 ```bash
-cd "$(mktemp -d)" && node /Users/shreyas/work/rnd/argo/bin/argo.js add --list | head -5 && node /Users/shreyas/work/rnd/argo/bin/argo.js add vignette && test -f blocks/vignette/vignette.html && echo SMOKE-OK
+cd "$(mktemp -d)" && node /Users/shreyas/work/rnd/nemo/bin/nemo.js add --list | head -5 && node /Users/shreyas/work/rnd/nemo/bin/nemo.js add vignette && test -f blocks/vignette/vignette.html && echo SMOKE-OK
 ```
 
 Expected: item list prints; `SMOKE-OK`.
@@ -1361,13 +1361,13 @@ Expected: item list prints; `SMOKE-OK`.
 
 ```bash
 git add README.md CLAUDE.md skills/
-git -c commit.gpgsign=false commit -m "docs: argo add command, hf-component cue, blocksDir config"
+git -c commit.gpgsign=false commit -m "docs: nemo add command, hf-component cue, blocksDir config"
 ```
 
 ---
 
 ## Self-Review Notes
 
-- **Spec coverage:** command + --list/--json (T3), registry URL config (T3), native-format storage + traversal guards (T2), component adapter with injection fence + instance cleanup (T5), cue + `applyComponent` script API (T5/T6), `ARGO_BLOCKS_DIR` at record.ts with all THREE call sites (T6 — the spec said "both pipeline call sites"; recon found `argo record` in cli.ts:93 is a third `record()` caller, included), validate checks (T7), caption deferral (constraint + README caveat), trust model + param validation (T4/T5), Track-1-deferred accent validation folded into T7.
+- **Spec coverage:** command + --list/--json (T3), registry URL config (T3), native-format storage + traversal guards (T2), component adapter with injection fence + instance cleanup (T5), cue + `applyComponent` script API (T5/T6), `NEMO_BLOCKS_DIR` at record.ts with all THREE call sites (T6 — the spec said "both pipeline call sites"; recon found `nemo record` in cli.ts:93 is a third `record()` caller, included), validate checks (T7), caption deferral (constraint + README caveat), trust model + param validation (T4/T5), Track-1-deferred accent validation folded into T7.
 - **Placeholder scan:** steps that depend on unread code (defineConfig body, withOverlay param name, validate option names, effects.ts catch block) explicitly instruct Read-then-mirror with the target named — bounded lookups, not open TBDs.
 - **Type consistency:** `FetchLike`/`RegistryIndexItem`/`InstallResult` names match across T1→T3; `resolveBlocksDir`/`applyComponent`/`removeComponent` match T5→T6; `blocksDir`/`transitionAccent` option names match T7's tests and impl; evaluate-call count in T6's fake-page test (fence + inject + remove = 3 evaluates) matches T5's implementation.

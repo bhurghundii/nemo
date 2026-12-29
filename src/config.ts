@@ -62,7 +62,7 @@ export interface VideoConfig {
    * circles. Other object fields customize the appearance. Off by default. */
   cursorHighlight?: boolean | CursorHighlightOptions;
   /** Capture a JPEG thumbnail per scene at the moment `narration.mark()` fires.
-   * Saved to `.argo/<demo>/thumbs/<scene>.jpg`. Used by the preview scrubber for
+   * Saved to `.nemo/<demo>/thumbs/<scene>.jpg`. Used by the preview scrubber for
    * instant strip rendering. Default: true. */
   sceneThumbnails?: boolean;
   /** Capture every screencast frame as a high-quality JPEG and stitch into the
@@ -222,7 +222,7 @@ export interface ExportConfig {
    *
    * Defaults: `nemo pipeline` and `nemo export` default to `'cpu'` for max
    * quality on a one-shot run; `nemo preview`'s re-export defaults to `'gpu'`
-   * for fast iteration. The `ARGO_USE_GPU` env var still wins as an override. */
+   * for fast iteration. The `NEMO_USE_GPU` env var still wins as an override. */
   encoder?: 'cpu' | 'gpu';
 }
 
@@ -235,7 +235,7 @@ export interface OverlayConfig {
   allowRawGsap?: boolean;
 }
 
-export interface ArgoConfig {
+export interface NemoConfig {
   baseURL?: string;
   demosDir: string;
   outputDir: string;
@@ -252,7 +252,7 @@ export interface ArgoConfig {
 }
 
 export type UserConfig = Partial<
-  Omit<ArgoConfig, 'tts' | 'video' | 'export' | 'overlays'> & {
+  Omit<NemoConfig, 'tts' | 'video' | 'export' | 'overlays'> & {
     tts: Partial<TTSConfig>;
     video: Partial<VideoConfig>;
     export: Partial<ExportConfig>;
@@ -262,7 +262,7 @@ export type UserConfig = Partial<
 
 // ---- Defaults ----
 
-const DEFAULTS: ArgoConfig = {
+const DEFAULTS: NemoConfig = {
   demosDir: 'demos',
   outputDir: 'videos',
   blocksDir: 'blocks',
@@ -279,7 +279,7 @@ export function normalizeDeviceScaleFactor(rawScale?: number): number {
   return Math.max(1, Math.round(scale));
 }
 
-export function defineConfig(userConfig: UserConfig): ArgoConfig {
+export function defineConfig(userConfig: UserConfig): NemoConfig {
   const video = {
     ...DEFAULTS.video,
     ...userConfig.video,
@@ -296,7 +296,7 @@ export function defineConfig(userConfig: UserConfig): ArgoConfig {
   };
 }
 
-export function resolveExportSize(config: Pick<ArgoConfig, 'video' | 'export'>): { width: number; height: number } {
+export function resolveExportSize(config: Pick<NemoConfig, 'video' | 'export'>): { width: number; height: number } {
   return {
     width: config.export.outputWidth ?? config.video.width,
     height: config.export.outputHeight ?? config.video.height,
@@ -331,9 +331,9 @@ export function demosProject(options: {
 }
 
 const CONFIG_FILENAMES = [
-  'argo.config.ts',
-  'argo.config.js',
-  'argo.config.mjs',
+  'nemo.config.ts',
+  'nemo.config.js',
+  'nemo.config.mjs',
 ];
 
 const DEMO_CONFIG_EXTENSIONS = ['.config.ts', '.config.js', '.config.mjs'];
@@ -371,7 +371,7 @@ export async function resolveDemoConfigPath(
 export async function loadConfig(
   cwd: string,
   explicitPath?: string,
-): Promise<ArgoConfig> {
+): Promise<NemoConfig> {
   let configPath: string | undefined = explicitPath;
 
   if (!configPath) {

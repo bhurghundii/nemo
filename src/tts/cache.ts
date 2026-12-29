@@ -1,5 +1,5 @@
 /**
- * Content-addressed clip cache for Argo TTS output.
+ * Content-addressed clip cache for Nemo TTS output.
  */
 
 import crypto from 'node:crypto';
@@ -26,7 +26,7 @@ export class ClipCache {
    */
   getClipPath(demoName: string, entry: ManifestEntry): string {
     const hash = this.computeHash(entry);
-    return path.join(this.projectRoot, '.argo', demoName, 'clips', `${hash}.wav`);
+    return path.join(this.projectRoot, '.nemo', demoName, 'clips', `${hash}.wav`);
   }
 
   /**
@@ -41,7 +41,7 @@ export class ClipCache {
     const modelTag = sanitizeModelId(model);
     return path.join(
       this.projectRoot,
-      '.argo',
+      '.nemo',
       demoName,
       'clips',
       `${hash}.${modelTag}.transcript.json`,

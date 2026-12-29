@@ -30,8 +30,8 @@ function render(props: InstagramFollowProps, theme: BackgroundTheme): TemplateRe
     : '';
 
   const buttonHtml = props.isFollowing
-    ? `<div class="argo-ig-follow-btn" style="padding:6px 14px;border-radius:8px;background:${isDark ? '#262626' : '#efefef'};color:${fg};font-size:13px;font-weight:600;border:none;flex:none">Following</div>`
-    : `<div class="argo-ig-follow-btn" style="padding:6px 16px;border-radius:8px;background:#0095f6;color:#fff;font-size:13px;font-weight:600;border:none;flex:none">Follow</div>`;
+    ? `<div class="nemo-ig-follow-btn" style="padding:6px 14px;border-radius:8px;background:${isDark ? '#262626' : '#efefef'};color:${fg};font-size:13px;font-weight:600;border:none;flex:none">Following</div>`
+    : `<div class="nemo-ig-follow-btn" style="padding:6px 16px;border-radius:8px;background:#0095f6;color:#fff;font-size:13px;font-weight:600;border:none;flex:none">Follow</div>`;
 
   return {
     contentHtml: `
@@ -74,7 +74,7 @@ const defaultMotion: GsapMotion = {
     repeat: -1,
     yoyo: true,
     ease: 'sine.inOut',
-    target: '.argo-ig-follow-btn',
+    target: '.nemo-ig-follow-btn',
   },
   out: {
     to: { opacity: 0, y: -20 },

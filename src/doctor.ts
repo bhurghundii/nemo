@@ -75,7 +75,7 @@ export async function runDoctor(cwd: string = process.cwd()): Promise<CheckResul
   }
 
   // 4. Config file
-  const configFiles = ['argo.config.mjs', 'argo.config.js', 'argo.config.ts'];
+  const configFiles = ['nemo.config.mjs', 'nemo.config.js', 'nemo.config.ts'];
   const foundConfig = configFiles.find(f => existsSync(f));
   if (foundConfig) {
     results.push({ name: 'config', status: 'ok', message: foundConfig });
@@ -129,7 +129,7 @@ export async function runDoctor(cwd: string = process.cwd()): Promise<CheckResul
 
 /** TTS engines ship as optional peer dependencies, so which ones actually
  *  work depends on what the user installed. Report each one, and for the
- *  missing ones give the command that matches how Argo itself was installed
+ *  missing ones give the command that matches how Nemo itself was installed
  *  (project, global, and npx each need different syntax). */
 function checkEngines(): CheckResult[] {
   const mode = detectInstallMode();
@@ -177,7 +177,7 @@ function checkEngines(): CheckResult[] {
 }
 
 export function formatDoctorResults(results: CheckResult[]): string {
-  const lines: string[] = ['Argo Doctor', '─'.repeat(50)];
+  const lines: string[] = ['Nemo Doctor', '─'.repeat(50)];
 
   for (const r of results) {
     const icon = r.status === 'ok' ? '✓' : r.status === 'warn' ? '!' : '✗';

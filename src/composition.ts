@@ -1,7 +1,7 @@
-// renderComposition — embed a self-contained HTML composition as an Argo scene.
+// renderComposition — embed a self-contained HTML composition as a Nemo scene.
 //
 // Composition contract (mirrors hyperframes' shape so a composition that runs
-// in hyperframes runs unchanged in Argo):
+// in hyperframes runs unchanged in Nemo):
 //
 //   * Root element: <div data-composition-id="X" data-width="..."
 //                        data-height="..." data-duration="...">
@@ -11,11 +11,11 @@
 //   * (optional) `window.__timelines[<scene>]` — a paused GSAP master
 //     timeline. renderComposition calls `.play()` after marking the scene.
 //
-// Argo additions on top of the hyperframes contract:
+// Nemo additions on top of the hyperframes contract:
 //
-//   * `window.__argoVideoSrc` — set by renderComposition via addInitScript
+//   * `window.__nemoVideoSrc` — set by renderComposition via addInitScript
 //     when `opts.videoSrc` is provided. Compositions that wrap a recording
-//     (e.g. a 3D device frame around an Argo mp4) read this to embed a
+//     (e.g. a 3D device frame around a Nemo mp4) read this to embed a
 //     `<video>` child for html-in-canvas texturing.
 //
 // The composition file is loaded via `page.goto('file://...')` so relative
@@ -35,9 +35,9 @@ export interface RenderCompositionOptions {
   /** Hold duration in milliseconds. When omitted, falls back to the
    *  composition's `data-duration` attribute (in seconds), then 5000ms. */
   durationMs?: number;
-  /** Optional video URL/path injected as `window.__argoVideoSrc` before
+  /** Optional video URL/path injected as `window.__nemoVideoSrc` before
    *  the composition loads. Compositions consume this to texture an
-   *  Argo recording onto a 3D device frame, etc. */
+   *  Nemo recording onto a 3D device frame, etc. */
   videoSrc?: string;
   /** Override the readiness wait. Default 8000ms — long enough for
    *  GLTF model loads, short enough that a stuck composition fails fast. */
@@ -64,7 +64,7 @@ export async function renderComposition(
   // demo don't keep the global set.
   if (opts.videoSrc) {
     await page.addInitScript((src) => {
-      (window as unknown as { __argoVideoSrc?: string }).__argoVideoSrc = src;
+      (window as unknown as { __nemoVideoSrc?: string }).__nemoVideoSrc = src;
     }, opts.videoSrc);
   }
 
@@ -142,7 +142,7 @@ export async function renderComposition(
     // Crossover audio: hyperframes blocks bring sound effects (sfx-production.wav,
     // background music tracks, etc.) as <audio> children that play on the GSAP
     // timeline. CDP screencast captures video only — audio output is invisible
-    // to Argo's recording engine. To get the composition's audio into the
+    // to Nemo's recording engine. To get the composition's audio into the
     // final mp4, register each <audio src> with a sidecar manifest the
     // pipeline reads at mix time. Paths are relative to serverRoot (which
     // matches the on-disk project layout when compositions live in
@@ -152,8 +152,8 @@ export async function renderComposition(
     // start. A future version could instrument HTMLAudioElement.prototype.play
     // to record actual play timestamps. Most hyperframes blocks fire their
     // SFX as the timeline kicks off, so this is usually right.
-    const argoOutputDir = process.env.ARGO_OUTPUT_DIR;
-    if (argoOutputDir) {
+    const nemoOutputDir = process.env.NEMO_OUTPUT_DIR;
+    if (nemoOutputDir) {
       const audioRefs = await page.evaluate(() => {
         const seen = new Set<string>();
         const refs: { src: string }[] = [];
@@ -169,7 +169,7 @@ export async function renderComposition(
         return refs;
       });
       if (audioRefs.length > 0) {
-        const sidecar = join(argoOutputDir, '.composition-audio.jsonl');
+        const sidecar = join(nemoOutputDir, '.composition-audio.jsonl');
         const startMs = narration.getTimings()[opts.scene] ?? 0;
         for (const ref of audioRefs) {
           // src is browser-relative (from a page served with <base href="/">,

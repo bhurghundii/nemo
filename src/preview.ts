@@ -65,7 +65,7 @@ export interface PreviewExportConfig {
 
 export interface PreviewOptions {
   demoName: string;
-  argoDir?: string;
+  nemoDir?: string;
   demosDir?: string;
   outputDir?: string;
   port?: number;
@@ -316,13 +316,13 @@ function createSceneReportFromPlacements(
 
 function loadPreviewData(
   demoName: string,
-  argoDir: string,
+  nemoDir: string,
   demosDir: string,
   outputDir: string = 'videos',
   exportConfig?: PreviewExportConfig,
   activeMusicPath?: string,
 ): PreviewData {
-  const demoDir = join(argoDir, demoName);
+  const demoDir = join(nemoDir, demoName);
 
   // Required files
   const timingPath = join(demoDir, '.timing.json');
@@ -465,8 +465,8 @@ function loadPreviewData(
 }
 
 /** List WAV clip files available for a demo. */
-function listClips(argoDir: string, demoName: string): string[] {
-  const clipsDir = join(argoDir, demoName, 'clips');
+function listClips(nemoDir: string, demoName: string): string[] {
+  const clipsDir = join(nemoDir, demoName, 'clips');
   if (!existsSync(clipsDir)) return [];
   return readdirSync(clipsDir).filter((f) => f.endsWith('.wav'));
 }
@@ -502,15 +502,15 @@ function readClipInfo(clipPath: string, scene: string): ClipInfo {
 
 function refreshPreviewAudioArtifacts(
   demoName: string,
-  argoDir: string,
+  nemoDir: string,
   demosDir: string,
   defaults?: { voice?: string; speed?: number },
 ): { sceneDurations: Record<string, number>; sceneReport: PreviewSceneReport | null } {
-  const demoDir = join(argoDir, demoName);
+  const demoDir = join(nemoDir, demoName);
   const scenesPath = join(demosDir, `${demoName}.scenes.json`);
   const timingPath = join(demoDir, '.timing.json');
   const persistedReportPath = join(demoDir, 'scene-report.json');
-  const projectRoot = dirname(resolve(argoDir));
+  const projectRoot = dirname(resolve(nemoDir));
   const cache = new ClipCache(projectRoot);
   const timing = readJsonFile<Record<string, number>>(timingPath, {});
   const persistedReport = readJsonFile<{ totalDurationMs?: number; overflowMs?: number } | null>(persistedReportPath, null);
@@ -590,15 +590,15 @@ async function runPreviewTtsGenerate(manifestPath: string): Promise<void> {
 }
 
 export async function startPreviewServer(options: PreviewOptions): Promise<{ url: string; close: () => void }> {
-  const argoDir = options.argoDir ?? '.argo';
+  const nemoDir = options.nemoDir ?? '.nemo';
   const demosDir = options.demosDir ?? 'demos';
   const outputDir = options.outputDir ?? 'videos';
   const port = options.port ?? 0; // 0 = auto-assign
   const demoName = options.demoName;
-  const demoDir = join(argoDir, demoName);
-  const importedVideo = isImportedVideo(argoDir, demoName);
+  const demoDir = join(nemoDir, demoName);
+  const importedVideo = isImportedVideo(nemoDir, demoName);
 
-  // Raw video path in .argo/<demo>/ — used for duration probing/theme detection and
+  // Raw video path in .nemo/<demo>/ — used for duration probing/theme detection and
   // as the source for an optional seekable preview proxy.
   let rawVideoPath: string | null = null;
   for (const rawExt of ['.mp4', '.mov', '.mkv', '.avi', '.webm']) {
@@ -647,14 +647,14 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
       // --- API routes ---
 
       if (url === '/api/data') {
-        const data = loadPreviewData(demoName, argoDir, demosDir, outputDir, options.exportConfig, activeMusicPath);
+        const data = loadPreviewData(demoName, nemoDir, demosDir, outputDir, options.exportConfig, activeMusicPath);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(data));
         return;
       }
 
       if (url === '/api/clips') {
-        const clips = listClips(argoDir, demoName);
+        const clips = listClips(nemoDir, demoName);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(clips));
         return;
@@ -689,7 +689,7 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
         }
         options.exportConfig!.frame = body as import('./config.js').FrameConfig;
         // Persist to sidecar so config survives server restarts
-        const demoDir = join(argoDir, demoName);
+        const demoDir = join(nemoDir, demoName);
         if (!existsSync(demoDir)) mkdirSync(demoDir, { recursive: true });
         writeFileSync(join(demoDir, 'frame-config.json'), JSON.stringify(body, null, 2) + '\n', 'utf-8');
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -716,7 +716,7 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
       if (url?.startsWith('/api/local-file') && req.method === 'GET') {
         const parsed = new URL(req.url ?? '', `http://${req.headers.host}`);
         const filePath = parsed.searchParams.get('path') ?? '';
-        // Resolve relative to cwd (where argo.config lives)
+        // Resolve relative to cwd (where nemo.config lives)
         const resolved = filePath.startsWith('/') ? filePath : join(process.cwd(), filePath);
         if (!filePath || !existsSync(resolved)) {
           res.writeHead(404);
@@ -809,7 +809,7 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
           writeFileSync(scenesPath, JSON.stringify(scenes, null, 2) + '\n', 'utf-8');
         }
         // Reload and re-render overlays
-        const data = loadPreviewData(demoName, argoDir, demosDir, outputDir, options.exportConfig, activeMusicPath);
+        const data = loadPreviewData(demoName, nemoDir, demosDir, outputDir, options.exportConfig, activeMusicPath);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, changed, renderedOverlays: data.renderedOverlays }));
         return;
@@ -888,7 +888,7 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
         const regenerateTts = options.regenerateTts ?? ((args: { manifestPath: string }) => runPreviewTtsGenerate(args.manifestPath));
         await regenerateTts({ manifestPath, scene });
 
-        const refreshed = refreshPreviewAudioArtifacts(demoName, argoDir, demosDir, options.ttsDefaults);
+        const refreshed = refreshPreviewAudioArtifacts(demoName, nemoDir, demosDir, options.ttsDefaults);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
           ok: true,
@@ -938,7 +938,7 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
           }
 
           // Refresh aligned audio from current clips + timing
-          const refreshed = refreshPreviewAudioArtifacts(demoName, argoDir, demosDir, options.ttsDefaults);
+          const refreshed = refreshPreviewAudioArtifacts(demoName, nemoDir, demosDir, options.ttsDefaults);
 
           // Read timing for head-trim + placement computation
           const timing = readJsonFile<Record<string, number>>(join(demoDir, '.timing.json'), {});
@@ -1056,7 +1056,7 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
 
           // Render overlay PNGs for imported videos (no Playwright recording step).
           const overlayPngs = await buildOverlayPngsForImport({
-            argoDir,
+            nemoDir,
             demoName,
             manifestPath: scenesPath,
             placements: freezeAdjustedPlacements,
@@ -1067,7 +1067,7 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
 
           // Resolve frame config: sidecar overrides repo config (matches loadPreviewData)
           const frameConfig = readJsonFile<import('./config.js').FrameConfig>(
-            join(argoDir, demoName, 'frame-config.json'), null as any,
+            join(nemoDir, demoName, 'frame-config.json'), null as any,
           ) ?? ec?.frame;
 
           // Pre-render frame PNG if frame config is set (matches pipeline flow)
@@ -1079,7 +1079,7 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
           if (frameConfig && (frameConfig.padding ?? 40) > 0 && bgType !== 'auto' && bgType !== 'image') {
             const outW = ec?.outputWidth ?? 1920;
             const outH = ec?.outputHeight ?? 1080;
-            const pngPath = join(argoDir, demoName, 'frame.png');
+            const pngPath = join(nemoDir, demoName, 'frame.png');
             const pngResult = generateFramePng(pngPath, outW, outH, frameConfig);
             if (pngResult) framePngPath = pngResult;
           }
@@ -1129,7 +1129,7 @@ export async function startPreviewServer(options: PreviewOptions): Promise<{ url
           // Export — use full config so output matches nemo pipeline
           await exportVideo({
             demoName,
-            argoDir,
+            nemoDir,
             outputDir,
             preset: ec?.preset,
             crf: ec?.crf,
@@ -1381,7 +1381,7 @@ self.onmessage = async (e) => {
 
       // Root — serve the preview HTML
       if (url === '/' || url === '/index.html') {
-        const data = loadPreviewData(demoName, argoDir, demosDir, outputDir, options.exportConfig, activeMusicPath);
+        const data = loadPreviewData(demoName, nemoDir, demosDir, outputDir, options.exportConfig, activeMusicPath);
         const html = getPreviewHtml(data);
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(html);
@@ -1504,7 +1504,7 @@ const PREVIEW_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Argo Preview</title>
+<title>Nemo Preview</title>
 <style>
   :root {
     --bg: #0c0c0c;
@@ -2519,7 +2519,7 @@ const PREVIEW_HTML = `<!DOCTYPE html>
 <body>
 
 <header>
-  <h1>Argo Preview — <span class="demo-name" id="demo-name"></span></h1>
+  <h1>Nemo Preview — <span class="demo-name" id="demo-name"></span></h1>
   <div class="actions">
     <button class="btn btn-save" id="btn-save" title="Save all changes">Save</button>
     <button class="btn btn-rerecord" id="btn-export" title="Re-export video with current audio (no re-recording)">Export</button>
@@ -2882,7 +2882,7 @@ async function loadAndRenderWaveform() {
     strip.classList.add('has-data');
     paintWaveform();
   } catch (err) {
-    console.warn('[argo] waveform fetch failed:', err);
+    console.warn('[nemo] waveform fetch failed:', err);
     strip.classList.remove('has-data');
   }
 }
@@ -4409,7 +4409,7 @@ function fireConfettiPreview(effect) {
   const duration = effect.duration ?? 3000;
   const fadeOut = 800;
   const colors = ['#3b82f6', '#06b6d4', '#4ade80', '#f59e0b', '#ef4444', '#a78bfa'];
-  const id = 'argo-confetti-preview';
+  const id = 'nemo-confetti-preview';
   document.getElementById(id)?.remove();
 
   const videoContainer = document.querySelector('.video-container');

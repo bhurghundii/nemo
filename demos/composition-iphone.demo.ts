@@ -1,5 +1,5 @@
 // Imports a hyperframes block via `npx hyperframes add vfx-iphone-device`
-// and renders it as an Argo composition scene. Proves the A+B crossover
+// and renders it as a Nemo composition scene. Proves the A+B crossover
 // shapes — shared composition contract and renderComposition embedding —
 // against a real hyperframes block (not a hand-rolled sample).
 //
