@@ -33,6 +33,16 @@ Write a demo script with Playwright. Add a scenes manifest. Run one command. Get
            .scenes.json → narration-aligned.wav → final.mp4
 ```
 
+## Install with Homebrew
+
+For making videos from your code with `nemo action` and `nemo promo`:
+
+```bash
+brew install bhurghundii/tap/nemo
+```
+
+This includes the Kokoro voice engine. After installing, run the browser install command that Homebrew prints. Other voice engines can't be added to a Homebrew install. Playwright demo scripts import Nemo, so those projects need it installed through npm, as below.
+
 ## Quick start
 
 ```bash
