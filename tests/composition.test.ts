@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { readCompositionDuration } from '../src/composition.js';
 
 describe('readCompositionDuration', () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'argo-comp-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'nemo-comp-'));
 
   it('reads data-duration in seconds and returns ms', () => {
     const path = join(tmp, 'a.html');

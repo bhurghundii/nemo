@@ -7,12 +7,12 @@ import {
   loadConfig,
   demosProject,
   resolveExportSize,
-  type ArgoConfig,
+  type NemoConfig,
   type TTSEngine,
 } from '../src/config.js';
 import { engines } from '../src/tts/engines/index.js';
 
-const DEFAULTS: ArgoConfig = {
+const DEFAULTS: NemoConfig = {
   demosDir: 'demos',
   outputDir: 'videos',
   blocksDir: 'blocks',
@@ -147,7 +147,7 @@ describe('loadConfig', () => {
   let tmpDir: string;
 
   beforeEach(async () => {
-    tmpDir = await mkdtemp(join(tmpdir(), 'argo-config-test-'));
+    tmpDir = await mkdtemp(join(tmpdir(), 'nemo-config-test-'));
   });
 
   afterEach(async () => {
@@ -159,9 +159,9 @@ describe('loadConfig', () => {
     expect(config).toEqual(DEFAULTS);
   });
 
-  it('loads argo.config.js and merges with defaults', async () => {
+  it('loads nemo.config.js and merges with defaults', async () => {
     await writeFile(
-      join(tmpDir, 'argo.config.js'),
+      join(tmpDir, 'nemo.config.js'),
       `export default { demosDir: 'custom-demos', tts: { defaultSpeed: 2.0 } };`,
     );
     const config = await loadConfig(tmpDir);
@@ -171,9 +171,9 @@ describe('loadConfig', () => {
     expect(config.outputDir).toBe('videos');
   });
 
-  it('loads argo.config.mjs', async () => {
+  it('loads nemo.config.mjs', async () => {
     await writeFile(
-      join(tmpDir, 'argo.config.mjs'),
+      join(tmpDir, 'nemo.config.mjs'),
       `export default { outputDir: 'out' };`,
     );
     const config = await loadConfig(tmpDir);
@@ -194,7 +194,7 @@ describe('loadConfig', () => {
 
   it('rejects config that exports a string', async () => {
     await writeFile(
-      join(tmpDir, 'argo.config.mjs'),
+      join(tmpDir, 'nemo.config.mjs'),
       `export default "not an object";`,
     );
     await expect(loadConfig(tmpDir)).rejects.toThrow('must export a plain object');
@@ -202,7 +202,7 @@ describe('loadConfig', () => {
 
   it('rejects config that exports an array', async () => {
     await writeFile(
-      join(tmpDir, 'argo.config.mjs'),
+      join(tmpDir, 'nemo.config.mjs'),
       `export default [{ baseURL: "http://localhost" }];`,
     );
     await expect(loadConfig(tmpDir)).rejects.toThrow('must export a plain object');
@@ -210,19 +210,19 @@ describe('loadConfig', () => {
 
   it('rejects config that exports null', async () => {
     await writeFile(
-      join(tmpDir, 'argo.config.mjs'),
+      join(tmpDir, 'nemo.config.mjs'),
       `export default null;`,
     );
     await expect(loadConfig(tmpDir)).rejects.toThrow('must export a plain object');
   });
 
-  it('finds argo.config.ts first in search order', async () => {
+  it('finds nemo.config.ts first in search order', async () => {
     await writeFile(
-      join(tmpDir, 'argo.config.ts'),
+      join(tmpDir, 'nemo.config.ts'),
       `export default { demosDir: 'from-ts' };`,
     );
     await writeFile(
-      join(tmpDir, 'argo.config.js'),
+      join(tmpDir, 'nemo.config.js'),
       `export default { demosDir: 'from-js' };`,
     );
     const config = await loadConfig(tmpDir);
@@ -234,7 +234,7 @@ describe('resolveDemoConfigPath', () => {
   let tmpDir: string;
 
   beforeEach(async () => {
-    tmpDir = await mkdtemp(join(tmpdir(), 'argo-demo-config-'));
+    tmpDir = await mkdtemp(join(tmpdir(), 'nemo-demo-config-'));
     await mkdir(join(tmpDir, 'demos'), { recursive: true });
   });
 

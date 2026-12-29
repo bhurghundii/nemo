@@ -1,5 +1,5 @@
 /**
- * Example Argo demo script — use as a starting template.
+ * Example Nemo demo script — use as a starting template.
  *
  * Key points:
  * - Import `test` from '@bhurghundii/nemo', NOT '@playwright/test'

@@ -49,7 +49,7 @@ export class SarvamEngine implements TTSEngine {
     if (typeof SarvamAIClient !== 'function') {
       throw new Error(
         "The installed 'sarvamai' package does not export SarvamAIClient. " +
-        'Argo expects sarvamai >= 1.1. Upgrade with: npm i sarvamai@latest'
+        'Nemo expects sarvamai >= 1.1. Upgrade with: npm i sarvamai@latest'
       );
     }
 
@@ -72,7 +72,7 @@ export class SarvamEngine implements TTSEngine {
     // Sarvam returns base64-encoded WAV
     const audioBuffer = Buffer.from(response.audios[0], 'base64');
 
-    // Convert to Argo WAV format (mono Float32 24kHz)
+    // Convert to Nemo WAV format (mono Float32 24kHz)
     const { convertToWav } = await import('../engine.js');
     return convertToWav(audioBuffer);
   }

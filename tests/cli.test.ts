@@ -68,7 +68,7 @@ beforeEach(() => {
 function run(...args: string[]) {
   const program = createProgram();
   program.exitOverride();
-  return program.parseAsync(['node', 'argo', ...args]);
+  return program.parseAsync(['node', 'nemo', ...args]);
 }
 
 describe('CLI', () => {
@@ -120,7 +120,7 @@ describe('CLI', () => {
       expect(mockedLoadConfig).toHaveBeenCalledWith(process.cwd(), undefined);
       expect(mockedExportVideo).toHaveBeenCalledWith(expect.objectContaining({
         demoName: 'onboarding',
-        argoDir: '.argo',
+        nemoDir: '.nemo',
         outputDir: 'videos',
         preset: 'slow',
         crf: 16,

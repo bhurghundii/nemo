@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Argo launch intro</title>
+<title>Nemo launch intro</title>
 <style>
   html, body { margin: 0; padding: 0; height: 100%; background: #0f172a; overflow: hidden; }
   body { display: grid; place-items: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #fff; }
@@ -15,19 +15,19 @@
 </style>
 </head>
 <body>
-  <div data-composition-id="argo-launch-intro" data-width="1920" data-height="1080" data-duration="4">
+  <div data-composition-id="nemo-launch-intro" data-width="1920" data-height="1080" data-duration="4">
     <div class="stage">
       <div class="accent-l"></div>
       <div class="accent-r"></div>
       <div class="eyebrow">Now demoing</div>
-      <div class="title">Argo</div>
+      <div class="title">Nemo</div>
       <div class="subtitle">Playwright in. Launch assets out.</div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
   <script>
-    // Paused master timeline — Argo's renderComposition resumes it after
+    // Paused master timeline — Nemo's renderComposition resumes it after
     // marking the scene. Determinism: no Math.random / Date.now / rAF, all
     // motion is a pure function of timeline.time().
     const tl = gsap.timeline({ paused: true });
@@ -41,7 +41,7 @@
     tl.to(['.eyebrow', '.title', '.subtitle', '.accent-l', '.accent-r'], { opacity: 0, y: -16, duration: 0.5, ease: 'power2.in', stagger: 0.04 }, 3.4);
 
     window.__timelines = window.__timelines || {};
-    window.__timelines['argo-launch-intro'] = tl;
+    window.__timelines['nemo-launch-intro'] = tl;
     window.__compositionReady = Promise.resolve();
   </script>
 </body>

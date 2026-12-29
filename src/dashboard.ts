@@ -14,7 +14,7 @@ import { startPreviewServer } from './preview.js';
 export interface DashboardOptions {
   demosDir: string;
   outputDir: string;
-  argoDir?: string;
+  nemoDir?: string;
   port?: number;
   ttsDefaults?: { voice: string; speed: number };
   exportConfig?: import('./preview.js').PreviewExportConfig;
@@ -93,7 +93,7 @@ function renderDashboardHTML(statuses: DemoStatus[], port: number): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Argo Dashboard</title>
+  <title>Nemo Dashboard</title>
   <style>
     :root { --bg: #0f0f0f; --fg: #e0e0e0; --accent: #3b82f6; --card: #1a1a1a; --border: #2a2a2a; }
     @media (prefers-color-scheme: light) {
@@ -116,7 +116,7 @@ function renderDashboardHTML(statuses: DemoStatus[], port: number): string {
   </style>
 </head>
 <body>
-  <h1>Argo Dashboard</h1>
+  <h1>Nemo Dashboard</h1>
   <p class="subtitle">${statuses.length} demo(s) discovered</p>
 
   <table>
@@ -147,7 +147,7 @@ function renderDashboardHTML(statuses: DemoStatus[], port: number): string {
 }
 
 export async function startDashboardServer(options: DashboardOptions): Promise<{ url: string; close: () => void }> {
-  const { demosDir, outputDir, argoDir: customArgoDir, port: preferredPort, ttsDefaults, exportConfig } = options;
+  const { demosDir, outputDir, nemoDir: customNemoDir, port: preferredPort, ttsDefaults, exportConfig } = options;
 
   // Track spawned preview servers to avoid duplicates
   const previewServers = new Map<string, { url: string; close: () => void }>(); // demo name → preview handle
@@ -171,7 +171,7 @@ export async function startDashboardServer(options: DashboardOptions): Promise<{
         try {
           const preview = await startPreviewServer({
             demoName: name,
-            argoDir: customArgoDir ?? '.argo',
+            nemoDir: customNemoDir ?? '.nemo',
             demosDir,
             outputDir,
             ttsDefaults: ttsDefaults ?? { voice: 'af_heart', speed: 1.0 },

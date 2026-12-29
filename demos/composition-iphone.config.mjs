@@ -1,6 +1,6 @@
 import { defineConfig } from '@bhurghundii/nemo';
 
-// Render an imported hyperframes block (vfx-iphone-device) as an Argo
+// Render an imported hyperframes block (vfx-iphone-device) as a Nemo
 // composition scene. The block uses html-in-canvas (CanvasDrawElement),
 // which is currently Canary-only behind a flag.
 //

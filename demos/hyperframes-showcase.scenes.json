@@ -1,11 +1,11 @@
 [
   {
     "scene": "hook",
-    "text": "This video was not edited. It was choreographed. Every camera move, every beat, every cut you are about to see is code. Playwright drives the browser. Argo directs the film. Hyper Frames supplies the motion. This is the full tour.",
+    "text": "This video was not edited. It was choreographed. Every camera move, every beat, every cut you are about to see is code. Playwright drives the browser. Nemo directs the film. Hyper Frames supplies the motion. This is the full tour.",
     "speed": 0.94,
     "overlay": {
       "type": "headline-card",
-      "kicker": "ARGO × HYPERFRAMES",
+      "kicker": "NEMO × HYPERFRAMES",
       "title": "The full tour.",
       "body": "Every feature. One take. Zero editors.",
       "placement": "top-right",
@@ -18,7 +18,7 @@
   },
   {
     "scene": "catalog",
-    "text": "First, the catalog. Hyper Frames, by Hey Jen, is an open source motion library: over a hundred and forty blocks, components, and shader transitions, all plain H T M L. Liquid glass U I. Three D code. Shader dissolves. And every one of them installs into argo with a single command.",
+    "text": "First, the catalog. Hyper Frames, by Hey Jen, is an open source motion library: over a hundred and forty blocks, components, and shader transitions, all plain H T M L. Liquid glass U I. Three D code. Shader dissolves. And every one of them installs into nemo with a single command.",
     "speed": 0.95,
     "overlay": {
       "type": "lower-third",
@@ -32,13 +32,13 @@
     }
   },
   {
-    "scene": "argo",
-    "text": "And this is argo. Not a screen recorder: the full power of Playwright, pointed at film making. Real navigation, real clicks, real waits. Your product, driven exactly the way users drive it, then narrated, directed, and exported. One command, end to end."
+    "scene": "nemo",
+    "text": "And this is nemo. Not a screen recorder: the full power of Playwright, pointed at film making. Real navigation, real clicks, real waits. Your product, driven exactly the way users drive it, then narrated, directed, and exported. One command, end to end."
   },
   {
     "scene": "voices",
     "voice": "am_michael",
-    "text": "Notice anything different? New narrator. Argo's voiceover is per scene: swap voices, engines, even languages, from one line of JSON in the manifest. She'll take it back from here."
+    "text": "Notice anything different? New narrator. Nemo's voiceover is per scene: swap voices, engines, even languages, from one line of JSON in the manifest. She'll take it back from here."
   },
   {
     "scene": "overlays",
@@ -50,7 +50,7 @@
   },
   {
     "scene": "zoom",
-    "text": "And the zoom is not a browser trick. Argo records the move, then applies it at export with frame exact F F M peg zoom pan. Overlays stay crisp. Nothing in the page ever moved."
+    "text": "And the zoom is not a browser trick. Nemo records the move, then applies it at export with frame exact F F M peg zoom pan. Overlays stay crisp. Nothing in the page ever moved."
   },
   {
     "scene": "chart",
@@ -67,16 +67,16 @@
   },
   {
     "scene": "effects",
-    "text": "Ship it moments get confetti. And right at the peak, argo freezes the frame in the export, while I keep talking. The recording never stopped. The timeline just held its breath.",
+    "text": "Ship it moments get confetti. And right at the peak, nemo freezes the frame in the export, while I keep talking. The recording never stopped. The timeline just held its breath.",
     "post": [{ "type": "freeze", "atMs": 6000, "durationMs": 1800 }]
   },
   {
     "scene": "shaders",
-    "text": "Every cut in this video is whip pan: a shader ported from the Hyper Frames library. Fifteen more ship with argo, from ridged burn to gravitational lens, and changing the whole video's style is one word in the config."
+    "text": "Every cut in this video is whip pan: a shader ported from the Hyper Frames library. Fifteen more ship with nemo, from ridged burn to gravitational lens, and changing the whole video's style is one word in the config."
   },
   {
     "scene": "better",
-    "text": "So here is the thesis. This is not just a Playwright video. It is cinematic choreography: carefully crafted with Playwright, composed via Hyper Frames. Argo directs; the catalog performs. Better together.",
+    "text": "So here is the thesis. This is not just a Playwright video. It is cinematic choreography: carefully crafted with Playwright, composed via Hyper Frames. Nemo directs; the catalog performs. Better together.",
     "overlay": {
       "type": "callout",
       "text": "nemo add vignette grain-overlay data-chart logo-outro",
@@ -90,7 +90,7 @@
   },
   {
     "scene": "outro",
-    "text": "And this end card? A catalog block. We installed it, opened the H T M L, made it ours, and argo re rendered it automatically. Chapters, subtitles, and metadata are already in the file. Crafted with Playwright. Composed via Hyper Frames. Go ship one.",
+    "text": "And this end card? A catalog block. We installed it, opened the H T M L, made it ours, and nemo re rendered it automatically. Chapters, subtitles, and metadata are already in the file. Crafted with Playwright. Composed via Hyper Frames. Go ship one.",
     "speed": 0.93,
     "overlay": {
       "type": "hf-block",

@@ -1,11 +1,11 @@
-// Argo — Playwright demo recording with AI voiceover
+// Nemo — Playwright demo recording with AI voiceover
 
 // Config
 export {
   defineConfig,
   loadConfig,
   demosProject,
-  type ArgoConfig,
+  type NemoConfig,
   type UserConfig,
   type TTSConfig,
   type TTSEngine,
@@ -95,11 +95,11 @@ export {
   type CursorClickOptions,
 } from './human-cursor.js';
 
-// Composition — embed a self-contained HTML composition as an Argo scene.
+// Composition — embed a self-contained HTML composition as a Nemo scene.
 // Follows hyperframes' contract (data-composition-id + paused master timeline
 // + ready signal) so a composition that runs in hyperframes runs unchanged
-// in Argo. Argo adds `window.__argoVideoSrc` so compositions can wrap an
-// Argo recording (e.g. 3D device frame textured via html-in-canvas).
+// in Nemo. Nemo adds `window.__nemoVideoSrc` so compositions can wrap an
+// Nemo recording (e.g. 3D device frame textured via html-in-canvas).
 export {
   renderComposition,
   readCompositionDuration,

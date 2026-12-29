@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship 5 bundled overlay blocks (`x-post`, `macos-notification`, `yt-lower-third`, `data-chart`, `spotify-card`) with a registry designed to be extraction-ready for a future `argo add` command.
+**Goal:** Ship 5 bundled overlay blocks (`x-post`, `macos-notification`, `yt-lower-third`, `data-chart`, `spotify-card`) with a registry designed to be extraction-ready for a future `nemo add` command.
 
 **Architecture:** Each block lives in `src/blocks/<name>/` with a `template.ts` exporting a `BlockDefinition` and a `block.json` metadata file. A barrel at `src/blocks/index.ts` populates `BLOCK_REGISTRY` as a const-typed object so `BlockName` becomes a literal union. A new `CustomBlockCue` variant in `OverlayCue` lets authors reference blocks from `.scenes.json`. `renderTemplate()` gets one new case that looks up the block and delegates to its render function — no other overlay plumbing changes.
 
@@ -35,7 +35,7 @@
 - `src/overlays/types.ts` — add `CustomBlockCue` to union, export block name type
 - `src/overlays/templates.ts` — add `case 'block':` in `renderTemplate` switch
 - `src/validate.ts:56` — accept `'block'` in `validTypes`, validate `block` field against registry
-- `skills/argo-guide/SKILL.md` — document block usage
+- `skills/nemo-guide/SKILL.md` — document block usage
 - `README.md` — document block usage + screenshot
 - `CLAUDE.md` — add block registry note in "Overlays" section
 
@@ -423,7 +423,7 @@ Add a new case to the `switch` in `renderTemplate`:
       if (!isValidBlockName(cue.block)) {
         throw new Error(
           `Overlay references unknown block "${cue.block}". ` +
-          `Check the block name against src/blocks/ or run \`argo validate <demo>\`.`,
+          `Check the block name against src/blocks/ or run \`nemo validate <demo>\`.`,
         );
       }
       const block = getBlock(cue.block);
@@ -476,7 +476,7 @@ describe('validate — block cues', () => {
   let demosDir: string;
 
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-validate-blocks-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-validate-blocks-'));
     demosDir = join(tmp, 'demos');
     mkdirSync(demosDir, { recursive: true });
   });
@@ -566,7 +566,7 @@ Expected: all tests pass.
 
 - [ ] **Step 5: Verify CLI still works**
 
-Run: `npm run build && node bin/argo.js validate showcase 2>&1 | head -5`
+Run: `npm run build && node bin/nemo.js validate showcase 2>&1 | head -5`
 Expected: validation output, no crash. (Existing `showcase` demo should still validate — the new block type is additive.)
 
 - [ ] **Step 6: Commit**
@@ -596,13 +596,13 @@ describe('macos-notification block', () => {
       type: 'block',
       block: 'macos-notification',
       props: {
-        appName: 'Argo',
+        appName: 'Nemo',
         title: 'New signup',
         body: 'jane@example.com just joined',
         timestamp: 'now',
       },
     }, 'dark');
-    expect(result.contentHtml).toContain('Argo');
+    expect(result.contentHtml).toContain('Nemo');
     expect(result.contentHtml).toContain('New signup');
     expect(result.contentHtml).toContain('jane@example.com');
   });
@@ -638,7 +638,7 @@ Expected: FAIL — block not registered.
   "description": "macOS-style notification banner — ideal for simulating in-product events (new signups, messages).",
   "tags": ["system", "narrative"],
   "props": {
-    "appName": { "type": "string", "required": true, "example": "Argo" },
+    "appName": { "type": "string", "required": true, "example": "Nemo" },
     "title": { "type": "string", "required": true, "example": "New signup" },
     "body": { "type": "string", "required": true, "example": "jane@example.com just joined" },
     "timestamp": { "type": "string", "required": false, "default": "now", "example": "2m ago" },
@@ -1320,7 +1320,7 @@ git -c commit.gpgsign=false commit -m "feat(blocks): add spotify-card block (com
 [
   {
     "scene": "intro",
-    "text": "Argo now ships five ready-to-use overlay blocks. Social posts, notifications, speaker lower thirds, data charts, and now-playing cards — all styled for product demos.",
+    "text": "Nemo now ships five ready-to-use overlay blocks. Social posts, notifications, speaker lower thirds, data charts, and now-playing cards — all styled for product demos.",
     "overlay": {
       "type": "headline-card",
       "kicker": "BLOCKS",
@@ -1338,8 +1338,8 @@ git -c commit.gpgsign=false commit -m "feat(blocks): add spotify-card block (com
       "type": "block",
       "block": "x-post",
       "props": {
-        "handle": "@argo_team",
-        "name": "Argo",
+        "handle": "@nemo_team",
+        "name": "Nemo",
         "body": "v1 block registry just dropped — five demo-ready overlays bundled in.",
         "timestamp": "2m",
         "verified": true
@@ -1355,7 +1355,7 @@ git -c commit.gpgsign=false commit -m "feat(blocks): add spotify-card block (com
       "type": "block",
       "block": "macos-notification",
       "props": {
-        "appName": "Argo",
+        "appName": "Nemo",
         "title": "New signup",
         "body": "jane@example.com just joined your team",
         "timestamp": "now"
@@ -1414,11 +1414,11 @@ git -c commit.gpgsign=false commit -m "feat(blocks): add spotify-card block (com
   },
   {
     "scene": "closing",
-    "text": "Five blocks today, more on the way. And the format is designed for a future argo add command.",
+    "text": "Five blocks today, more on the way. And the format is designed for a future nemo add command.",
     "overlay": {
       "type": "headline-card",
       "title": "More blocks coming →",
-      "body": "Argo v0.30",
+      "body": "Nemo v0.30",
       "placement": "center",
       "motion": "fade-in",
       "autoBackground": true
@@ -1431,8 +1431,8 @@ git -c commit.gpgsign=false commit -m "feat(blocks): add spotify-card block (com
 
 ```typescript
 // demos/blocks-showcase.demo.ts
-import { test } from '@argo-video/cli';
-import { showOverlay } from '@argo-video/cli';
+import { test } from '@bhurghundii/nemo';
+import { showOverlay } from '@bhurghundii/nemo';
 
 test('blocks-showcase', async ({ page, narration }) => {
   test.setTimeout(180_000);
@@ -1441,7 +1441,7 @@ test('blocks-showcase', async ({ page, narration }) => {
   await page.setContent(`
     <!DOCTYPE html><html><body style="margin:0;background:linear-gradient(135deg,#1e1b4b,#312e81,#4c1d95);height:100vh;color:#fff;font-family:system-ui">
       <div style="padding:80px 60px">
-        <h1 style="font-size:48px;margin:0;font-weight:800;letter-spacing:-0.02em">Argo Blocks</h1>
+        <h1 style="font-size:48px;margin:0;font-weight:800;letter-spacing:-0.02em">Nemo Blocks</h1>
         <p style="font-size:20px;opacity:0.8;margin-top:12px">Ready-to-use overlay catalog</p>
       </div>
     </body></html>
@@ -1457,12 +1457,12 @@ test('blocks-showcase', async ({ page, narration }) => {
 
 - [ ] **Step 3: Validate the demo**
 
-Run: `npm run build && node bin/argo.js validate blocks-showcase`
+Run: `npm run build && node bin/nemo.js validate blocks-showcase`
 Expected: No errors, no warnings related to block names.
 
 - [ ] **Step 4: Run the full pipeline to produce an MP4**
 
-Run: `node bin/argo.js pipeline blocks-showcase`
+Run: `node bin/nemo.js pipeline blocks-showcase`
 Expected: `videos/blocks-showcase.mp4` exists, plays correctly with each block visible.
 
 - [ ] **Step 5: Spot-check the video visually**
@@ -1483,7 +1483,7 @@ git -c commit.gpgsign=false commit -m "demo: add blocks-showcase demonstrating a
 
 **Files:**
 - Modify: `README.md`
-- Modify: `skills/argo-guide/SKILL.md`
+- Modify: `skills/nemo-guide/SKILL.md`
 - Modify: `CLAUDE.md`
 
 - [ ] **Step 1: Add blocks section to README**
@@ -1493,7 +1493,7 @@ In `README.md`, after the overlays section (search for `### Overlay templates` o
 ```markdown
 ### Overlay Blocks
 
-Argo ships 5 curated overlay blocks for demo narratives. Reference them from `.scenes.json`:
+Nemo ships 5 curated overlay blocks for demo narratives. Reference them from `.scenes.json`:
 
 \`\`\`json
 {
@@ -1526,7 +1526,7 @@ Blocks live under `src/blocks/<name>/` — see [demos/blocks-showcase](demos/blo
 
 - [ ] **Step 2: Add blocks section to skill**
 
-In `skills/argo-guide/SKILL.md`, under the overlay section, add a block subsection that mirrors the README table + an inline example. Keep under ~20 lines.
+In `skills/nemo-guide/SKILL.md`, under the overlay section, add a block subsection that mirrors the README table + an inline example. Keep under ~20 lines.
 
 - [ ] **Step 3: Update CLAUDE.md**
 
@@ -1539,7 +1539,7 @@ Curated overlay catalog. Each block is self-contained under `src/blocks/<name>/`
 
 Blocks plug into `renderTemplate()` via the `type: 'block'` cue variant. Props merge over block-level defaults at render time. HTML escaping is the block author's responsibility — all blocks use the existing `escapeHtml` helper.
 
-v1 blocks: `x-post`, `macos-notification`, `yt-lower-third`, `data-chart`, `spotify-card`. Folder format is designed for a future `argo add <block>` command (not shipped in v1).
+v1 blocks: `x-post`, `macos-notification`, `yt-lower-third`, `data-chart`, `spotify-card`. Folder format is designed for a future `nemo add <block>` command (not shipped in v1).
 ```
 
 - [ ] **Step 4: Build, test, validate docs**
@@ -1550,7 +1550,7 @@ Expected: All tests pass, tsc exits 0.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add README.md skills/argo-guide/SKILL.md CLAUDE.md
+git add README.md skills/nemo-guide/SKILL.md CLAUDE.md
 git -c commit.gpgsign=false commit -m "docs: document block registry and v1 block lineup"
 ```
 
@@ -1560,13 +1560,13 @@ git -c commit.gpgsign=false commit -m "docs: document block registry and v1 bloc
 
 - [ ] Full test suite: `npm test -- --run` passes.
 - [ ] Build: `npm run build` exits 0.
-- [ ] CLI: `node bin/argo.js validate blocks-showcase` reports no errors.
-- [ ] Existing demos still pass `argo validate`.
+- [ ] CLI: `node bin/nemo.js validate blocks-showcase` reports no errors.
+- [ ] Existing demos still pass `nemo validate`.
 - [ ] Showcase video plays and all 5 blocks are visible.
 
 ## Out of scope (future work)
 
-- `argo add <block>` install mechanism — block format is extraction-ready; wire up when real demand appears.
+- `nemo add <block>` install mechanism — block format is extraction-ready; wire up when real demand appears.
 - Block theming override at cue level (today blocks inherit scene theme).
 - Runtime prop schema validation via Zod or similar (TypeScript types cover this for the prototype).
 - Animated block variants (e.g., data-chart values animating in) — would need extra injection plumbing.

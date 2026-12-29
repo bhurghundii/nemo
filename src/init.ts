@@ -84,7 +84,7 @@ const EXAMPLE_SCENES = JSON.stringify(
   2,
 ) + '\n';
 
-const ARGO_CONFIG = `import { defineConfig } from '@bhurghundii/nemo';
+const NEMO_CONFIG = `import { defineConfig } from '@bhurghundii/nemo';
 
 export default defineConfig({
   baseURL: 'http://localhost:3000',
@@ -117,7 +117,7 @@ export default defineConfig({
 `;
 
 const PLAYWRIGHT_CONFIG = `import { defineConfig } from '@playwright/test';
-import config from './argo.config.mjs';
+import config from './nemo.config.mjs';
 
 const scale = Math.max(1, Math.round(config.video?.deviceScaleFactor ?? 1));
 const width = config.video?.width ?? 1920;
@@ -150,7 +150,7 @@ export async function init(cwd: string = process.cwd()): Promise<void> {
 
   await writeIfMissing(join(demosDir, 'example.demo.ts'), EXAMPLE_DEMO);
   await writeIfMissing(join(demosDir, 'example.scenes.json'), EXAMPLE_SCENES);
-  await writeIfMissing(join(cwd, 'argo.config.mjs'), ARGO_CONFIG);
+  await writeIfMissing(join(cwd, 'nemo.config.mjs'), NEMO_CONFIG);
   await writeIfMissing(join(cwd, 'playwright.config.ts'), PLAYWRIGHT_CONFIG);
 
   console.log('\nYep yep, Nemo is in the building ❇️  Next steps:');
@@ -167,7 +167,7 @@ function printEngineHintIfMissing(): void {
   const specs = [KOKORO_DEP, OPENAI_DEP, ELEVENLABS_DEP, GEMINI_DEP, SARVAM_DEP, TRANSFORMERS_DEP];
   if (specs.some(isDepInstalled)) return;
   // Always the project-mode command: `init` has just scaffolded a project
-  // here, so that is where the engine belongs even when Argo itself was
+  // here, so that is where the engine belongs even when Nemo itself was
   // invoked globally or through npx.
   console.log('\nNo TTS engine is installed yet. Pick one:');
   console.log(`  local, no API key:  ${installCommand(KOKORO_DEP, 'project')}`);
@@ -185,7 +185,7 @@ export interface InitFromOptions {
 }
 
 /**
- * Convert an existing Playwright test into an Argo demo project.
+ * Convert an existing Playwright test into a Nemo demo project.
  * Generates demo script (with fixture swap + mark() calls)
  * and a unified .scenes.json manifest (with _hint fields for LLM).
  */
@@ -233,7 +233,7 @@ export async function initFrom(options: InitFromOptions): Promise<void> {
   await writeIfMissing(join(demosDir, `${demoName}.scenes.json`), scenesJson);
 
   // Scaffold config files if they don't exist
-  await writeIfMissing(join(cwd, 'argo.config.mjs'), ARGO_CONFIG);
+  await writeIfMissing(join(cwd, 'nemo.config.mjs'), NEMO_CONFIG);
   await writeIfMissing(join(cwd, 'playwright.config.ts'), PLAYWRIGHT_CONFIG);
 
   console.log(`\nConverted ${options.from} → ${demoName} (${parsed.scenes.length} scenes)`);

@@ -1,11 +1,11 @@
 [
   {
     "scene": "hero",
-    "text": "Your demo is a script, not a screen recording. Argo turns a Playwright walkthrough into a polished product video with voiceover, camera direction, and smart export built in.",
+    "text": "Your demo is a script, not a screen recording. Nemo turns a Playwright walkthrough into a polished product video with voiceover, camera direction, and smart export built in.",
     "speed": 0.92,
     "overlay": {
       "type": "headline-card",
-      "kicker": "ARGO",
+      "kicker": "NEMO",
       "title": "Demos as code.",
       "body": "Voiceover, overlays, camera effects, preview, and export — one pipeline.",
       "placement": "top-right",
@@ -115,7 +115,7 @@
   },
   {
     "scene": "ops",
-    "text": "As your demo catalog grows, Argo scales with it. Validate catches wiring bugs, doctor checks the environment, pipeline dash dash all renders everything, and the dashboard shows status at a glance.",
+    "text": "As your demo catalog grows, Nemo scales with it. Validate catches wiring bugs, doctor checks the environment, pipeline dash dash all renders everything, and the dashboard shows status at a glance.",
     "speed": 0.92,
     "overlay": {
       "type": "lower-third",
@@ -152,14 +152,14 @@
   },
   {
     "scene": "mic-drop",
-    "text": "This demo was recorded by Argo. Directed by code. Shipped by one command.",
+    "text": "This demo was recorded by Nemo. Directed by code. Shipped by one command.",
     "voice": "am_michael",
     "speed": 0.92,
     "overlay": {
       "type": "block",
       "block": "logo-outro",
       "props": {
-        "title": "Argo",
+        "title": "Nemo",
         "tagline": "Directed by code. Shipped by one command.",
         "accentColor": "#60a5fa"
       },

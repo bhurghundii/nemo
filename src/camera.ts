@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import type { NarrationTimeline } from './narration.js';
 
-const CAMERA_ATTR = 'data-argo-camera';
-const OVERLAY_ID_PREFIX = 'argo-overlay-';
-const CONFETTI_ID = 'argo-confetti';
-const ZOOM_WRAPPER_ID = 'argo-camera-zoom-wrapper';
+const CAMERA_ATTR = 'data-nemo-camera';
+const OVERLAY_ID_PREFIX = 'nemo-overlay-';
+const CONFETTI_ID = 'nemo-confetti';
+const ZOOM_WRAPPER_ID = 'nemo-camera-zoom-wrapper';
 
 interface CameraOptions {
   duration?: number;
@@ -127,7 +127,7 @@ export async function spotlight(
   await runCameraEffect(page, ({ selector, preRect, duration, fadeIn, fadeOut, opacity, padding, radius, feather, defaults, attr }: any) => {
     const rect = preRect ?? (() => {
       const target = document.querySelector(selector);
-      if (!target) { console.warn('[argo] camera effect: no element found for selector "' + selector + '"'); return null; }
+      if (!target) { console.warn('[nemo] camera effect: no element found for selector "' + selector + '"'); return null; }
       return target.getBoundingClientRect();
     })();
     if (!rect) return;
@@ -148,7 +148,7 @@ export async function spotlight(
     const soft = Math.max(0, num(feather, defaults.feather));
     const dim = Math.min(1, Math.max(0, num(opacity, defaults.opacity)));
 
-    const id = 'argo-spot-' + Math.random().toString(36).slice(2, 10);
+    const id = 'nemo-spot-' + Math.random().toString(36).slice(2, 10);
     const x = rect.left - pad;
     const y = rect.top - pad;
     const w = Math.max(0, rect.width + pad * 2);
@@ -215,7 +215,7 @@ export async function focusRing(
   await runCameraEffect(page, ({ selector, preRect, duration, fadeIn, fadeOut, color, ringWidth, pulse, attr }: any) => {
     const rect = preRect ?? (() => {
       const target = document.querySelector(selector);
-      if (!target) { console.warn('[argo] camera effect: no element found for selector "' + selector + '"'); return null; }
+      if (!target) { console.warn('[nemo] camera effect: no element found for selector "' + selector + '"'); return null; }
       return target.getBoundingClientRect();
     })();
     if (!rect) return;
@@ -225,7 +225,7 @@ export async function focusRing(
       const style = document.createElement('style');
       style.setAttribute(attr, 'focus-ring-style');
       style.textContent = `
-        @keyframes argo-focus-pulse {
+        @keyframes nemo-focus-pulse {
           0%, 100% { box-shadow: 0 0 0 ${ringWidth}px ${color}66, 0 0 0 ${ringWidth * 2}px ${color}26; }
           50% { box-shadow: 0 0 0 ${ringWidth + 1}px ${color}99, 0 0 0 ${ringWidth * 2 + 2}px ${color}40, 0 0 20px ${color}4d; }
         }
@@ -243,7 +243,7 @@ export async function focusRing(
       width: ${rect.width + ringWidth * 2}px; height: ${rect.height + ringWidth * 2}px;
       border-radius: ${borderRadius}px;
       box-shadow: 0 0 0 ${ringWidth}px ${color}66, 0 0 0 ${ringWidth * 2}px ${color}26;
-      ${pulse ? 'animation: argo-focus-pulse 1.5s ease-in-out infinite;' : ''}
+      ${pulse ? 'animation: nemo-focus-pulse 1.5s ease-in-out infinite;' : ''}
       opacity: 0; transition: opacity ${fadeIn}ms ease-out;
     `;
     document.body.appendChild(ring);
@@ -276,7 +276,7 @@ export async function dimAround(
   // When a Locator is passed (preRect != null), we don't have a DOM element reference,
   // so sibling-dimming is not possible. Fall back to a spotlight-style full-page dim.
   if (preRect !== null) {
-    console.warn('[argo] dimAround: Locator passed — falling back to spotlight-style dim (sibling dimming requires a CSS selector)');
+    console.warn('[nemo] dimAround: Locator passed — falling back to spotlight-style dim (sibling dimming requires a CSS selector)');
     await runCameraEffect(page, ({ preRect, duration, fadeIn, fadeOut, dimOpacity, attr }: any) => {
       const rect = preRect;
       const padding = 0;
@@ -312,7 +312,7 @@ export async function dimAround(
 
   await runCameraEffect(page, ({ selector, duration, fadeIn, fadeOut, dimOpacity, attr }: any) => {
     const target = document.querySelector(selector);
-    if (!target) { console.warn('[argo] camera effect: no element found for selector "' + selector + '"'); return; }
+    if (!target) { console.warn('[nemo] camera effect: no element found for selector "' + selector + '"'); return; }
 
     // Find siblings to dim — walk up to a reasonable container
     const parent = target.parentElement;
@@ -426,7 +426,7 @@ export async function zoomTo(
   }: any) => {
     const rect = preRect ?? (() => {
       const target = document.querySelector(selector);
-      if (!target) { console.warn('[argo] camera effect: no element found for selector "' + selector + '"'); return null; }
+      if (!target) { console.warn('[nemo] camera effect: no element found for selector "' + selector + '"'); return null; }
       return target.getBoundingClientRect();
     })();
     if (!rect) return;
@@ -434,7 +434,7 @@ export async function zoomTo(
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
 
-    const isArgoManaged = (el: Element) =>
+    const isNemoManaged = (el: Element) =>
       el.hasAttribute(attr) ||
       el.id.startsWith(overlayPrefix) ||
       el.id === confettiId;
@@ -450,7 +450,7 @@ export async function zoomTo(
 
       const children = Array.from(document.body.children).filter((child) => {
         if (child.id === wrapperId) return false;
-        return !isArgoManaged(child);
+        return !isNemoManaged(child);
       });
       children.forEach((child) => wrapper!.appendChild(child));
       document.body.insertBefore(wrapper, document.body.firstChild);
@@ -589,7 +589,7 @@ export async function trackCursor(
 ): Promise<void> {
   try {
     // Expose a callback for the page to send cursor positions
-    await page.exposeFunction('__argoCursorSample', (cx: number, cy: number) => {
+    await page.exposeFunction('__nemoCursorSample', (cx: number, cy: number) => {
       narration.recordCursorPosition(cx, cy);
     });
 
@@ -603,7 +603,7 @@ export async function trackCursor(
         lastTime = now;
         const cx = e.clientX / window.innerWidth;
         const cy = e.clientY / window.innerHeight;
-        (window as any).__argoCursorSample(cx, cy);
+        (window as any).__nemoCursorSample(cx, cy);
       }, { passive: true });
     });
   } catch {

@@ -4,16 +4,16 @@ import type { Page } from '@playwright/test';
 import { isSafeCssValue, isSafeCssVarName, parseComponentSnippet } from './component.js';
 
 const ITEM_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
-const CONTAINER_PREFIX = 'argo-hf-';
+const CONTAINER_PREFIX = 'nemo-hf-';
 
 export function resolveBlocksDir(explicit?: string): string {
-  return explicit ?? process.env.ARGO_BLOCKS_DIR ?? 'blocks';
+  return explicit ?? process.env.NEMO_BLOCKS_DIR ?? 'blocks';
 }
 
 export interface ApplyComponentOptions {
   /** CSS custom property overrides, e.g. { '--vignette-size': '40%' }. */
   params?: Record<string, string>;
-  /** Override the blocks directory (defaults to ARGO_BLOCKS_DIR or 'blocks'). */
+  /** Override the blocks directory (defaults to NEMO_BLOCKS_DIR or 'blocks'). */
   blocksDir?: string;
 }
 
@@ -55,11 +55,11 @@ export async function applyComponent(
       ({ name, html, css, js, params, prefix }) => {
         const id = prefix + name;
         document.getElementById(id)?.remove();
-        document.querySelectorAll(`style[data-argo-hf="${name}"]`).forEach((el) => el.remove());
+        document.querySelectorAll(`style[data-nemo-hf="${name}"]`).forEach((el) => el.remove());
 
         if (css) {
           const st = document.createElement('style');
-          st.setAttribute('data-argo-hf', name);
+          st.setAttribute('data-nemo-hf', name);
           st.textContent = css;
           document.head.appendChild(st);
         }
@@ -72,7 +72,7 @@ export async function applyComponent(
           container.style.setProperty(k, v);
           document.documentElement.style.setProperty(k, v);
         }
-        container.dataset.argoHfParams = JSON.stringify(Object.keys(params));
+        container.dataset.nemoHfParams = JSON.stringify(Object.keys(params));
         if (html) container.innerHTML = html;
         document.body.appendChild(container);
 
@@ -81,7 +81,7 @@ export async function applyComponent(
             new Function(js)();
           } catch (e) {
             console.warn(
-              `[argo] component "${name}" script failed (strict CSP can block injected scripts): ${String(e)}`,
+              `[nemo] component "${name}" script failed (strict CSP can block injected scripts): ${String(e)}`,
             );
           }
         }
@@ -105,9 +105,9 @@ export async function removeComponent(page: Page, name: string): Promise<void> {
     await page.evaluate(
       ({ name, prefix }) => {
         const container = document.getElementById(prefix + name);
-        if (container?.dataset.argoHfParams) {
+        if (container?.dataset.nemoHfParams) {
           try {
-            for (const k of JSON.parse(container.dataset.argoHfParams) as string[]) {
+            for (const k of JSON.parse(container.dataset.nemoHfParams) as string[]) {
               document.documentElement.style.removeProperty(k);
             }
           } catch {
@@ -115,7 +115,7 @@ export async function removeComponent(page: Page, name: string): Promise<void> {
           }
         }
         container?.remove();
-        document.querySelectorAll(`style[data-argo-hf="${name}"]`).forEach((el) => el.remove());
+        document.querySelectorAll(`style[data-nemo-hf="${name}"]`).forEach((el) => el.remove());
       },
       { name, prefix: CONTAINER_PREFIX },
     );

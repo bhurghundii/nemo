@@ -6,7 +6,7 @@ import { createMockTTSEngine } from '../../src/tts/engine.js';
 import { generateClips } from '../../src/tts/generate.js';
 
 function makeTmpDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'argo-generate-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'nemo-generate-test-'));
 }
 
 describe('generateClips', () => {

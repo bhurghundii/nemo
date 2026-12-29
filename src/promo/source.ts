@@ -12,7 +12,7 @@ const TEXT_EXTENSIONS = new Set((
   '.md .mdx .txt .json .yaml .yml .toml .html .css .scss .less .js .jsx .mjs .cjs .ts .tsx .vue .svelte .astro ' +
   '.py .rb .go .rs .java .kt .swift .php .cs .c .h .cpp .ex .exs .dart .sh .sql .graphql'
 ).split(' '));
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'coverage', 'vendor', 'target', '.next', '.venv', 'venv', '.argo', 'test-results']);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'coverage', 'vendor', 'target', '.next', '.venv', 'venv', '.nemo', 'test-results']);
 const LOCKFILES = /^(package-lock|pnpm-lock|composer\.lock|npm-shrinkwrap)/;
 const MAX_FILE_BYTES = 200_000;
 

@@ -26,8 +26,8 @@ describe('cursorHighlight', () => {
     expect(args.pulse).toBe(true);
     expect(args.clickRipple).toBe(true);
     expect(args.opacity).toBe(0.5);
-    expect(args.id).toBe('argo-cursor-highlight');
-    expect(args.attr).toBe('data-argo-cursor');
+    expect(args.id).toBe('nemo-cursor-highlight');
+    expect(args.attr).toBe('data-nemo-cursor');
   });
 
   it('accepts custom color and radius', async () => {
@@ -75,8 +75,8 @@ describe('resetCursor', () => {
     await resetCursor(page);
     expect(page.evaluate).toHaveBeenCalledTimes(1);
     const [, args] = (page.evaluate as any).mock.calls[0];
-    expect(args.attr).toBe('data-argo-cursor');
-    expect(args.id).toBe('argo-cursor-highlight');
+    expect(args.attr).toBe('data-nemo-cursor');
+    expect(args.id).toBe('nemo-cursor-highlight');
   });
 
   it('swallows errors silently', async () => {
@@ -161,7 +161,7 @@ function createFakeDom({ withBody }: { withBody: boolean }) {
     fire: (type: string, ev?: any) => withGlobals(() => {
       for (const l of [...listeners].filter((l) => l.type === type)) l.fn(ev);
     }),
-    ring: () => document.getElementById('argo-cursor-highlight') as FakeEl | null,
+    ring: () => document.getElementById('nemo-cursor-highlight') as FakeEl | null,
   };
 }
 
@@ -194,13 +194,13 @@ describe('cursor injection (browser side)', () => {
 
     await expect(runInjection(cursorHighlight, dom, win)).resolves.toBeUndefined();
     expect(dom.ring()).toBeNull();
-    expect(win.__argoCursorPending).toBe(true);
+    expect(win.__nemoCursorPending).toBe(true);
     expect(dom.listeners.some((l) => l.type === 'DOMContentLoaded')).toBe(true);
 
     dom.attachBody();
     dom.fire('DOMContentLoaded');
     expect(dom.ring()).not.toBeNull();
-    expect(win.__argoCursorPending).toBe(false);
+    expect(win.__nemoCursorPending).toBe(false);
   });
 
   it('ensureCursorHighlight is a no-op when a ring is already installed', async () => {
@@ -208,11 +208,11 @@ describe('cursor injection (browser side)', () => {
     const win: any = {};
     await runInjection(cursorHighlight, dom, win);
     const first = dom.ring();
-    const genAfterFirst = win.__argoCursorGen;
+    const genAfterFirst = win.__nemoCursorGen;
 
     await runInjection(ensureCursorHighlight, dom, win);
     expect(dom.ring()).toBe(first);           // same node, not rebuilt
-    expect(win.__argoCursorGen).toBe(genAfterFirst);
+    expect(win.__nemoCursorGen).toBe(genAfterFirst);
   });
 
   it('ensureCursorHighlight is a no-op while an install is queued', async () => {
@@ -253,8 +253,8 @@ describe('cursor injection (browser side)', () => {
     dom.attachBody();
     dom.fire('DOMContentLoaded');
 
-    const rings = dom.document.querySelectorAll('[data-argo-cursor]')
-      .filter((e: FakeEl) => e.id === 'argo-cursor-highlight');
+    const rings = dom.document.querySelectorAll('[data-nemo-cursor]')
+      .filter((e: FakeEl) => e.id === 'nemo-cursor-highlight');
     expect(rings).toHaveLength(1);
   });
 });

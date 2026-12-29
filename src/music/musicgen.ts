@@ -50,16 +50,16 @@ export function computeCacheKey(options: MusicGenOptions): string {
 /**
  * Returns the cache file path for a given demo + options.
  */
-export function getCachePath(argoDir: string, options: MusicGenOptions): string {
+export function getCachePath(nemoDir: string, options: MusicGenOptions): string {
   const hash = computeCacheKey(options);
-  return path.join(argoDir, 'music', `${hash}.wav`);
+  return path.join(nemoDir, 'music', `${hash}.wav`);
 }
 
 /**
  * Check if a cached music file exists for the given options.
  */
-export function isCached(argoDir: string, options: MusicGenOptions): boolean {
-  return fs.existsSync(getCachePath(argoDir, options));
+export function isCached(nemoDir: string, options: MusicGenOptions): boolean {
+  return fs.existsSync(getCachePath(nemoDir, options));
 }
 
 /**
@@ -127,10 +127,10 @@ export async function generateMusic(options: MusicGenOptions): Promise<Buffer> {
  * On model load or generation failure, warns and returns null (best-effort).
  */
 export async function generateMusicCached(
-  argoDir: string,
+  nemoDir: string,
   options: MusicGenOptions,
 ): Promise<string | null> {
-  const cachePath = getCachePath(argoDir, options);
+  const cachePath = getCachePath(nemoDir, options);
   const hash = computeCacheKey(options);
 
   if (fs.existsSync(cachePath)) {

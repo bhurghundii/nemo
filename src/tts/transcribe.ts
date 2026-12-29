@@ -1,7 +1,7 @@
 /**
  * Whisper STT for word-level narration timestamps.
  *
- * Argo's TTS engines render audio; downstream consumers (subtitles,
+ * Nemo's TTS engines render audio; downstream consumers (subtitles,
  * compositions, preview UI) want to know which word is spoken at video
  * time T. Phoneme-level estimates from the upstream engine drift, so
  * the source of truth is the rendered audio itself — transcribe it
@@ -14,7 +14,7 @@
  * The import is dynamic and lives inside `getTranscriber()` on purpose.
  * `@huggingface/transformers` is an optional peer dependency that pulls
  * ~400MB of ONNX runtime, and transcription is opt-in (`tts.transcribe`).
- * A top-level import would make every Argo command, including `validate`
+ * A top-level import would make every Nemo command, including `validate`
  * and `export`, fail to even load when the package is absent.
  */
 import { spawnSync } from 'node:child_process';
@@ -70,7 +70,7 @@ async function getTranscriber(model: string): Promise<Transcriber> {
 
 /** Transcribe a WAV file into word-level timestamps.
  *
- *  Whisper expects 16kHz mono Float32. Argo's TTS writes 24kHz mono Float32,
+ *  Whisper expects 16kHz mono Float32. Nemo's TTS writes 24kHz mono Float32,
  *  and `transformers.js` in Node lacks `AudioContext` — so we shell out to
  *  ffmpeg (already a hard dep for export) to resample to 16kHz Float32 LE
  *  on stdout, then hand the raw samples to the pipeline. ~50ms overhead

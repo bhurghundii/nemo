@@ -121,7 +121,7 @@ function computeHash(overlay: OverlayCue, width: number, height: number, theme: 
  * when the overlay definition or video dimensions change.
  *
  * @param overlays - Array of overlay cues with timing information
- * @param outputDir - Directory to save PNGs (e.g. `.argo/<demo>/overlay-pngs/`)
+ * @param outputDir - Directory to save PNGs (e.g. `.nemo/<demo>/overlay-pngs/`)
  * @param videoWidth - Width of the target video in pixels
  * @param videoHeight - Height of the target video in pixels
  * @param theme - Background theme for overlay styling, or per-overlay map keyed by scene name
@@ -260,13 +260,13 @@ export function buildOverlayPngFilters(
  * Check if a demo is an imported video (has `.imported` marker).
  * For variants (e.g. `demo-mobile`), also checks the base demo name.
  */
-export function isImportedVideo(argoDir: string, demoName: string): boolean {
-  if (existsSync(join(argoDir, demoName, '.imported'))) return true;
+export function isImportedVideo(nemoDir: string, demoName: string): boolean {
+  if (existsSync(join(nemoDir, demoName, '.imported'))) return true;
   // Variant subdirs like `demo-mobile` — check the base demo
   const dashIdx = demoName.lastIndexOf('-');
   if (dashIdx > 0) {
     const baseName = demoName.slice(0, dashIdx);
-    if (existsSync(join(argoDir, baseName, '.imported'))) return true;
+    if (existsSync(join(nemoDir, baseName, '.imported'))) return true;
   }
   return false;
 }
@@ -281,7 +281,7 @@ export function isImportedVideo(argoDir: string, demoName: string): boolean {
  * @returns Rendered overlay PNGs or undefined if not applicable
  */
 export async function buildOverlayPngsForImport(options: {
-  argoDir: string;
+  nemoDir: string;
   demoName: string;
   manifestPath: string;
   placements: Placement[];
@@ -289,9 +289,9 @@ export async function buildOverlayPngsForImport(options: {
   videoHeight: number;
   deviceScaleFactor?: number;
 }): Promise<RenderedOverlayPng[] | undefined> {
-  const { argoDir, demoName, manifestPath, placements, videoWidth, videoHeight, deviceScaleFactor = 1 } = options;
+  const { nemoDir, demoName, manifestPath, placements, videoWidth, videoHeight, deviceScaleFactor = 1 } = options;
 
-  if (!isImportedVideo(argoDir, demoName)) return undefined;
+  if (!isImportedVideo(nemoDir, demoName)) return undefined;
   if (placements.length === 0) return undefined;
 
   let scenes: Array<{ scene?: string; overlay?: OverlayCue }>;
@@ -323,7 +323,7 @@ export async function buildOverlayPngsForImport(options: {
   // Detect theme per-overlay from the video at each overlay's time range
   // Try the original-extension video first (imported videos), fall back to .webm
   const { detectVideoTheme } = await import('../media.js');
-  const demoDir = join(argoDir, demoName);
+  const demoDir = join(nemoDir, demoName);
   const videoExts = ['.mp4', '.mov', '.mkv', '.avi', '.webm'];
   let videoPath = join(demoDir, 'video.webm');
   for (const ext of videoExts) {
@@ -338,7 +338,7 @@ export async function buildOverlayPngsForImport(options: {
   const uniqueThemes = [...new Set(Object.values(themeMap))];
   const themeLabel = uniqueThemes.length === 1 ? uniqueThemes[0] : `mixed (${uniqueThemes.join('/')})`;
 
-  const pngDir = join(argoDir, demoName, 'overlay-pngs');
+  const pngDir = join(nemoDir, demoName, 'overlay-pngs');
   const renderW = videoWidth * deviceScaleFactor;
   const renderH = videoHeight * deviceScaleFactor;
   const pngs = await renderOverlaysToPng(overlayInputs, pngDir, renderW, renderH, themeMap);

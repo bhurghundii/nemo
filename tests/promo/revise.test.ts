@@ -28,7 +28,7 @@ const html = `<body style="margin:0;background:#fff"><h1 id="t">SMALL</h1><scrip
 
 /** A take from before take.json existed. */
 function oldTake() {
-  const dir = join(tmp, '.argo', 'promo', 'app', 'take-1');
+  const dir = join(tmp, '.nemo', 'promo', 'app', 'take-1');
   const out = join(tmp, 'videos', 'promo', 'app');
   mkdirSync(join(dir, 'assets'), { recursive: true });
   mkdirSync(out, { recursive: true });
@@ -47,7 +47,7 @@ function run(answers: string[], replies: Reply[]) {
     ask: async <T>(o: AskOptions) => { asked.push(o); return { data: replies.shift() as T, costUsd: 0.1 }; },
   };
   const done = refinePick({
-    config: defineConfig({ outputDir: join(tmp, 'videos'), export: { preset: 'ultrafast' } }), name: 'app', take: 1, argoDir: join(tmp, '.argo'),
+    config: defineConfig({ outputDir: join(tmp, 'videos'), export: { preset: 'ultrafast' } }), name: 'app', take: 1, nemoDir: join(tmp, '.nemo'),
     ask: async () => answers.shift()!, llm: () => undefined, brains: { think: brain, build: brain },
   });
   return { asked, done };

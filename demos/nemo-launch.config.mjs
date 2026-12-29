@@ -1,13 +1,13 @@
 import { defineConfig } from '@bhurghundii/nemo';
 
-// Argo × Hyperframes crossover demo (Plan A).
+// Nemo × Hyperframes crossover demo (Plan A).
 //
-// Stable chromium + jpeg-stitch + DSF=2 (Argo's high-quality recording path).
+// Stable chromium + jpeg-stitch + DSF=2 (Nemo's high-quality recording path).
 // Compositions are GSAP-only — no Canary / html-in-canvas needed.
 //
 // Run:
 //   BASE_URL=http://127.0.0.1:8976 \
-//     npx nemo pipeline argo-launch --config demos/argo-launch.config.mjs
+//     npx nemo pipeline nemo-launch --config demos/nemo-launch.config.mjs
 export default defineConfig({
   baseURL: 'http://127.0.0.1:8976',
   demosDir: 'demos',

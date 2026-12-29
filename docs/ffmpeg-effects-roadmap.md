@@ -7,7 +7,7 @@ The core distinction:
 - **Browser effects** are about what happens during capture.
 - **FFmpeg effects** are about how the final video feels.
 
-That matters for Argo because some effects are clunky or brittle in-browser but become much stronger when treated as timeline-aware post work.
+That matters for Nemo because some effects are clunky or brittle in-browser but become much stronger when treated as timeline-aware post work.
 
 ## Effect Categories
 
@@ -89,7 +89,7 @@ That matters for Argo because some effects are clunky or brittle in-browser but 
 ### Validated next priorities
 
 1. **Background music + ducking** — cleanest next win. ffmpeg `sidechaincompress` ducks music under narration. Narration track and export pipeline already exist. Immediately improves perceived production quality.
-2. **Freeze-frame holds + title-card beats** — `tpad` for clean hold/freeze behavior. Fits Argo's scene model well. Strong editorial tool for launches, CTAs, section changes.
+2. **Freeze-frame holds + title-card beats** — `tpad` for clean hold/freeze behavior. Fits Nemo's scene model well. Strong editorial tool for launches, CTAs, section changes.
 3. **Real `xfade` scene composition** — unlocks more transitions than dip/wipe, but harder timeline problem (both inputs must match fps, resolution, pixel format, timebase). Worth doing after audio ducking and freeze beats.
 4. **Watermark / brand bug / device frame / simple PiP** — natural overlay features. Makes outputs campaign-ready without changing the authoring model.
 5. **Spotlight blur / vignette** — post-export `boxblur` + `vignette` for final polish, especially for short social exports.
@@ -278,7 +278,7 @@ That matters for Argo because some effects are clunky or brittle in-browser but 
 
 ## Recommended API Shape
 
-Argo should probably expose FFmpeg-native polish in two layers:
+Nemo should probably expose FFmpeg-native polish in two layers:
 
 ### Global Export Config
 

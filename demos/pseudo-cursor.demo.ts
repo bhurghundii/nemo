@@ -14,10 +14,10 @@ test('pseudo-cursor', async ({ page, narration }) => {
   await narration.startRecording(page);
 
   // The pipeline enables the ring via video.cursorHighlight. Direct Playwright
-  // runs do not load Argo config, so enable it manually only in that mode.
-  if (!process.env.ARGO_CURSOR_HIGHLIGHT) await cursorHighlight(page, { mode: 'click', radius: 24, opacity: 0.9 });
-  const ring = page.locator('[data-argo-cursor="highlight"]');
-  const locatorCircle = page.locator('[data-argo-cursor="ripple"]');
+  // runs do not load Nemo config, so enable it manually only in that mode.
+  if (!process.env.NEMO_CURSOR_HIGHLIGHT) await cursorHighlight(page, { mode: 'click', radius: 24, opacity: 0.9 });
+  const ring = page.locator('[data-nemo-cursor="highlight"]');
+  const locatorCircle = page.locator('[data-nemo-cursor="ripple"]');
   await expect(ring).toBeHidden();
 
   // The SVG glyph and ring are separate effects, driven by the SAME real
@@ -25,7 +25,7 @@ test('pseudo-cursor', async ({ page, narration }) => {
   const cursor = await createHumanCursor(page, {
     seed: 'pseudo-cursor', size: 30, start: { x: 0.64, y: 0.2 },
   });
-  const pointer = page.locator('#argo-human-cursor');
+  const pointer = page.locator('#nemo-human-cursor');
   await expect(pointer.locator('svg')).toBeVisible();
   const explain = async (step: string, title: string, detail: string, code: string) => {
     await page.evaluate(({ step, title, detail, code }) => {
@@ -81,7 +81,7 @@ test('pseudo-cursor', async ({ page, narration }) => {
         type: 'arrow', direction: 'up-left', label: 'Try a card',
         color: '#78dab9', size: 40, placement: 'bottom-right', motion: 'fade-in', autoBackground: true,
       }, async () => {
-        await expect(page.locator('[id^="argo-overlay-"][data-argo-instance]')).toHaveCount(3);
+        await expect(page.locator('[id^="nemo-overlay-"][data-nemo-instance]')).toHaveCount(3);
         await expect(ring).toBeHidden();
         await expect(pointer.locator('svg')).toBeVisible();
         await cursor.click(page.locator('#launch'));
@@ -93,13 +93,13 @@ test('pseudo-cursor', async ({ page, narration }) => {
       });
     });
   });
-  await expect(page.locator('[id^="argo-overlay-"][data-argo-instance]')).toHaveCount(0);
+  await expect(page.locator('[id^="nemo-overlay-"][data-nemo-instance]')).toHaveCount(0);
   await page.locator('body').evaluate(body => body.classList.remove('overlay-scene'));
 
   // Click the real link: its default action creates a new document.
   await cursor.click(page.locator('#next'));
   await expect(page).toHaveURL('http://pseudo-cursor.test/review');
-  if (!process.env.ARGO_CURSOR_HIGHLIGHT) await cursorHighlight(page, { mode: 'click', radius: 24, opacity: 0.9 });
+  if (!process.env.NEMO_CURSOR_HIGHLIGHT) await cursorHighlight(page, { mode: 'click', radius: 24, opacity: 0.9 });
   await expect(ring).toBeHidden();
   await expect(pointer.locator('svg')).toBeVisible();
   narration.mark('navigation');

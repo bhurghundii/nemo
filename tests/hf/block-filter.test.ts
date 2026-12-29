@@ -42,7 +42,7 @@ describe('buildHfBlockFilters', () => {
     const { tmpdir } = await import('node:os');
     const { join } = await import('node:path');
     const run = promisify(execFile);
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-cover-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-cover-'));
     try {
       // 16:9 block: a centred red square on blue. Covered into 9:16, the square
       // scales to fill the whole visible width, so the left edge must be red.

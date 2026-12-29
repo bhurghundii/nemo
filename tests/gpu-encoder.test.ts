@@ -56,34 +56,34 @@ describe('isGpuEncodingEnabled', () => {
   let saved: string | undefined;
 
   beforeEach(() => {
-    saved = process.env.ARGO_USE_GPU;
+    saved = process.env.NEMO_USE_GPU;
   });
 
   afterEach(() => {
     if (saved === undefined) {
-      delete process.env.ARGO_USE_GPU;
+      delete process.env.NEMO_USE_GPU;
     } else {
-      process.env.ARGO_USE_GPU = saved;
+      process.env.NEMO_USE_GPU = saved;
     }
   });
 
   it('returns true when env var is unset', () => {
-    delete process.env.ARGO_USE_GPU;
+    delete process.env.NEMO_USE_GPU;
     expect(isGpuEncodingEnabled()).toBe(true);
   });
 
   it('returns true when env var is "1"', () => {
-    process.env.ARGO_USE_GPU = '1';
+    process.env.NEMO_USE_GPU = '1';
     expect(isGpuEncodingEnabled()).toBe(true);
   });
 
   it('returns true when env var is "true"', () => {
-    process.env.ARGO_USE_GPU = 'true';
+    process.env.NEMO_USE_GPU = 'true';
     expect(isGpuEncodingEnabled()).toBe(true);
   });
 
   it('returns false when env var is "0"', () => {
-    process.env.ARGO_USE_GPU = '0';
+    process.env.NEMO_USE_GPU = '0';
     expect(isGpuEncodingEnabled()).toBe(false);
   });
 });

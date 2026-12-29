@@ -9,36 +9,36 @@ import { startPreviewServer } from '../src/preview.js';
 import { ClipCache } from '../src/tts/cache.js';
 import { createWavBuffer, parseWavHeader } from '../src/tts/engine.js';
 
-/** Create a minimal .argo/<demo> directory with the files preview needs. */
+/** Create a minimal .nemo/<demo> directory with the files preview needs. */
 async function scaffoldDemo(dir: string, demoName: string) {
-  const argoDir = join(dir, '.argo', demoName);
+  const nemoDir = join(dir, '.nemo', demoName);
   const demosDir = join(dir, 'demos');
-  await mkdir(argoDir, { recursive: true });
-  await mkdir(join(argoDir, 'clips'), { recursive: true });
+  await mkdir(nemoDir, { recursive: true });
+  await mkdir(join(nemoDir, 'clips'), { recursive: true });
   await mkdir(demosDir, { recursive: true });
 
   // Fake fallback recording (preview serves this via /video when no MP4 exists)
-  writeFileSync(join(argoDir, 'video.webm'), Buffer.from('fake-webm'));
+  writeFileSync(join(nemoDir, 'video.webm'), Buffer.from('fake-webm'));
 
   // Timing
-  writeFileSync(join(argoDir, '.timing.json'), JSON.stringify({
+  writeFileSync(join(nemoDir, '.timing.json'), JSON.stringify({
     welcome: 0,
     feature: 2000,
     closing: 5000,
   }));
 
   // Scene durations
-  writeFileSync(join(argoDir, '.scene-durations.json'), JSON.stringify({
+  writeFileSync(join(nemoDir, '.scene-durations.json'), JSON.stringify({
     welcome: 1800,
     feature: 2400,
     closing: 1500,
   }));
 
   // Fake aligned audio
-  writeFileSync(join(argoDir, 'narration-aligned.wav'), Buffer.from('fake-wav'));
+  writeFileSync(join(nemoDir, 'narration-aligned.wav'), Buffer.from('fake-wav'));
 
   // Scene report
-  writeFileSync(join(argoDir, 'scene-report.json'), JSON.stringify({
+  writeFileSync(join(nemoDir, 'scene-report.json'), JSON.stringify({
     demo: demoName,
     totalDurationMs: 8000,
     overflowMs: 0,
@@ -57,7 +57,7 @@ async function scaffoldDemo(dir: string, demoName: string) {
     { scene: 'closing', text: 'Thanks for watching.' },
   ], null, 2));
 
-  return { argoDir: join(dir, '.argo'), demosDir };
+  return { nemoDir: join(dir, '.nemo'), demosDir };
 }
 
 function cacheClip(
@@ -95,7 +95,7 @@ describePreview('preview server', () => {
   let close: (() => void) | undefined;
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'argo-preview-'));
+    dir = await mkdtemp(join(tmpdir(), 'nemo-preview-'));
   });
 
   afterEach(async () => {
@@ -105,10 +105,10 @@ describePreview('preview server', () => {
   });
 
   it('starts and serves the preview HTML on /', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -118,7 +118,7 @@ describePreview('preview server', () => {
     expect(resp.headers.get('content-type')).toBe('text/html');
 
     const html = await resp.text();
-    expect(html).toContain('Argo Preview');
+    expect(html).toContain('Nemo Preview');
     expect(html).toContain('test-demo');
     expect(html).toContain('welcome');
     expect(html).toContain('feature');
@@ -134,13 +134,13 @@ describePreview('preview server', () => {
   // refuses them. The preview used to push every overlay through it, which
   // took the whole page down for any demo using the hyperframes catalog.
   it('serves the page and data for a manifest with hf-* overlays', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     writeFileSync(join(demosDir, 'test-demo.scenes.json'), JSON.stringify([
       { scene: 'welcome', text: 'Welcome.', overlay: { type: 'lower-third', text: 'Welcome' } },
       { scene: 'feature', text: 'A component.', overlay: { type: 'hf-component', name: 'vignette' } },
       { scene: 'closing', text: 'A cutaway.', overlay: { type: 'hf-block', name: 'logo-reveal' } },
     ], null, 2));
-    const server = await startPreviewServer({ demoName: 'test-demo', argoDir, demosDir });
+    const server = await startPreviewServer({ demoName: 'test-demo', nemoDir, demosDir });
     close = server.close;
 
     const page = await fetch(server.url);
@@ -156,12 +156,12 @@ describePreview('preview server', () => {
   });
 
   it('serves /api/data with timing, voiceover, overlays', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
-    await mkdir(join(argoDir, 'test-demo', 'music'), { recursive: true });
-    writeFileSync(join(argoDir, 'test-demo', 'music', 'bgm.wav'), Buffer.from('fake-bgm'));
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    await mkdir(join(nemoDir, 'test-demo', 'music'), { recursive: true });
+    writeFileSync(join(nemoDir, 'test-demo', 'music', 'bgm.wav'), Buffer.from('fake-bgm'));
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
       exportConfig: {
         musicPath: 'assets/config-music.mp3',
@@ -190,10 +190,10 @@ describePreview('preview server', () => {
   });
 
   it('serves /video using the preview video artifact', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -204,10 +204,10 @@ describePreview('preview server', () => {
   });
 
   it('supports HTTP Range requests on /video for browser seeking', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -223,10 +223,10 @@ describePreview('preview server', () => {
   });
 
   it('returns 416 for invalid /video byte ranges', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -240,13 +240,13 @@ describePreview('preview server', () => {
   });
 
   it('prefers an exported MP4 for /video when one exists', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     await mkdir(join(dir, 'videos'), { recursive: true });
     writeFileSync(join(dir, 'videos', 'test-demo.mp4'), Buffer.from('fake-mp4'));
 
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
       outputDir: join(dir, 'videos'),
     });
@@ -258,13 +258,13 @@ describePreview('preview server', () => {
   });
 
   it('prefers the original imported container over the fallback video.webm copy', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
-    writeFileSync(join(argoDir, 'test-demo', 'video.mp4'), Buffer.from('fake-import-mp4'));
-    writeFileSync(join(argoDir, 'test-demo', '.imported'), JSON.stringify({ durationMs: 8000 }));
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    writeFileSync(join(nemoDir, 'test-demo', 'video.mp4'), Buffer.from('fake-import-mp4'));
+    writeFileSync(join(nemoDir, 'test-demo', '.imported'), JSON.stringify({ durationMs: 8000 }));
 
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -275,10 +275,10 @@ describePreview('preview server', () => {
   });
 
   it('POST /api/voiceover saves the manifest file', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -305,10 +305,10 @@ describePreview('preview server', () => {
   });
 
   it('POST /api/voiceover does not rewrite the manifest when nothing changed', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -332,10 +332,10 @@ describePreview('preview server', () => {
   });
 
   it('POST /api/overlays saves and returns re-rendered overlays', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -366,10 +366,10 @@ describePreview('preview server', () => {
   });
 
   it('POST /api/overlays does not rewrite the manifest for unchanged overlays', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -392,10 +392,10 @@ describePreview('preview server', () => {
   });
 
   it('returns 404 for unknown routes', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -407,19 +407,19 @@ describePreview('preview server', () => {
   it('throws when no recording exists', async () => {
     const demosDir = join(dir, 'demos');
     await mkdir(demosDir, { recursive: true });
-    const argoDir = join(dir, '.argo');
-    await mkdir(argoDir, { recursive: true });
+    const nemoDir = join(dir, '.nemo');
+    await mkdir(nemoDir, { recursive: true });
 
     await expect(
-      startPreviewServer({ demoName: 'missing', argoDir, demosDir })
+      startPreviewServer({ demoName: 'missing', nemoDir, demosDir })
     ).rejects.toThrow('No recording found');
   });
 
   it('pre-renders overlay HTML with correct zone data', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -434,7 +434,7 @@ describePreview('preview server', () => {
   });
 
   it('renders richer overlay editing fields in the preview UI', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     // Overwrite scenes.json with an image-card overlay on the feature scene
     const scenes = JSON.parse(readFileSync(join(demosDir, 'test-demo.scenes.json'), 'utf-8'));
     for (const s of scenes) delete s.overlay;
@@ -449,7 +449,7 @@ describePreview('preview server', () => {
 
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;
@@ -461,13 +461,13 @@ describePreview('preview server', () => {
   });
 
   it('POST /api/regen-clip refreshes scene durations and aligned audio for preview playback', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const projectRoot = dir;
     const demoName = 'test-demo';
 
     const server = await startPreviewServer({
       demoName,
-      argoDir,
+      nemoDir,
       demosDir,
       regenerateTts: async () => {
         const scenes = JSON.parse(readFileSync(join(demosDir, `${demoName}.scenes.json`), 'utf-8'));
@@ -491,18 +491,18 @@ describePreview('preview server', () => {
     expect(result.sceneDurations.feature).toBe(3500);
     expect(result.sceneReport.scenes.find((scene: any) => scene.scene === 'feature').durationMs).toBe(3500);
 
-    const durationsOnDisk = JSON.parse(readFileSync(join(argoDir, demoName, '.scene-durations.json'), 'utf-8'));
+    const durationsOnDisk = JSON.parse(readFileSync(join(nemoDir, demoName, '.scene-durations.json'), 'utf-8'));
     expect(durationsOnDisk.feature).toBe(3500);
 
-    const aligned = readFileSync(join(argoDir, demoName, 'narration-aligned.wav'));
+    const aligned = readFileSync(join(nemoDir, demoName, 'narration-aligned.wav'));
     expect(parseWavHeader(aligned).durationMs).toBeGreaterThan(5000);
   });
 
   it('rejects startup when the requested port is already in use', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const first = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = first.close;
@@ -511,7 +511,7 @@ describePreview('preview server', () => {
     await expect(
       startPreviewServer({
         demoName: 'test-demo',
-        argoDir,
+        nemoDir,
         demosDir,
         port,
       }),
@@ -519,10 +519,10 @@ describePreview('preview server', () => {
   });
 
   it('does not allow clip path traversal outside the demo clips directory', async () => {
-    const { argoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
+    const { nemoDir, demosDir } = await scaffoldDemo(dir, 'test-demo');
     const server = await startPreviewServer({
       demoName: 'test-demo',
-      argoDir,
+      nemoDir,
       demosDir,
     });
     close = server.close;

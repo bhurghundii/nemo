@@ -17,7 +17,7 @@ import { getGpuEncoderName, resolveEncoder, type GpuEncoder } from './gpu-encode
 
 export interface ExportOptions {
   demoName: string;
-  argoDir: string;
+  nemoDir: string;
   outputDir: string;
   preset?: string;
   crf?: number;
@@ -85,7 +85,7 @@ export interface ExportOptions {
    * cleaner dark regions); `'gpu'` → platform GPU encoder (faster, more
    * banding on videotoolbox). When unset, the caller's default applies
    * (pipeline/cli pass 'cpu'; preview re-export passes 'gpu'). The
-   * `ARGO_USE_GPU` env var still wins as an override. */
+   * `NEMO_USE_GPU` env var still wins as an override. */
   encoder?: 'cpu' | 'gpu';
   /** Default encoder preference if `encoder` is unset. Set by callers. */
   encoderDefault?: 'cpu' | 'gpu';
@@ -172,7 +172,7 @@ async function exportGif(
 export async function exportVideo(options: ExportOptions): Promise<string> {
   const {
     demoName,
-    argoDir,
+    nemoDir,
     outputDir,
     preset = 'slow',
     crf = 16,
@@ -191,9 +191,9 @@ export async function exportVideo(options: ExportOptions): Promise<string> {
 
   checkFfmpeg();
 
-  const demoDir = join(argoDir, demoName);
+  const demoDir = join(nemoDir, demoName);
   const audioPath = join(demoDir, 'narration-aligned.wav');
-  const importedVideo = isImportedVideo(argoDir, demoName);
+  const importedVideo = isImportedVideo(nemoDir, demoName);
 
   // Find the video file — prefer original extension (imported videos), fall back to .webm
   let videoPath = join(demoDir, 'video.webm');

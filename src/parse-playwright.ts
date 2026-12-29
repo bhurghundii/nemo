@@ -1,6 +1,6 @@
 /**
  * Parses a Playwright test/script and extracts logical scene boundaries
- * for converting into an Argo demo.
+ * for converting into a Nemo demo.
  */
 
 export interface ParsedScene {
@@ -247,7 +247,7 @@ function deduplicateName(name: string, counts: Map<string, number>): string {
 }
 
 /**
- * Generate an Argo demo script from a parsed Playwright test.
+ * Generate a Nemo demo script from a parsed Playwright test.
  */
 export function generateDemoScript(parsed: ParsedPlaywrightTest): string {
   const lines: string[] = [];

@@ -1,7 +1,7 @@
 [
   {
     "scene": "intro",
-    "text": "Argo now ships five ready-to-use overlay blocks. Social posts, notifications, speaker lower thirds, data charts, and now-playing cards — all styled for product demos.",
+    "text": "Nemo now ships five ready-to-use overlay blocks. Social posts, notifications, speaker lower thirds, data charts, and now-playing cards — all styled for product demos.",
     "overlay": {
       "type": "headline-card",
       "kicker": "BLOCKS",
@@ -19,8 +19,8 @@
       "type": "block",
       "block": "x-post",
       "props": {
-        "handle": "@argo_team",
-        "name": "Argo",
+        "handle": "@nemo_team",
+        "name": "Nemo",
         "body": "v1 block registry just dropped — five demo-ready overlays bundled in.",
         "timestamp": "2m",
         "verified": true
@@ -36,7 +36,7 @@
       "type": "block",
       "block": "macos-notification",
       "props": {
-        "appName": "Argo",
+        "appName": "Nemo",
         "title": "New signup",
         "body": "jane@example.com just joined your team",
         "timestamp": "now"
@@ -99,7 +99,7 @@
     "overlay": {
       "type": "headline-card",
       "title": "More blocks coming →",
-      "body": "Argo v0.30",
+      "body": "Nemo v0.30",
       "placement": "center",
       "motion": "fade-in",
       "autoBackground": true

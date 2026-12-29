@@ -5,7 +5,7 @@
 
 ## Summary
 
-Add a camera language system to Argo — `spotlight`, `focusRing`, `dimAround`, `zoomTo`, and `resetCamera` — that makes demo recordings feel directed rather than just recorded. All functions follow the standalone pattern (`showConfetti`, `showOverlay`) and use `page.evaluate()` for DOM injection.
+Add a camera language system to Nemo — `spotlight`, `focusRing`, `dimAround`, `zoomTo`, and `resetCamera` — that makes demo recordings feel directed rather than just recorded. All functions follow the standalone pattern (`showConfetti`, `showOverlay`) and use `page.evaluate()` for DOM injection.
 
 ## API
 
@@ -39,4 +39,4 @@ All non-blocking by default (fire-and-forget safe). `wait: true` to block. Error
 - Focus ring: positioned div matching target bounds with `box-shadow`
 - Dim around: iterate siblings, apply opacity + transition
 - Zoom to: CSS transform on `document.documentElement`
-- All elements use `data-argo-camera` attribute for `resetCamera` cleanup
+- All elements use `data-nemo-camera` attribute for `resetCamera` cleanup

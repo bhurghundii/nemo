@@ -5,7 +5,7 @@
   "tags": ["narrative", "outro", "animated"],
   "props": {
     "logo": { "type": "string", "required": false, "description": "URL or data URI for the brand logo" },
-    "title": { "type": "string", "required": true, "example": "Argo" },
+    "title": { "type": "string", "required": true, "example": "Nemo" },
     "tagline": { "type": "string", "required": false, "example": "Demo videos, locally" },
     "accentColor": { "type": "string", "required": false, "default": "#0ea5e9", "example": "#0ea5e9" }
   },

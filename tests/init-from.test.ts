@@ -25,7 +25,7 @@ describe('initFrom', () => {
   let testFile: string;
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'argo-init-from-'));
+    dir = await mkdtemp(join(tmpdir(), 'nemo-init-from-'));
     testFile = join(dir, 'checkout.spec.ts');
     await writeFile(testFile, SAMPLE_TEST, 'utf-8');
   });
@@ -61,10 +61,10 @@ describe('initFrom', () => {
 
   it('creates config files', async () => {
     await initFrom({ from: testFile, cwd: dir });
-    const config = await readFile(join(dir, 'argo.config.mjs'), 'utf-8');
+    const config = await readFile(join(dir, 'nemo.config.mjs'), 'utf-8');
     expect(config).toContain('defineConfig');
     const pw = await readFile(join(dir, 'playwright.config.ts'), 'utf-8');
-    expect(pw).toContain("import config from './argo.config.mjs'");
+    expect(pw).toContain("import config from './nemo.config.mjs'");
   });
 
   it('derives demo name from filename', async () => {

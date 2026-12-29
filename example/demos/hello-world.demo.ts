@@ -1,5 +1,5 @@
-import { test } from '@argo-video/cli';
-import { showOverlay, withOverlay, showConfetti } from '@argo-video/cli';
+import { test } from '@bhurghundii/nemo';
+import { showOverlay, withOverlay, showConfetti } from '@bhurghundii/nemo';
 
 test('hello-world', async ({ page, narration }) => {
   test.setTimeout(60000);
@@ -15,7 +15,7 @@ test('hello-world', async ({ page, narration }) => {
   narration.mark('hero');
   await showOverlay(page, 'hero', {
     type: 'lower-third',
-    text: 'Argo — Demo videos, automated',
+    text: 'Nemo — Demo videos, automated',
     placement: 'top-left',
     motion: 'fade-in',
   }, narration.durationFor('hero'));
@@ -53,7 +53,7 @@ test('hello-world', async ({ page, narration }) => {
   await showOverlay(page, 'closing', {
     type: 'headline-card',
     title: 'Get Started',
-    body: 'npm i -D @argo-video/cli && npx argo init',
+    body: 'npm i -D @bhurghundii/nemo && npx nemo init',
     placement: 'top-right',
     motion: 'fade-in',
   }, narration.durationFor('closing', { maxMs: 6000 }));

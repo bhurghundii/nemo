@@ -19,7 +19,7 @@ export interface ConfettiOptions {
 
 const DEFAULT_COLORS = ['#3b82f6', '#06b6d4', '#4ade80', '#f59e0b', '#ef4444', '#a78bfa'];
 
-const CONFETTI_ID = 'argo-confetti';
+const CONFETTI_ID = 'nemo-confetti';
 
 export async function showConfetti(
   page: Page,

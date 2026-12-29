@@ -9,7 +9,7 @@ function createMockLocator(box: { x: number; y: number; width: number; height: n
   };
 }
 
-const ZOOM_WRAPPER_ID = 'argo-camera-zoom-wrapper';
+const ZOOM_WRAPPER_ID = 'nemo-camera-zoom-wrapper';
 
 function createMockPage() {
   return {
@@ -312,7 +312,7 @@ describe('zoomTo', () => {
     expect(args.preRect).toEqual({ left: 120, top: 180, right: 360, bottom: 300, width: 240, height: 120 });
   });
 
-  it('wraps non-Argo content so overlays stay outside the zoomed subtree', async () => {
+  it('wraps non-Nemo content so overlays stay outside the zoomed subtree', async () => {
     await zoomTo(page, '#target');
     const [fn, args] = (page.evaluate as any).mock.calls[0];
 
@@ -325,7 +325,7 @@ describe('zoomTo', () => {
       content.appendChild(target);
 
       const overlay = createFakeElement('div');
-      overlay.id = 'argo-overlay-top-right';
+      overlay.id = 'nemo-overlay-top-right';
 
       document.body.appendChild(content);
       document.body.appendChild(overlay);
@@ -393,7 +393,7 @@ describe('resetCamera', () => {
     await resetCamera(page);
     expect(page.evaluate).toHaveBeenCalledTimes(1);
     const [, args] = (page.evaluate as any).mock.calls[0];
-    expect(args).toBe('data-argo-camera');
+    expect(args).toBe('data-nemo-camera');
   });
 
   it('swallows errors silently', async () => {

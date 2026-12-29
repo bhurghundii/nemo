@@ -12,13 +12,13 @@ const SNIPPET = `<div id="hf-vignette"></div>
 
 describe('resolveBlocksDir', () => {
   it('prefers explicit, then env, then "blocks"', () => {
-    const prev = process.env.ARGO_BLOCKS_DIR;
-    delete process.env.ARGO_BLOCKS_DIR;
+    const prev = process.env.NEMO_BLOCKS_DIR;
+    delete process.env.NEMO_BLOCKS_DIR;
     expect(resolveBlocksDir('x')).toBe('x');
     expect(resolveBlocksDir()).toBe('blocks');
-    process.env.ARGO_BLOCKS_DIR = '/tmp/bd';
+    process.env.NEMO_BLOCKS_DIR = '/tmp/bd';
     expect(resolveBlocksDir()).toBe('/tmp/bd');
-    if (prev === undefined) delete process.env.ARGO_BLOCKS_DIR; else process.env.ARGO_BLOCKS_DIR = prev;
+    if (prev === undefined) delete process.env.NEMO_BLOCKS_DIR; else process.env.NEMO_BLOCKS_DIR = prev;
   });
 });
 
@@ -36,7 +36,7 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('applyCom
   afterAll(async () => { await browser?.close(); });
 
   beforeEach(async () => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-apply-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-apply-'));
     mkdirSync(join(tmp, 'vignette'), { recursive: true });
     writeFileSync(join(tmp, 'vignette', 'vignette.html'), SNIPPET);
     page = await browser.newPage();
@@ -53,8 +53,8 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('applyCom
       params: { '--vignette-size': '30%' },
     });
 
-    expect(await page.locator('#argo-hf-vignette').count()).toBe(1);
-    expect(await page.locator('style[data-argo-hf="vignette"]').count()).toBe(1);
+    expect(await page.locator('#nemo-hf-vignette').count()).toBe(1);
+    expect(await page.locator('style[data-nemo-hf="vignette"]').count()).toBe(1);
     expect(await page.evaluate(() => document.documentElement.dataset.hfScriptRan)).toBe('1');
     expect(
       await page.evaluate(() =>
@@ -63,8 +63,8 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('applyCom
     ).toBe('30%');
 
     await removeComponent(page, 'vignette');
-    expect(await page.locator('#argo-hf-vignette').count()).toBe(0);
-    expect(await page.locator('style[data-argo-hf="vignette"]').count()).toBe(0);
+    expect(await page.locator('#nemo-hf-vignette').count()).toBe(0);
+    expect(await page.locator('style[data-nemo-hf="vignette"]').count()).toBe(0);
     expect(
       await page.evaluate(() =>
         document.documentElement.style.getPropertyValue('--vignette-size'),

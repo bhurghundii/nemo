@@ -8,7 +8,7 @@ describe('loadOverlayManifest', () => {
   let tmpDir: string;
 
   function setup() {
-    tmpDir = mkdtempSync(join(tmpdir(), 'argo-manifest-'));
+    tmpDir = mkdtempSync(join(tmpdir(), 'nemo-manifest-'));
   }
 
   afterEach(() => {

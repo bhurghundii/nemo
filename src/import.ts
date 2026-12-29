@@ -72,8 +72,8 @@ export async function importVideo(options: ImportOptions): Promise<ImportResult>
     );
   }
 
-  // 4. Create .argo/<demo>/ directory
-  const demoDir = join(cwd, '.argo', demoName);
+  // 4. Create .nemo/<demo>/ directory
+  const demoDir = join(cwd, '.nemo', demoName);
   mkdirSync(demoDir, { recursive: true });
 
   // 5. Copy video with original extension — no renaming to .webm

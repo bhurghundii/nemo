@@ -41,7 +41,7 @@ const ROUTES = {
 
 describe('installItem', () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-add-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-add-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it('installs a component: files + registry-item.json under blocksDir/<name>/', async () => {

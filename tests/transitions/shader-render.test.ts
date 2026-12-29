@@ -58,7 +58,7 @@ describe('TransitionConfig shader variant', () => {
 
 describe('computeShaderHash', () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-shader-hash-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-shader-hash-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it('produces stable hash for identical inputs', async () => {
@@ -106,7 +106,7 @@ describe('extractBoundaryFrame', () => {
 
   itWithFfmpeg('extracts a PNG at the given timestamp', async () => {
     const { extractBoundaryFrame } = await import('../../src/transitions/shader-render.js');
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-frame-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-frame-'));
     const out = join(tmp, 'frame.png');
     await extractBoundaryFrame(sampleVideo, 1.0, out);
     expect(existsSync(out)).toBe(true);
@@ -116,7 +116,7 @@ describe('extractBoundaryFrame', () => {
 
   itWithFfmpeg('throws a clear error when ffmpeg fails', async () => {
     const { extractBoundaryFrame } = await import('../../src/transitions/shader-render.js');
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-frame-err-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-frame-err-'));
     const out = join(tmp, 'frame.png');
     await expect(
       extractBoundaryFrame('/nonexistent/video.mp4', 1.0, out)
@@ -131,7 +131,7 @@ describe('renderShaderFrames', () => {
 
   itWithFfmpeg('renders N = duration_ms * fps / 1000 frames', async () => {
     const { renderShaderFrames } = await import('../../src/transitions/shader-render.js');
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-render-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-render-'));
     const aPng = join(tmp, 'a.png');
     const bPng = join(tmp, 'b.png');
     await execFileP('ffmpeg', ['-f', 'lavfi', '-i', 'color=red:s=320x180', '-frames:v', '1', '-y', aPng]);
@@ -169,7 +169,7 @@ describe('renderShaderFrames', () => {
   itWithFfmpeg('starts every shader on the outgoing frame and ends on the incoming one', async () => {
     const { renderShaderFrames } = await import('../../src/transitions/shader-render.js');
     const { chromium } = await import('playwright');
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-endpoints-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-endpoints-'));
     const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blacklist'] });
     try {
       const aPng = join(tmp, 'a.png');
@@ -204,7 +204,7 @@ describe('renderShaderFrames', () => {
 
   itWithFfmpeg('starts gravitational-lens on the untouched outgoing frame', async () => {
     const { renderShaderFrames } = await import('../../src/transitions/shader-render.js');
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-lens-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-lens-'));
     try {
       const aPng = join(tmp, 'a.png');
       const bPng = join(tmp, 'b.png');
@@ -237,7 +237,7 @@ describe('renderShaderTransitions', () => {
 
   itWithFfmpeg('renders each boundary and caches by content hash', async () => {
     const { renderShaderTransitions } = await import('../../src/transitions/shader-render.js');
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-orch-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-orch-'));
     const cacheDir = join(tmp, 'shaders');
     const sample = join(process.cwd(), 'tests/fixtures/sample-2s.mp4');
 
@@ -275,7 +275,7 @@ describe('renderShaderTransitions', () => {
 
 describe('computeShaderHash accent', () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-shader-accent-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-shader-accent-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it('different accent produces a different hash', async () => {
@@ -334,7 +334,7 @@ describe('buildShaderPageHtml uniforms', () => {
 
 describe('every registered shader compiles and renders', () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-shader-smoke-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-shader-smoke-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it.skipIf(!hasFfmpeg)('renders one frame per shader without GL errors', async () => {
@@ -366,7 +366,7 @@ describe('every registered shader compiles and renders', () => {
 
 describe('renderShaderTransitions boundary clamping', () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-shader-clamp-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-shader-clamp-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it.skipIf(!hasFfmpeg)('clamps a boundary past the video end instead of failing', async () => {

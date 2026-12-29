@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Set up mlx-audio with all dependencies for Argo voice cloning.
+# Set up mlx-audio with all dependencies for Nemo voice cloning.
 # Usage: ./scripts/setup-mlx-audio.sh
 #
 # Creates a .venv in the project root with mlx-audio and its
@@ -11,7 +11,7 @@ set -euo pipefail
 VENV_DIR="${1:-.venv}"
 
 echo "╔══════════════════════════════════════════════╗"
-echo "║  Argo — mlx-audio setup (Apple Silicon)      ║"
+echo "║  Nemo — mlx-audio setup (Apple Silicon)      ║"
 echo "╚══════════════════════════════════════════════╝"
 echo ""
 
@@ -62,5 +62,5 @@ echo "    --ref-audio assets/ref-voice.wav \\"
 echo "    --ref-text 'Your transcript here.' \\"
 echo "    --voiceover demos/showcase.scenes.json --play"
 echo ""
-echo "  # Use in argo config"
+echo "  # Use in nemo config"
 echo "  engines.mlxAudio({ model: 'mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16' })"

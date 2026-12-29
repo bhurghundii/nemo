@@ -1,5 +1,5 @@
 {
-  "name": "argo-pack-smoke",
+  "name": "nemo-pack-smoke",
   "private": true,
   "type": "module",
   "description": "Consumer-shaped project used by CI to run the packed tarball end to end.",

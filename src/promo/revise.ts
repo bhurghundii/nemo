@@ -2,7 +2,7 @@
 import { cpSync, existsSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
-import type { ArgoConfig } from '../config.js';
+import type { NemoConfig } from '../config.js';
 import type { Ask } from './action.js';
 import { createBrains, type Brain, type LlmConfig } from './brain.js';
 import { createMeter, describeUsage, pickTake, type PromoResult, recordVoice, renderGallery, renderTake, type FinishedTake, type Meter, type SavedTake } from './index.js';
@@ -16,7 +16,7 @@ interface Revision extends Pick<ReviewResult, 'edits'> {
 }
 
 export interface RefineOptions {
-  config: ArgoConfig;
+  config: NemoConfig;
   name: string;
   take: number;
   /** The pick was saved without sound; keep later revisions silent too. */
@@ -24,7 +24,7 @@ export interface RefineOptions {
   ask: Ask;
   /** Model settings, given the ones the take was made with. */
   llm: (saved?: LlmConfig) => LlmConfig | undefined;
-  argoDir?: string;
+  nemoDir?: string;
   /** Test seam: replaces the configured models. */
   brains?: { think: Brain; build: Brain };
 }
@@ -194,7 +194,7 @@ export async function chooseAndRefine(o: Omit<RefineOptions, 'name' | 'take' | '
 }
 
 export async function refinePick(o: RefineOptions): Promise<void> {
-  const workDir = join(resolve(o.argoDir ?? '.argo'), 'promo', o.name);
+  const workDir = join(resolve(o.nemoDir ?? '.nemo'), 'promo', o.name);
   const earlier: string[] = [];
   let current = o.take;
   let mute = o.mute ?? false;

@@ -45,9 +45,9 @@ it('continues after a usage limit without paying again for finished work', async
   };
   const brains = { think: brain, build: brain };
   const config = defineConfig({ outputDir: join(tmp, 'videos'), export: { preset: 'ultrafast' } });
-  const argoDir = join(tmp, '.argo');
+  const nemoDir = join(tmp, '.nemo');
   const first = await runPromo({
-    config, argoDir, brains, repo, directions: 'd', takes: 2, durationSec: 5, format: 'square', voice: false, music: true, reviewRounds: 0,
+    config, nemoDir, brains, repo, directions: 'd', takes: 2, durationSec: 5, format: 'square', voice: false, music: true, reviewRounds: 0,
   });
   expect(first.takes.map((t) => t.number)).toEqual([1]);
   expect(calls).toEqual(['study', 'plan', 'one', 'two']);
@@ -58,7 +58,7 @@ it('continues after a usage limit without paying again for finished work', async
 
   limited = false;
   calls.length = 0;
-  const resume = () => resumePromo({ config, argoDir, brains, name: 'app', llm: (saved) => saved });
+  const resume = () => resumePromo({ config, nemoDir, brains, name: 'app', llm: (saved) => saved });
   const second = await resume();
   expect(calls).toEqual(['two']);
   expect(second.takes.map((t) => t.number)).toEqual([1, 2]);
@@ -72,7 +72,7 @@ it('continues after a usage limit without paying again for finished work', async
   expect(calls).toEqual([]);
   expect(existsSync(video)).toBe(true);
   expect(readdirSync(join(tmp, 'videos', 'promo', 'app')).filter((f) => f.includes('.part.'))).toEqual([]);
-  await expect(resumePromo({ config, argoDir, brains, name: 'nope', llm: (s) => s })).rejects.toThrow('Nothing to resume');
+  await expect(resumePromo({ config, nemoDir, brains, name: 'nope', llm: (s) => s })).rejects.toThrow('Nothing to resume');
 }, 90_000);
 
 it('goes from finished takes to a pick, then asks for changes', async () => {

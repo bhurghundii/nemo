@@ -38,14 +38,14 @@ export async function demoType(
 }
 
 function loadSceneDurations(): Record<string, number> | undefined {
-  const durationsPath = process.env.ARGO_SCENE_DURATIONS_PATH;
+  const durationsPath = process.env.NEMO_SCENE_DURATIONS_PATH;
   if (!durationsPath || !existsSync(durationsPath)) return undefined;
   try {
     return JSON.parse(readFileSync(durationsPath, 'utf-8'));
   } catch (err) {
     console.warn(
       `Warning: failed to parse scene durations from ${durationsPath}: ${(err as Error).message}. ` +
-      `Falling back to default durations. Clear .argo/ and re-run the pipeline if timing is wrong.`
+      `Falling back to default durations. Clear .nemo/ and re-run the pipeline if timing is wrong.`
     );
     return undefined;
   }
@@ -54,10 +54,10 @@ function loadSceneDurations(): Record<string, number> | undefined {
 export const test = base.extend<{ narration: NarrationTimeline }>({
   narration: async ({}, use, testInfo) => {
     // Auto-discover overlay manifest when running from VS Code or standalone
-    // Playwright (without nemo pipeline setting ARGO_OVERLAYS_PATH).
+    // Playwright (without nemo pipeline setting NEMO_OVERLAYS_PATH).
     // Uses the test file basename (e.g., showcase.demo.ts → showcase) rather
     // than testInfo.title, since titles can be anything ("Showcase demo", etc.)
-    const pipelineOverlayPath = process.env.ARGO_OVERLAYS_PATH;
+    const pipelineOverlayPath = process.env.NEMO_OVERLAYS_PATH;
     let autoDiscovered = false;
 
     if (!pipelineOverlayPath) {
@@ -68,7 +68,7 @@ export const test = base.extend<{ narration: NarrationTimeline }>({
       ];
       for (const candidate of candidates) {
         if (existsSync(candidate)) {
-          process.env.ARGO_OVERLAYS_PATH = candidate;
+          process.env.NEMO_OVERLAYS_PATH = candidate;
           autoDiscovered = true;
           break;
         }
@@ -99,13 +99,13 @@ export const test = base.extend<{ narration: NarrationTimeline }>({
 
       // Restore original env to avoid leaking across tests in the same worker
       if (autoDiscovered) {
-        delete process.env.ARGO_OVERLAYS_PATH;
+        delete process.env.NEMO_OVERLAYS_PATH;
         resetManifestCache();
       }
 
-      const argoDir = process.env.ARGO_OUTPUT_DIR;
-      const outputPath = argoDir
-        ? `${argoDir}/.timing.json`
+      const nemoDir = process.env.NEMO_OUTPUT_DIR;
+      const outputPath = nemoDir
+        ? `${nemoDir}/.timing.json`
         : `narration-${testInfo.title}.json`;
       try {
         await timeline.flush(outputPath);

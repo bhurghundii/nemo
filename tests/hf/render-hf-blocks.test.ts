@@ -82,7 +82,7 @@ describe('renderHfBlocks input guard', () => {
 describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('renderHfBlocks', () => {
   let tmp: string;
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-renderhf-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-renderhf-'));
     mkdirSync(join(tmp, 'blocks', 'fx'), { recursive: true });
     writeFileSync(join(tmp, 'blocks', 'fx', 'fx.html'), FIXTURE_BLOCK);
     writeFileSync(join(tmp, 'blocks', 'fx', 'registry-item.json'), JSON.stringify({

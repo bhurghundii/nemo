@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
-const CURSOR_ATTR = 'data-argo-cursor';
-const CURSOR_ID = 'argo-cursor-highlight';
+const CURSOR_ATTR = 'data-nemo-cursor';
+const CURSOR_ID = 'nemo-cursor-highlight';
 
 export interface CursorHighlightOptions {
   /** Continuous ring, or brief locator circles on appearance/click/Control release. Default: 'continuous'. */
@@ -44,15 +44,15 @@ async function applyCursorHighlight(
         // already installed (or queued behind DOMContentLoaded). Bail before
         // touching the DOM so same-document (SPA) navigations don't tear down
         // and rebuild a perfectly good overlay.
-        if (skipIfPresent && (document.getElementById(id) || w.__argoCursorPending)) return;
+        if (skipIfPresent && (document.getElementById(id) || w.__nemoCursorPending)) return;
 
         // Generation counter: a later call supersedes any install still
         // waiting on DOMContentLoaded, so we never stack two rings.
-        const gen = (w.__argoCursorGen = (w.__argoCursorGen || 0) + 1);
+        const gen = (w.__nemoCursorGen = (w.__nemoCursorGen || 0) + 1);
 
         const install = (): void => {
-          if (w.__argoCursorGen !== gen) return; // superseded
-          w.__argoCursorPending = false;
+          if (w.__nemoCursorGen !== gen) return; // superseded
+          w.__nemoCursorPending = false;
 
           // Remove existing highlight. Invoke its stored cleanup first —
           // otherwise the previous document-level mousemove/click listeners
@@ -68,15 +68,15 @@ async function applyCursorHighlight(
           const style = document.createElement('style');
           style.setAttribute(attr, 'style');
           style.textContent = `
-            @keyframes argo-cursor-pulse {
+            @keyframes nemo-cursor-pulse {
               0%, 100% { box-shadow: 0 0 0 2px ${color}${Math.round(opacity * 255).toString(16).padStart(2, '0')}, 0 0 ${radius * 0.6}px ${color}33; }
               50% { box-shadow: 0 0 0 3px ${color}${Math.round(opacity * 255 * 0.8).toString(16).padStart(2, '0')}, 0 0 ${radius}px ${color}55; }
             }
-            @keyframes argo-cursor-ripple {
+            @keyframes nemo-cursor-ripple {
               0% { transform: translate(-50%, -50%) scale(1); opacity: ${opacity}; }
               100% { transform: translate(-50%, -50%) scale(3); opacity: 0; }
             }
-            @keyframes argo-cursor-locate {
+            @keyframes nemo-cursor-locate {
               0% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
               15%, 70% { opacity: ${opacity}; }
               100% { transform: translate(-50%, -50%) scale(.2); opacity: 0; }
@@ -102,7 +102,7 @@ async function applyCursorHighlight(
             transform: translate(-50%, -50%);
             left: -100px; top: -100px;
             transition: left 0.05s ease-out, top 0.05s ease-out;
-            ${pulse ? `animation: argo-cursor-pulse 1.5s ease-in-out infinite;` : `box-shadow: 0 0 0 2px ${color}${Math.round(opacity * 255).toString(16).padStart(2, '0')}, 0 0 ${radius * 0.6}px ${color}33;`}
+            ${pulse ? `animation: nemo-cursor-pulse 1.5s ease-in-out infinite;` : `box-shadow: 0 0 0 2px ${color}${Math.round(opacity * 255).toString(16).padStart(2, '0')}, 0 0 ${radius * 0.6}px ${color}33;`}
           `;
           document.body.appendChild(dot);
 
@@ -122,7 +122,7 @@ async function applyCursorHighlight(
               border-radius: 50%; border: 2px solid white;
               box-shadow: 0 0 0 2px ${color}, inset 0 0 0 1px ${color};
               left: ${x}px; top: ${y}px;
-              animation: argo-cursor-locate .7s ease-out both;
+              animation: nemo-cursor-locate .7s ease-out both;
             `;
             document.body.appendChild(circle);
             locateTimer = setTimeout(() => circle.remove(), 700);
@@ -193,7 +193,7 @@ async function applyCursorHighlight(
                 border: 2px solid ${color};
                 left: ${e.clientX}px; top: ${e.clientY}px;
                 transform: translate(-50%, -50%);
-                animation: argo-cursor-ripple 0.4s ease-out forwards;
+                animation: nemo-cursor-ripple 0.4s ease-out forwards;
               `;
               document.body.appendChild(ripple);
               setTimeout(() => ripple.remove(), 400);
@@ -215,7 +215,7 @@ async function applyCursorHighlight(
         if (document.body) {
           install();
         } else {
-          w.__argoCursorPending = true;
+          w.__nemoCursorPending = true;
           document.addEventListener('DOMContentLoaded', install, { once: true });
         }
       },
@@ -266,8 +266,8 @@ export async function resetCursor(page: Page): Promise<void> {
       // Invalidate any install still queued behind DOMContentLoaded.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const w = window as any;
-      w.__argoCursorGen = (w.__argoCursorGen || 0) + 1;
-      w.__argoCursorPending = false;
+      w.__nemoCursorGen = (w.__nemoCursorGen || 0) + 1;
+      w.__nemoCursorPending = false;
 
       const dot = document.getElementById(id);
       if (dot && (dot as any).__cleanup) {

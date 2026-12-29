@@ -54,10 +54,10 @@ function render(props: FlowchartProps, theme: BackgroundTheme): TemplateResult {
     const node = nodes[i];
     const colors = nodeColors(node.kind, isDark, accent);
     nodeHtmls.push(
-      `<div class="argo-flow-node" style="background:${colors.bg};border:1.5px solid ${colors.border};color:${colors.fg};padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;text-align:center;min-width:140px">${escapeHtml(node.label)}</div>`,
+      `<div class="nemo-flow-node" style="background:${colors.bg};border:1.5px solid ${colors.border};color:${colors.fg};padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;text-align:center;min-width:140px">${escapeHtml(node.label)}</div>`,
     );
     if (i < nodes.length - 1) {
-      nodeHtmls.push(`<div class="argo-flow-arrow">${arrowSvg}</div>`);
+      nodeHtmls.push(`<div class="nemo-flow-arrow">${arrowSvg}</div>`);
     }
   }
 
@@ -90,7 +90,7 @@ const defaultMotion: GsapMotion = {
     duration: 0.35,
     ease: 'power2.out',
     stagger: 0.08,
-    target: '.argo-flow-node, .argo-flow-arrow',
+    target: '.nemo-flow-node, .nemo-flow-arrow',
   },
   out: {
     to: { opacity: 0 },

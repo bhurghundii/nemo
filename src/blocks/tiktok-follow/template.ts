@@ -28,13 +28,13 @@ function render(props: TikTokFollowProps, theme: BackgroundTheme): TemplateResul
     contentHtml: `
       <div style="display:flex;gap:12px;align-items:center">
         <div style="width:56px;height:56px;flex:none;position:relative">
-          <div class="argo-tt-ring" style="position:absolute;inset:0;border-radius:50%;background:${TIKTOK_RING};padding:3px;transform-origin:50% 50%"><div style="width:100%;height:100%;border-radius:50%;background:${bg};padding:2px"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">${innerAvatar}</div></div></div>
+          <div class="nemo-tt-ring" style="position:absolute;inset:0;border-radius:50%;background:${TIKTOK_RING};padding:3px;transform-origin:50% 50%"><div style="width:100%;height:100%;border-radius:50%;background:${bg};padding:2px"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">${innerAvatar}</div></div></div>
         </div>
         <div style="flex:1;min-width:0">
           <div style="font-weight:700;color:${fg};font-size:15px;line-height:1.2">${escapeHtml(props.name)}</div>
           <div style="color:${muted};font-size:13px;margin-top:2px">${escapeHtml(props.handle)}</div>
         </div>
-        <div class="argo-tt-follow-btn" style="padding:8px 18px;border-radius:6px;background:#fe2c55;color:#fff;font-size:13px;font-weight:700;border:none;flex:none;letter-spacing:0.01em">Follow</div>
+        <div class="nemo-tt-follow-btn" style="padding:8px 18px;border-radius:6px;background:#fe2c55;color:#fff;font-size:13px;font-weight:700;border:none;flex:none;letter-spacing:0.01em">Follow</div>
       </div>
     `.trim(),
     styles: {
@@ -63,7 +63,7 @@ const defaultMotion: GsapMotion = {
     duration: 6,
     repeat: -1,
     ease: 'none',
-    target: '.argo-tt-ring',
+    target: '.nemo-tt-ring',
   },
   out: {
     to: { x: 60, opacity: 0 },

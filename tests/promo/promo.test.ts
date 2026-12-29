@@ -228,7 +228,7 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('runPromo
     });
     const result = await runPromo({
       directions: 'go big', config, repo, takes: 3, durationSec: 5, format: 'square', voice: true, music: true,
-      reviewRounds: 1, argoDir: join(tmp, '.argo'), brains: { think: brain, build: brain },
+      reviewRounds: 1, nemoDir: join(tmp, '.nemo'), brains: { think: brain, build: brain },
     });
 
     expect(result.name).toBe('my-app');
@@ -249,6 +249,6 @@ describeWithCapability(await canLaunchChromium(), 'a Chromium binary')('runPromo
       .split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split(',').pop());
     expect(new Set(hashes).size).toBe(hashes.length);
     expect(existsSync(result.galleryPath)).toBe(true);
-    expect(existsSync(join(tmp, '.argo', 'promo', 'my-app', 'take-1', 'frames'))).toBe(false);
+    expect(existsSync(join(tmp, '.nemo', 'promo', 'my-app', 'take-1', 'frames'))).toBe(false);
   }, 120_000);
 });

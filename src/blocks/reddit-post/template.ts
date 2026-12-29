@@ -43,7 +43,7 @@ function render(props: RedditPostProps, theme: BackgroundTheme): TemplateResult 
       <div style="display:flex;gap:10px;align-items:flex-start">
         <div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;padding-top:2px;color:${muted}">
           <svg viewBox="0 0 20 20" width="16" height="16" style="fill:currentColor"><path d="M10 3 3 12h4v5h6v-5h4z"/></svg>
-          <span class="argo-reddit-upvotes" style="font-size:12px;font-weight:700;color:${isDark ? '#ff4500' : '#ff4500'}">${escapeHtml(formatCount(upvotes))}</span>
+          <span class="nemo-reddit-upvotes" style="font-size:12px;font-weight:700;color:${isDark ? '#ff4500' : '#ff4500'}">${escapeHtml(formatCount(upvotes))}</span>
           <svg viewBox="0 0 20 20" width="16" height="16" style="fill:currentColor;transform:rotate(180deg)"><path d="M10 3 3 12h4v5h6v-5h4z"/></svg>
         </div>
         <div style="flex:1;min-width:0">

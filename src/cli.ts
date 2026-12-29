@@ -3,7 +3,7 @@ import { Command, Option } from 'commander';
 import { basename } from 'node:path';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { loadConfig, resolveDemoConfigPath, resolveExportSize, type ArgoConfig, type BrowserEngine } from './config.js';
+import { loadConfig, resolveDemoConfigPath, resolveExportSize, type NemoConfig, type BrowserEngine } from './config.js';
 import { record } from './record.js';
 import { generateClips } from './tts/generate.js';
 import { exportVideo } from './export.js';
@@ -61,7 +61,7 @@ function validateDemoName(name: string): string {
  *  `generate()` a moment later. Probing up front instead breaks the demos
  *  that need no engine at all: silent demos carry no `text`, so
  *  `generateClips` filters every scene out and never calls `generate()`. */
-async function ensureTTSEngine(config: ArgoConfig): Promise<ArgoConfig> {
+async function ensureTTSEngine(config: NemoConfig): Promise<NemoConfig> {
   if (!config.tts.engine) {
     const { KokoroEngine } = await import('./tts/kokoro.js');
     config.tts.engine = new KokoroEngine();
@@ -71,12 +71,12 @@ async function ensureTTSEngine(config: ArgoConfig): Promise<ArgoConfig> {
 
 /**
  * Load config preferring a demo-scoped file (`demos/<name>.config.{ts,js,mjs}`)
- * over the root `argo.config.*`. Explicit `-c` flag always wins.
+ * over the root `nemo.config.*`. Explicit `-c` flag always wins.
  *
  * When `demoName` is undefined (e.g., pipeline --all or preview dashboard),
  * falls back to root config.
  */
-async function loadConfigForDemo(demoName: string | undefined, explicitPath?: string): Promise<ArgoConfig> {
+async function loadConfigForDemo(demoName: string | undefined, explicitPath?: string): Promise<NemoConfig> {
   if (explicitPath) return loadConfig(process.cwd(), explicitPath);
   if (demoName) {
     const demoConfigPath = await resolveDemoConfigPath(process.cwd(), demoName);
@@ -94,7 +94,7 @@ function inRange(flag: string, raw: string, min: number, max: number): number {
 interface LlmFlags { llm?: string; buildLlm?: string; llmUrl?: string; llmContext?: string }
 
 /** Command-line model choices override the config file's. */
-function resolveLlm(config: ArgoConfig, flags: LlmFlags): ArgoConfig['llm'] {
+function resolveLlm(config: NemoConfig, flags: LlmFlags): NemoConfig['llm'] {
   return {
     ...config.llm,
     ...(flags.llm ? { use: flags.llm } : {}),
@@ -120,7 +120,7 @@ function openFile(path: string): void {
 }
 
 /** Report finished takes, then in a terminal go straight on to picking and changes. */
-async function finishPromo(result: import('./promo/index.js').PromoResult, config: ArgoConfig, flags: LlmFlags): Promise<void> {
+async function finishPromo(result: import('./promo/index.js').PromoResult, config: NemoConfig, flags: LlmFlags): Promise<void> {
   const { describeUsage, resumeHint } = await import('./promo/index.js');
   if (result.failures.length > 0) {
     process.exitCode = 1;
@@ -167,7 +167,7 @@ export function createProgram(): Command {
       const config = await loadConfigForDemo(demo, configPath);
       const baseURL = cmdOpts.baseUrl ?? config.baseURL;
       if (!baseURL) {
-        throw new Error('baseURL is required but not set. Set it in argo.config.js, pass --config, or use --base-url.');
+        throw new Error('baseURL is required but not set. Set it in nemo.config.js, pass --config, or use --base-url.');
       }
       const browser = (cmdOpts.browser as BrowserEngine) ?? config.video.browser;
       await record(demo, {
@@ -219,7 +219,7 @@ export function createProgram(): Command {
       const configPath = program.opts().config;
       const config = await loadConfigForDemo(demo, configPath);
       const exportSize = resolveExportSize(config);
-      const demoDir = `.argo/${demo}`;
+      const demoDir = `.nemo/${demo}`;
       const timingPath = `${demoDir}/.timing.json`;
       const manifestPath = `${config.demosDir}/${demo}.scenes.json`;
       // Match export.ts: prefer non-webm intermediates (jpeg-stitch produces .mp4)
@@ -306,7 +306,7 @@ export function createProgram(): Command {
 
       // Render overlay PNGs for imported videos
       const overlayPngs = await buildOverlayPngsForImport({
-        argoDir: '.argo',
+        nemoDir: '.nemo',
         demoName: demo,
         manifestPath,
         placements: placements ?? [],
@@ -336,7 +336,7 @@ export function createProgram(): Command {
           width: exportSize.width,
           height: exportSize.height,
           fps: config.video?.fps ?? 30,
-          cacheDir: `.argo/${demo}/shaders`,
+          cacheDir: `.nemo/${demo}/shaders`,
           accent: shaderTransition.accent,
         });
         // Remap boundarySec to post-trim for the filter_complex splice
@@ -355,7 +355,7 @@ export function createProgram(): Command {
           hfBlocks = await renderHfBlocks({
             cues: hfBlockCues,
             blocksDir: config.blocksDir,
-            cacheDir: `.argo/${demo}/hf-blocks`,
+            cacheDir: `.nemo/${demo}/hf-blocks`,
             fps: config.video?.fps ?? 30,
           });
         }
@@ -363,7 +363,7 @@ export function createProgram(): Command {
 
       await exportVideo({
         demoName: demo,
-        argoDir: '.argo',
+        nemoDir: '.nemo',
         outputDir: config.outputDir,
         preset: config.export.preset,
         crf: config.export.crf,
@@ -625,7 +625,7 @@ export function createProgram(): Command {
             blocksDir: config.blocksDir,
           },
         });
-        console.log(`\nArgo Dashboard running at: ${url}`);
+        console.log(`\nNemo Dashboard running at: ${url}`);
         console.log('Press Ctrl+C to stop.\n');
         await new Promise(() => {});
         return;
@@ -634,7 +634,7 @@ export function createProgram(): Command {
       validateDemoName(demo);
       const { url } = await startPreviewServer({
         demoName: demo,
-        argoDir: '.argo',
+        nemoDir: '.nemo',
         demosDir: config.demosDir,
         outputDir: config.outputDir,
         port: cmdOpts.port,
@@ -665,7 +665,7 @@ export function createProgram(): Command {
           blocksDir: config.blocksDir,
         },
       });
-      console.log(`\nArgo Preview running at: ${url}`);
+      console.log(`\nNemo Preview running at: ${url}`);
       console.log('Press Ctrl+C to stop.\n');
       // Keep process alive
       await new Promise(() => {});
@@ -726,7 +726,7 @@ export function createProgram(): Command {
         validateDemoName(cmdOpts.resume);
         const config = await loadConfigForDemo(undefined, program.opts().config);
         const { resumePromo } = await import('./promo/index.js');
-        const llm = (saved?: ArgoConfig['llm']) => resolveLlm({ ...config, llm: { ...config.llm, ...saved } }, cmdOpts);
+        const llm = (saved?: NemoConfig['llm']) => resolveLlm({ ...config, llm: { ...config.llm, ...saved } }, cmdOpts);
         await finishPromo(await resumePromo({ config, name: cmdOpts.resume, llm }), config, cmdOpts);
         return;
       }
@@ -810,8 +810,8 @@ export function createProgram(): Command {
 
   program
     .command('init')
-    .description('Initialize a new Argo project')
-    .option('--from <path>', 'convert an existing Playwright test into an Argo demo')
+    .description('Initialize a new Nemo project')
+    .option('--from <path>', 'convert an existing Playwright test into a Nemo demo')
     .option('--demo <name>', 'demo name (defaults to filename without extension)')
     .action(async (cmdOpts: { from?: string; demo?: string }) => {
       if (cmdOpts.from) {

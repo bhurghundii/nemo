@@ -8,7 +8,7 @@ describe('validate: hf-component + accent', () => {
   let tmp: string;
 
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'argo-validate-hf-'));
+    tmp = mkdtempSync(join(tmpdir(), 'nemo-validate-hf-'));
     mkdirSync(join(tmp, 'demos'), { recursive: true });
     mkdirSync(join(tmp, 'blocks', 'vignette'), { recursive: true });
     writeFileSync(join(tmp, 'blocks', 'vignette', 'vignette.html'), '<div></div>');

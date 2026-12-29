@@ -1,19 +1,19 @@
 /**
  * Optional engine dependencies: detection and actionable install hints.
  *
- * Argo's TTS engines and the Whisper transcriber are optional peer
+ * Nemo's TTS engines and the Whisper transcriber are optional peer
  * dependencies. npm does not install them automatically, so the package
  * stays small for anyone who only uses one engine. When a code path needs
  * a package that isn't there, the error has to say exactly what to run.
  *
- * The correct command differs by how Argo itself was installed:
+ * The correct command differs by how Nemo itself was installed:
  *
  * - project (`npm i -D @bhurghundii/nemo`): npm hoists the engine's own
- *   transitive deps to the project root, where Argo can resolve them.
+ *   transitive deps to the project root, where Nemo can resolve them.
  * - global (`npm i -g`): each global install is its own tree with no
  *   hoisting between them. `npm i -g kokoro-js` alone leaves
  *   `@huggingface/transformers` nested privately under `kokoro-js/`, where
- *   Argo cannot see it, so the global hint names both packages. They must
+ *   Nemo cannot see it, so the global hint names both packages. They must
  *   go in ONE command: two separate `npm i -g` runs produce two copies of
  *   onnxruntime (~840MB vs ~410MB).
  * - npx: the throwaway tree holds only what `--package` put in it.
@@ -56,9 +56,9 @@ function resolveFrom(dir: string, specifier: string): string | null {
 export interface OptionalDepSpec {
   /** Human-readable capability name, used in the error message. */
   feature: string;
-  /** Install list for a project-local Argo. */
+  /** Install list for a project-local Nemo. */
   project: string[];
-  /** Install list for a globally installed Argo. */
+  /** Install list for a globally installed Nemo. */
   global: string[];
 }
 
@@ -74,7 +74,7 @@ export interface OptionalDepSpec {
 // so a bare `npm i @huggingface/transformers` next to an existing kokoro-js
 // re-nests its 3.x copy underneath v4: ~765 MB against ~410 MB. A user who
 // installs Kokoro and later enables `tts.transcribe` reaches that by following
-// the hint printed here. Everything Argo asks of the package (`pipeline`,
+// the hint printed here. Everything Nemo asks of the package (`pipeline`,
 // `AutoTokenizer`, `MusicgenForConditionalGeneration`, word-level Whisper
 // timestamps) is verified on 3.8.1. Drop the pin once kokoro-js moves to v4.
 export const KOKORO_DEP: OptionalDepSpec = {
@@ -130,7 +130,7 @@ export const SARVAM_DEP: OptionalDepSpec = {
 
 let cachedMode: InstallMode | null = null;
 
-/** Where is this copy of Argo installed from? Cached per process.
+/** Where is this copy of Nemo installed from? Cached per process.
  *
  *  npx unpacks into `~/.npm/_npx/<hash>/`, which is unambiguous. Otherwise
  *  ask the real resolver: does the user's project resolve `@bhurghundii/nemo`
@@ -140,7 +140,7 @@ let cachedMode: InstallMode | null = null;
  *  Delegating to the resolver rather than parsing the path keeps pnpm's
  *  `.pnpm/<pkg>/node_modules/...` store, npm's nested fallback layout, and
  *  Yarn PnP working without special cases. Comparing identity rather than
- *  mere resolvability also catches running a global Argo from inside a
+ *  mere resolvability also catches running a global Nemo from inside a
  *  project that happens to have its own copy. */
 export function detectInstallMode(): InstallMode {
   if (cachedMode) return cachedMode;
@@ -165,7 +165,7 @@ export function detectInstallMode(): InstallMode {
     }
     cachedMode = resolveFrom(process.cwd(), PKG_NAME) === selfEntry ? 'project' : 'global';
   } catch (err) {
-    // Resolving Argo's own name can fail without Argo being absent: an
+    // Resolving Nemo's own name can fail without Nemo being absent: an
     // `exports` map with no condition matching the caller throws
     // `ERR_PACKAGE_PATH_NOT_EXPORTED`, which this package shipped once (see
     // Publishing in CLAUDE.md). Falling back beats propagating, because
@@ -174,7 +174,7 @@ export function detectInstallMode(): InstallMode {
     // a throw here would replace the import failure the user needs to see.
     //
     // Same boundary as `isDepInstalled`: only resolution failures recover,
-    // and Node tags every one of those with a `code`. A bug in Argo must not
+    // and Node tags every one of those with a `code`. A bug in Nemo must not
     // be absorbed into a confident answer about where it is installed.
     if (typeof (err as { code?: unknown } | null)?.code !== 'string') throw err;
     cachedMode = 'project';
@@ -262,7 +262,7 @@ export function isDepInstalled(spec: OptionalDepSpec): boolean {
     return resolveFrom(dirname(fileURLToPath(import.meta.url)), bareName(spec.project[0])) !== null;
   } catch (err) {
     // Only resolution failures recover. Node tags every one of them with a
-    // `code`; a bug in Argo (a spec with an empty `project`, say) surfaces as
+    // `code`; a bug in Nemo (a spec with an empty `project`, say) surfaces as
     // a bare TypeError and must not be answered with "installed".
     if (typeof (err as { code?: unknown } | null)?.code === 'string') return true;
     throw err;

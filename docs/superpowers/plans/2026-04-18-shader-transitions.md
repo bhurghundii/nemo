@@ -6,7 +6,7 @@
 
 **Architecture:** When the pipeline detects `transition.type === 'shader'` at export time, a pre-pass runs: for each scene boundary, ffmpeg extracts two boundary frames (last-frame of outgoing, first-frame of incoming), Playwright Chromium renders the GLSL shader blending them across N frames, results are cached by content hash. During ffmpeg export, a three-segment concat (`scene_a + transition_pngs + scene_b`) replaces the current fade/dissolve path, reusing the existing `buildFadeFilterComplex` structure.
 
-**Tech Stack:** Playwright (existing dep) for headless WebGL, ffmpeg `image2` demuxer for PNG sequence input, `filter_complex` for splicing. GLSL shaders imported as string constants. Cache directory: `.argo/<demo>/shaders/<hash>/`.
+**Tech Stack:** Playwright (existing dep) for headless WebGL, ffmpeg `image2` demuxer for PNG sequence input, `filter_complex` for splicing. GLSL shaders imported as string constants. Cache directory: `.nemo/<demo>/shaders/<hash>/`.
 
 **Spec:** `docs/superpowers/specs/2026-04-18-block-registry-and-shader-transitions-design.md`
 
@@ -35,7 +35,7 @@
 - `src/export.ts` — add shader PNG sequence as ffmpeg input when present
 - `src/pipeline.ts` — call `renderShaderTransitions()` before export
 - `src/preview.ts` — same (preview Export button uses same config shape)
-- `skills/argo-guide/SKILL.md` — document shader transitions
+- `skills/nemo-guide/SKILL.md` — document shader transitions
 - `README.md` — document shader transitions + sample output
 - `CLAUDE.md` — add shader transition section under `### Transitions`
 
@@ -231,7 +231,7 @@ All shaders are adapted from [gl-transitions.com](https://gl-transitions.com) un
 | swirl        | Sergey Kosarevsky  | MIT     |
 | ripple       | gre                | MIT     |
 | luma-mask    | adapted from gre   | MIT     |
-| light-leak   | Argo original      | MIT     |
+| light-leak   | Nemo original      | MIT     |
 
 All shaders use the gl-transitions fragment shader interface:
 
@@ -391,7 +391,7 @@ import { mkdtempSync } from 'node:fs';
 
 describe('computeShaderHash', () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'argo-shader-hash-')); });
+  beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'nemo-shader-hash-')); });
   afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
   it('produces stable hash for identical inputs', () => {
@@ -505,7 +505,7 @@ describe('extractBoundaryFrame', () => {
   const hasSample = existsSync(sampleVideo);
 
   it.runIf(hasSample)('extracts a PNG at the given timestamp', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-frame-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-frame-'));
     const out = join(tmp, 'frame.png');
     await extractBoundaryFrame(sampleVideo, 1.0, out);
     expect(statSync(out).size).toBeGreaterThan(100);
@@ -606,7 +606,7 @@ describe('renderShaderFrames', () => {
   const hasSample = existsSync(join(process.cwd(), 'tests/fixtures/sample-2s.mp4'));
 
   it.runIf(hasSample)('renders N = duration_ms * fps / 1000 frames', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-render-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-render-'));
     const aPng = join(tmp, 'a.png');
     const bPng = join(tmp, 'b.png');
     // Make two solid-color "frames" for the render
@@ -867,7 +867,7 @@ describe('renderShaderTransitions', () => {
   const hasSample = existsSync(join(process.cwd(), 'tests/fixtures/sample-2s.mp4'));
 
   it.runIf(hasSample)('renders each boundary and caches by content hash', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'argo-orch-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'nemo-orch-'));
     const cacheDir = join(tmp, 'shaders');
     const sample = join(process.cwd(), 'tests/fixtures/sample-2s.mp4');
 
@@ -1461,7 +1461,7 @@ if (config.export?.transition?.type === 'shader' && alignedPlacements.length > 1
     width: config.video?.size?.width ?? 1280,
     height: config.video?.size?.height ?? 720,
     fps: videoFps,
-    cacheDir: join(argoDir, demoName, 'shaders'),
+    cacheDir: join(nemoDir, demoName, 'shaders'),
   });
 }
 
@@ -1480,7 +1480,7 @@ Check how existing `transition` usage reads `placements` in export.ts — match 
 
 In `src/preview.ts`, find the preview-Export handler (look for `exportVideo` call in the Express route). Add the same `renderShaderTransitions` pre-pass before `exportVideo`.
 
-- [ ] **Step 4: Wire CLI `argo export`**
+- [ ] **Step 4: Wire CLI `nemo export`**
 
 In `src/cli.ts`, find the `export` command handler (`.command('export <demo>')`). Same pattern — read config, run `renderShaderTransitions` if shader config present, pass into `exportVideo`.
 
@@ -1515,7 +1515,7 @@ Five shaders need six scenes (five boundaries). Each boundary uses a different s
 [
   {
     "scene": "intro",
-    "text": "Argo now ships five WebGL shader transitions.",
+    "text": "Nemo now ships five WebGL shader transitions.",
     "overlay": {
       "type": "headline-card",
       "kicker": "SHADERS",
@@ -1558,7 +1558,7 @@ Five shaders need six scenes (five boundaries). Each boundary uses a different s
 
 ```typescript
 // demos/shaders-showcase.demo.ts
-import { test } from '@argo-video/cli';
+import { test } from '@bhurghundii/nemo';
 
 test('shaders-showcase', async ({ page, narration }) => {
   test.setTimeout(120_000);
@@ -1592,19 +1592,19 @@ test('shaders-showcase', async ({ page, narration }) => {
 
 - [ ] **Step 3: Configure shader transition**
 
-In the project's `argo.config.mjs` (or equivalent), ensure `export.transition` supports `{ type: 'shader', shader: 'crosswarp', durationMs: 800 }`. For the demo, override at pipeline time:
+In the project's `nemo.config.mjs` (or equivalent), ensure `export.transition` supports `{ type: 'shader', shader: 'crosswarp', durationMs: 800 }`. For the demo, override at pipeline time:
 
 Run with crosswarp:
 ```bash
-ARGO_TRANSITION_TYPE=shader ARGO_TRANSITION_SHADER=crosswarp \
-  node bin/argo.js pipeline shaders-showcase
+NEMO_TRANSITION_TYPE=shader NEMO_TRANSITION_SHADER=crosswarp \
+  node bin/nemo.js pipeline shaders-showcase
 ```
 
-(If `argo.config.mjs` doesn't have env-var support, edit it temporarily or write config into the demo's per-demo config override — match existing project conventions.)
+(If `nemo.config.mjs` doesn't have env-var support, edit it temporarily or write config into the demo's per-demo config override — match existing project conventions.)
 
 - [ ] **Step 4: Verify shader PNG cache populated**
 
-Run: `ls .argo/shaders-showcase/shaders/`
+Run: `ls .nemo/shaders-showcase/shaders/`
 Expected: 5 subdirectories (one per boundary), each with N PNG files.
 
 - [ ] **Step 5: Verify video produced**
@@ -1625,7 +1625,7 @@ git -c commit.gpgsign=false commit -m "demo: add shaders-showcase demonstrating 
 
 **Files:**
 - Modify: `README.md`
-- Modify: `skills/argo-guide/SKILL.md`
+- Modify: `skills/nemo-guide/SKILL.md`
 - Modify: `CLAUDE.md`
 
 - [ ] **Step 1: README**
@@ -1638,7 +1638,7 @@ In `README.md`, in the Transitions section, add:
 Pre-rendered WebGL shader transitions between scenes, cached by content hash.
 
 \`\`\`javascript
-// argo.config.mjs
+// nemo.config.mjs
 export default {
   export: {
     transition: {
@@ -1652,12 +1652,12 @@ export default {
 
 Shaders are adapted from [gl-transitions.com](https://gl-transitions.com) (MIT). See `src/transitions/shaders/` for sources.
 
-First render launches Playwright Chromium to pre-render shader frames; cached at `.argo/<demo>/shaders/<hash>/` so subsequent exports skip the browser launch.
+First render launches Playwright Chromium to pre-render shader frames; cached at `.nemo/<demo>/shaders/<hash>/` so subsequent exports skip the browser launch.
 ```
 
 - [ ] **Step 2: Skill**
 
-In `skills/argo-guide/SKILL.md`, under transitions, add shader option with the same config snippet. Keep ~15 lines.
+In `skills/nemo-guide/SKILL.md`, under transitions, add shader option with the same config snippet. Keep ~15 lines.
 
 - [ ] **Step 3: CLAUDE.md**
 
@@ -1668,7 +1668,7 @@ In `CLAUDE.md`, under `### Transitions`, append:
 
 Pre-rendered WebGL shader transitions. At export time, a pre-pass extracts two boundary frames per scene boundary (last frame of outgoing, first frame of incoming) via ffmpeg, then Playwright Chromium renders the GLSL shader at each of `N = D × fps` progress values, producing a PNG sequence. `buildShaderSpliceFilter` generates a filter_complex three-segment concat (`scene_a + PNG_seq + scene_b`) that replaces the fade window.
 
-Cache key: `sha256(shader, durationMs, fps, width, height, sha256(aPng), sha256(bPng))`. Cached at `.argo/<demo>/shaders/<hash>/`. Second export with unchanged boundaries hits cache with no browser launch.
+Cache key: `sha256(shader, durationMs, fps, width, height, sha256(aPng), sha256(bPng))`. Cached at `.nemo/<demo>/shaders/<hash>/`. Second export with unchanged boundaries hits cache with no browser launch.
 
 Shaders live in `src/transitions/shaders/*.glsl`. Build step copies `.glsl` files to `dist/` (tsc does not). v1 ships: `crosswarp`, `swirl`, `ripple`, `luma-mask`, `light-leak` — adapted from gl-transitions.com (MIT).
 
@@ -1683,7 +1683,7 @@ Expected: pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add README.md skills/argo-guide/SKILL.md CLAUDE.md
+git add README.md skills/nemo-guide/SKILL.md CLAUDE.md
 git -c commit.gpgsign=false commit -m "docs: document shader transitions"
 ```
 
@@ -1693,9 +1693,9 @@ git -c commit.gpgsign=false commit -m "docs: document shader transitions"
 
 - [ ] `npm test -- --run` passes
 - [ ] `npm run build` exits 0
-- [ ] `.argo/shaders-showcase/shaders/` contains cached PNG sequences
+- [ ] `.nemo/shaders-showcase/shaders/` contains cached PNG sequences
 - [ ] `videos/shaders-showcase.mp4` shows each boundary with a visible shader effect
-- [ ] Re-running `argo pipeline shaders-showcase` hits the cache (no browser launch)
+- [ ] Re-running `nemo pipeline shaders-showcase` hits the cache (no browser launch)
 - [ ] Existing demos with fade/dissolve/wipe transitions still work
 
 ## Out of scope (future work)

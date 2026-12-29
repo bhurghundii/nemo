@@ -9,7 +9,7 @@ export function resetManifestCache(): void {
 
 function getManifest(): SceneEntry[] | null {
   if (cachedManifest !== null) return cachedManifest;
-  const manifestPath = process.env.ARGO_OVERLAYS_PATH;
+  const manifestPath = process.env.NEMO_OVERLAYS_PATH;
   if (!manifestPath || !existsSync(manifestPath)) return null;
   cachedManifest = JSON.parse(readFileSync(manifestPath, 'utf-8')) as SceneEntry[];
   return cachedManifest;

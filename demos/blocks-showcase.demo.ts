@@ -8,7 +8,7 @@ test('blocks-showcase', async ({ page, narration }) => {
   await page.setContent(`
     <!DOCTYPE html><html><body style="margin:0;background:linear-gradient(135deg,#1e1b4b,#312e81,#4c1d95);height:100vh;color:#fff;font-family:system-ui">
       <div style="padding:80px 60px">
-        <h1 style="font-size:48px;margin:0;font-weight:800;letter-spacing:-0.02em">Argo Blocks</h1>
+        <h1 style="font-size:48px;margin:0;font-weight:800;letter-spacing:-0.02em">Nemo Blocks</h1>
         <p style="font-size:20px;opacity:0.8;margin-top:12px">Ready-to-use overlay catalog</p>
       </div>
     </body></html>

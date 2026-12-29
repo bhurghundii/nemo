@@ -130,10 +130,10 @@ describe('tweenWallMs', () => {
 describe('motion.ts GSAP passthrough', () => {
   it('getMotionCSS returns empty string for GsapMotion', () => {
     const motion: GsapMotion = { type: 'gsap', in: { to: { opacity: 1 } } };
-    expect(getMotionCSS(motion, 'argo-overlay-bottom-center')).toBe('');
+    expect(getMotionCSS(motion, 'nemo-overlay-bottom-center')).toBe('');
   });
   it('getMotionStyles returns empty object for GsapMotion', () => {
     const motion: GsapMotion = { type: 'gsap', in: { to: { opacity: 1 } } };
-    expect(getMotionStyles(motion, 'argo-overlay-bottom-center')).toEqual({});
+    expect(getMotionStyles(motion, 'nemo-overlay-bottom-center')).toEqual({});
   });
 });

@@ -94,9 +94,9 @@ describe('macos-notification block', () => {
   it('renders app name, title, body, timestamp', () => {
     const result = renderTemplate({
       type: 'block', block: 'macos-notification',
-      props: { appName: 'Argo', title: 'New signup', body: 'jane@example.com just joined', timestamp: 'now' },
+      props: { appName: 'Nemo', title: 'New signup', body: 'jane@example.com just joined', timestamp: 'now' },
     }, 'dark');
-    expect(result.contentHtml).toContain('Argo');
+    expect(result.contentHtml).toContain('Nemo');
     expect(result.contentHtml).toContain('New signup');
     expect(result.contentHtml).toContain('jane@example.com');
   });
@@ -203,7 +203,7 @@ describe('instagram-follow block', () => {
     expect(result.contentHtml).toContain('Jane Doe');
     expect(result.contentHtml).toContain('@jane');
     expect(result.contentHtml).toContain('Follow</div>');
-    expect(result.contentHtml).toContain('argo-ig-follow-btn');
+    expect(result.contentHtml).toContain('nemo-ig-follow-btn');
   });
 
   it('renders Following state when isFollowing=true', () => {
@@ -251,7 +251,7 @@ describe('tiktok-follow block', () => {
     expect(result.contentHtml).toContain('Jane Doe');
     expect(result.contentHtml).toContain('@jane');
     expect(result.contentHtml).toContain('Follow');
-    expect(result.contentHtml).toContain('argo-tt-ring');
+    expect(result.contentHtml).toContain('nemo-tt-ring');
   });
 
   it('escapes HTML in fields', () => {
@@ -265,7 +265,7 @@ describe('tiktok-follow block', () => {
   it('ships a rotation loop targeting the ring', () => {
     const block = getBlock('tiktok-follow');
     const motion = block.defaultMotion as { loop?: { target?: string; to?: { rotation?: number } } };
-    expect(motion.loop?.target).toBe('.argo-tt-ring');
+    expect(motion.loop?.target).toBe('.nemo-tt-ring');
     expect(motion.loop?.to?.rotation).toBe(360);
   });
 });
@@ -328,9 +328,9 @@ describe('logo-outro block', () => {
   it('renders title and tagline when provided', () => {
     const result = renderTemplate({
       type: 'block', block: 'logo-outro',
-      props: { title: 'Argo', tagline: 'Demo videos, locally', accentColor: '#0ea5e9' },
+      props: { title: 'Nemo', tagline: 'Demo videos, locally', accentColor: '#0ea5e9' },
     }, 'dark');
-    expect(result.contentHtml).toContain('Argo');
+    expect(result.contentHtml).toContain('Nemo');
     expect(result.contentHtml).toContain('Demo videos, locally');
     expect(result.contentHtml).toContain('#0ea5e9');
   });
@@ -347,9 +347,9 @@ describe('logo-outro block', () => {
   it('falls back to initial-letter mark when no logo provided', () => {
     const result = renderTemplate({
       type: 'block', block: 'logo-outro',
-      props: { title: 'Argo' },
+      props: { title: 'Nemo' },
     }, 'dark');
-    expect(result.contentHtml).toContain('>A</div>');
+    expect(result.contentHtml).toContain('>N</div>');
   });
 
   it('ships a scale-in entrance motion', () => {
@@ -383,7 +383,7 @@ describe('flowchart block', () => {
     expect(result.contentHtml).toContain('Build');
     expect(result.contentHtml).toContain('Done');
     // 3 nodes → 2 arrows
-    const arrowCount = (result.contentHtml.match(/argo-flow-arrow/g) ?? []).length;
+    const arrowCount = (result.contentHtml.match(/nemo-flow-arrow/g) ?? []).length;
     expect(arrowCount).toBe(2);
   });
 
@@ -392,7 +392,7 @@ describe('flowchart block', () => {
       type: 'block', block: 'flowchart',
       props: { nodes: [] },
     }, 'dark');
-    expect(result.contentHtml).not.toContain('argo-flow-node');
+    expect(result.contentHtml).not.toContain('nemo-flow-node');
   });
 
   it('escapes HTML in node labels', () => {
@@ -416,7 +416,7 @@ describe('flowchart block', () => {
     const block = getBlock('flowchart');
     const motion = block.defaultMotion as { in?: { stagger?: number; target?: string } };
     expect(motion.in?.stagger).toBeGreaterThan(0);
-    expect(motion.in?.target).toContain('argo-flow-node');
+    expect(motion.in?.target).toContain('nemo-flow-node');
   });
 });
 
@@ -424,9 +424,9 @@ describe('app-showcase block', () => {
   it('renders title, subtitle, and CTA', () => {
     const result = renderTemplate({
       type: 'block', block: 'app-showcase',
-      props: { title: 'Argo', subtitle: 'Demo videos, locally', cta: 'Get started' },
+      props: { title: 'Nemo', subtitle: 'Demo videos, locally', cta: 'Get started' },
     }, 'dark');
-    expect(result.contentHtml).toContain('Argo');
+    expect(result.contentHtml).toContain('Nemo');
     expect(result.contentHtml).toContain('Demo videos, locally');
     expect(result.contentHtml).toContain('Get started');
   });
@@ -437,30 +437,30 @@ describe('app-showcase block', () => {
       props: { title: 'X', image: 'https://example.com/icon.png' },
     }, 'dark');
     expect(result.contentHtml).toContain('https://example.com/icon.png');
-    expect(result.contentHtml).toContain('argo-app-hero');
+    expect(result.contentHtml).toContain('nemo-app-hero');
   });
 
   it('falls back to gradient initial when no image', () => {
     const result = renderTemplate({
       type: 'block', block: 'app-showcase',
-      props: { title: 'Argo' },
+      props: { title: 'Nemo' },
     }, 'dark');
-    expect(result.contentHtml).toContain('>A</div>');
+    expect(result.contentHtml).toContain('>N</div>');
     expect(result.contentHtml).not.toContain('<img');
   });
 
   it('omits CTA pill when prop missing', () => {
     const result = renderTemplate({
       type: 'block', block: 'app-showcase',
-      props: { title: 'Argo' },
+      props: { title: 'Nemo' },
     }, 'dark');
-    expect(result.contentHtml).not.toContain('argo-app-cta');
+    expect(result.contentHtml).not.toContain('nemo-app-cta');
   });
 
   it('ships a hero float loop', () => {
     const block = getBlock('app-showcase');
     const motion = block.defaultMotion as { loop?: { target?: string } };
-    expect(motion.loop?.target).toBe('.argo-app-hero');
+    expect(motion.loop?.target).toBe('.nemo-app-hero');
   });
 
   it('escapes HTML in all fields', () => {
@@ -481,7 +481,7 @@ describe('ui-3d-reveal block', () => {
       props: { image: 'https://example.com/screen.png', caption: 'Dashboard' },
     }, 'dark');
     expect(result.contentHtml).toContain('https://example.com/screen.png');
-    expect(result.contentHtml).toContain('argo-3d-image');
+    expect(result.contentHtml).toContain('nemo-3d-image');
     expect(result.contentHtml).toContain('Dashboard');
   });
 
@@ -490,7 +490,7 @@ describe('ui-3d-reveal block', () => {
       type: 'block', block: 'ui-3d-reveal',
       props: { image: 'https://example.com/screen.png' },
     }, 'dark');
-    expect(result.contentHtml).not.toContain('argo-3d-caption');
+    expect(result.contentHtml).not.toContain('nemo-3d-caption');
   });
 
   it('uses provided perspective px value', () => {
@@ -512,7 +512,7 @@ describe('ui-3d-reveal block', () => {
   it('ships a 3d entrance targeting the image', () => {
     const block = getBlock('ui-3d-reveal');
     const motion = block.defaultMotion as { in?: { target?: string; from?: { rotationX?: number } } };
-    expect(motion.in?.target).toBe('.argo-3d-image');
+    expect(motion.in?.target).toBe('.nemo-3d-image');
     expect(motion.in?.from?.rotationX).toBeGreaterThan(0);
   });
 

@@ -125,7 +125,7 @@ describe('flush', () => {
   let tmpDir: string;
 
   beforeEach(async () => {
-    tmpDir = await mkdtemp(join(tmpdir(), 'argo-narration-test-'));
+    tmpDir = await mkdtemp(join(tmpdir(), 'nemo-narration-test-'));
   });
 
   afterEach(async () => {
@@ -253,27 +253,27 @@ describe('sceneDuration', () => {
 });
 
 describe('automatic cursor highlight', () => {
-  const originalScreencastPath = process.env.ARGO_SCREENCAST_PATH;
-  const originalCursorHighlight = process.env.ARGO_CURSOR_HIGHLIGHT;
-  const originalUseCdpDirect = process.env.ARGO_USE_CDP_DIRECT;
-  const originalStreamOut = process.env.ARGO_STREAM_OUT;
+  const originalScreencastPath = process.env.NEMO_SCREENCAST_PATH;
+  const originalCursorHighlight = process.env.NEMO_CURSOR_HIGHLIGHT;
+  const originalUseCdpDirect = process.env.NEMO_USE_CDP_DIRECT;
+  const originalStreamOut = process.env.NEMO_STREAM_OUT;
 
   afterEach(() => {
-    if (originalScreencastPath === undefined) delete process.env.ARGO_SCREENCAST_PATH;
-    else process.env.ARGO_SCREENCAST_PATH = originalScreencastPath;
-    if (originalCursorHighlight === undefined) delete process.env.ARGO_CURSOR_HIGHLIGHT;
-    else process.env.ARGO_CURSOR_HIGHLIGHT = originalCursorHighlight;
-    if (originalUseCdpDirect === undefined) delete process.env.ARGO_USE_CDP_DIRECT;
-    else process.env.ARGO_USE_CDP_DIRECT = originalUseCdpDirect;
-    if (originalStreamOut === undefined) delete process.env.ARGO_STREAM_OUT;
-    else process.env.ARGO_STREAM_OUT = originalStreamOut;
+    if (originalScreencastPath === undefined) delete process.env.NEMO_SCREENCAST_PATH;
+    else process.env.NEMO_SCREENCAST_PATH = originalScreencastPath;
+    if (originalCursorHighlight === undefined) delete process.env.NEMO_CURSOR_HIGHLIGHT;
+    else process.env.NEMO_CURSOR_HIGHLIGHT = originalCursorHighlight;
+    if (originalUseCdpDirect === undefined) delete process.env.NEMO_USE_CDP_DIRECT;
+    else process.env.NEMO_USE_CDP_DIRECT = originalUseCdpDirect;
+    if (originalStreamOut === undefined) delete process.env.NEMO_STREAM_OUT;
+    else process.env.NEMO_STREAM_OUT = originalStreamOut;
   });
 
   it('injects the configured pseudo-cursor and restores it after top-level navigation', async () => {
-    process.env.ARGO_SCREENCAST_PATH = 'cursor-test.webm';
-    process.env.ARGO_CURSOR_HIGHLIGHT = JSON.stringify({ color: '#22c55e', radius: 18 });
-    delete process.env.ARGO_USE_CDP_DIRECT;
-    delete process.env.ARGO_STREAM_OUT;
+    process.env.NEMO_SCREENCAST_PATH = 'cursor-test.webm';
+    process.env.NEMO_CURSOR_HIGHLIGHT = JSON.stringify({ color: '#22c55e', radius: 18 });
+    delete process.env.NEMO_USE_CDP_DIRECT;
+    delete process.env.NEMO_STREAM_OUT;
 
     let navigationListener: ((frame: { parentFrame: () => unknown }) => void) | undefined;
     const evaluate = vi.fn().mockResolvedValue(undefined);
@@ -292,7 +292,7 @@ describe('automatic cursor highlight', () => {
     const timeline = new NarrationTimeline();
     await timeline.startRecording(page as never);
 
-    const cursorCalls = () => evaluate.mock.calls.filter((call) => call[1]?.id === 'argo-cursor-highlight');
+    const cursorCalls = () => evaluate.mock.calls.filter((call) => call[1]?.id === 'nemo-cursor-highlight');
     expect(cursorCalls()).toHaveLength(1);
     expect(cursorCalls()[0][1]).toEqual(expect.objectContaining({ color: '#22c55e', radius: 18 }));
 
@@ -308,15 +308,15 @@ describe('automatic cursor highlight', () => {
     // The framenavigated listener exists to unstick CDP after a navigation.
     // The cursor evaluate blocks on the new document's execution context, so
     // the paint nudge must not be chained behind it.
-    process.env.ARGO_SCREENCAST_PATH = 'cursor-paint.webm';
-    process.env.ARGO_CURSOR_HIGHLIGHT = '{}';
-    delete process.env.ARGO_USE_CDP_DIRECT;
-    delete process.env.ARGO_STREAM_OUT;
+    process.env.NEMO_SCREENCAST_PATH = 'cursor-paint.webm';
+    process.env.NEMO_CURSOR_HIGHLIGHT = '{}';
+    delete process.env.NEMO_USE_CDP_DIRECT;
+    delete process.env.NEMO_STREAM_OUT;
 
     let navigationListener: ((frame: { parentFrame: () => unknown }) => void) | undefined;
     let cursorCallCount = 0;
     const evaluate = vi.fn((_fn: unknown, arg?: any) => {
-      if (arg?.id === 'argo-cursor-highlight') {
+      if (arg?.id === 'nemo-cursor-highlight') {
         cursorCallCount++;
         // Let the initial install resolve; leave the post-nav one pending.
         return cursorCallCount === 1 ? Promise.resolve() : new Promise(() => {});
@@ -351,10 +351,10 @@ describe('automatic cursor highlight', () => {
   });
 
   it('ignores subframe navigations', async () => {
-    process.env.ARGO_SCREENCAST_PATH = 'cursor-subframe.webm';
-    process.env.ARGO_CURSOR_HIGHLIGHT = '{}';
-    delete process.env.ARGO_USE_CDP_DIRECT;
-    delete process.env.ARGO_STREAM_OUT;
+    process.env.NEMO_SCREENCAST_PATH = 'cursor-subframe.webm';
+    process.env.NEMO_CURSOR_HIGHLIGHT = '{}';
+    delete process.env.NEMO_USE_CDP_DIRECT;
+    delete process.env.NEMO_STREAM_OUT;
 
     let navigationListener: ((frame: { parentFrame: () => unknown }) => void) | undefined;
     const evaluate = vi.fn().mockResolvedValue(undefined);
@@ -380,11 +380,11 @@ describe('automatic cursor highlight', () => {
     await timeline._closeRecording();
   });
 
-  it('warns and stays disabled when ARGO_CURSOR_HIGHLIGHT is not a JSON object', async () => {
-    process.env.ARGO_SCREENCAST_PATH = 'cursor-bad-env.webm';
-    process.env.ARGO_CURSOR_HIGHLIGHT = 'not-json';
-    delete process.env.ARGO_USE_CDP_DIRECT;
-    delete process.env.ARGO_STREAM_OUT;
+  it('warns and stays disabled when NEMO_CURSOR_HIGHLIGHT is not a JSON object', async () => {
+    process.env.NEMO_SCREENCAST_PATH = 'cursor-bad-env.webm';
+    process.env.NEMO_CURSOR_HIGHLIGHT = 'not-json';
+    delete process.env.NEMO_USE_CDP_DIRECT;
+    delete process.env.NEMO_STREAM_OUT;
 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const evaluate = vi.fn().mockResolvedValue(undefined);
@@ -403,8 +403,8 @@ describe('automatic cursor highlight', () => {
     const timeline = new NarrationTimeline();
     await timeline.startRecording(page as never);
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('invalid ARGO_CURSOR_HIGHLIGHT'));
-    expect(evaluate.mock.calls.filter((c) => c[1]?.id === 'argo-cursor-highlight')).toHaveLength(0);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('invalid NEMO_CURSOR_HIGHLIGHT'));
+    expect(evaluate.mock.calls.filter((c) => c[1]?.id === 'nemo-cursor-highlight')).toHaveLength(0);
     warn.mockRestore();
 
     await timeline._closeRecording();
